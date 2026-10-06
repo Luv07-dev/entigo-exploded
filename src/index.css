@@ -1,0 +1,309 @@
+/* DO NOT CHANGE */
+@import "tailwindcss";
+@import "tw-animate-css";
+@custom-variant dark (&:is(.dark *));
+
+/* Entigo-specific tokens sit below the shadcn tokens so Tailwind can still
+   resolve the `bg-background`-style classes we keep for layout. */
+@theme inline {
+  --font-display: "Sora", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Entigo editorial tokens */
+  --color-entigo-accent: oklch(0.72 0.16 190);
+  --color-entigo-accent-strong: oklch(0.78 0.18 190);
+  --color-entigo-metal: oklch(0.55 0 0);
+  --color-entigo-trace: oklch(0.85 0.12 150);
+  --color-entigo-floor: oklch(0.11 0.01 260);
+  --font-display-size: 5.25rem;
+  --font-display-line: 0.92;
+}
+
+/* CHANGE VALUES FOR THEME */
+:root {
+  --radius: 0.75rem;
+  --background: oklch(0.16 0.004 -2);
+  --foreground: oklch(0.96 0.004 -2);
+  --card: oklch(0.2 0.004 -2);
+  --card-foreground: oklch(0.96 0.004 -2);
+  --popover: oklch(0.2 0.004 -2);
+  --popover-foreground: oklch(0.96 0.004 -2);
+  --primary: oklch(0.72 0.16 190);
+  --primary-foreground: oklch(0.16 0.004 -2);
+  --secondary: oklch(0.24 0.005 -2);
+  --secondary-foreground: oklch(0.96 0.004 -2);
+  --muted: oklch(0.24 0.005 -2);
+  --muted-foreground: oklch(0.7 0.004 -2);
+  --accent: oklch(0.24 0.005 -2);
+  --accent-foreground: oklch(0.96 0.004 -2);
+  --destructive: oklch(0.62 0.2 23);
+  --border: oklch(0.3 0.006 -2);
+  --input: oklch(0.28 0.007 -2);
+  --ring: oklch(0.72 0.16 190);
+  --chart-1: oklch(0.72 0.16 190);
+  --chart-2: oklch(0.78 0.18 190);
+  --chart-3: oklch(0.55 0 0);
+  --chart-4: oklch(0.85 0.12 150);
+  --chart-5: oklch(0.95 0.01 190);
+  --sidebar: oklch(0.2 0.004 -2);
+  --sidebar-foreground: oklch(0.96 0.004 -2);
+  --sidebar-primary: oklch(0.72 0.16 190);
+  --sidebar-primary-foreground: oklch(0.16 0.004 -2);
+  --sidebar-accent: oklch(0.24 0.005 -2);
+  --sidebar-accent-foreground: oklch(0.96 0.004 -2);
+  --sidebar-border: oklch(0.3 0.006 -2);
+  --sidebar-ring: oklch(0.72 0.16 190);
+
+  /* Entigo editorial tokens */
+  --entigo-accent: oklch(0.72 0.16 190);
+  --entigo-accent-strong: oklch(0.78 0.18 190);
+  --entigo-metal: oklch(0.55 0 0);
+  --entigo-trace: oklch(0.85 0.12 150);
+  --entigo-floor: oklch(0.11 0.01 260);
+}
+
+.dark {
+  --background: oklch(0.16 0.004 -2);
+  --foreground: oklch(0.96 0.004 -2);
+  --card: oklch(0.2 0.004 -2);
+  --card-foreground: oklch(0.96 0.004 -2);
+  --popover: oklch(0.2 0.004 -2);
+  --popover-foreground: oklch(0.96 0.004 -2);
+  --primary: oklch(0.72 0.16 190);
+  --primary-foreground: oklch(0.16 0.004 -2);
+  --secondary: oklch(0.24 0.005 -2);
+  --secondary-foreground: oklch(0.96 0.004 -2);
+  --muted: oklch(0.24 0.005 -2);
+  --muted-foreground: oklch(0.7 0.004 -2);
+  --accent: oklch(0.24 0.005 -2);
+  --accent-foreground: oklch(0.96 0.004 -2);
+  --destructive: oklch(0.62 0.2 23);
+  --border: oklch(0.3 0.006 -2);
+  --input: oklch(0.28 0.007 -2);
+  --ring: oklch(0.72 0.16 190);
+  --chart-1: oklch(0.72 0.16 190);
+  --chart-2: oklch(0.78 0.18 190);
+  --chart-3: oklch(0.55 0 0);
+  --chart-4: oklch(0.85 0.12 150);
+  --chart-5: oklch(0.95 0.01 190);
+  --sidebar: oklch(0.2 0.004 -2);
+  --sidebar-foreground: oklch(0.96 0.004 -2);
+  --sidebar-primary: oklch(0.72 0.16 190);
+  --sidebar-primary-foreground: oklch(0.16 0.004 -2);
+  --sidebar-accent: oklch(0.24 0.005 -2);
+  --sidebar-accent-foreground: oklch(0.96 0.004 -2);
+  --sidebar-border: oklch(0.3 0.006 -2);
+  --sidebar-ring: oklch(0.72 0.16 190);
+
+  /* Entigo editorial tokens */
+  --entigo-accent: oklch(0.72 0.16 190);
+  --entigo-accent-strong: oklch(0.78 0.18 190);
+  --entigo-metal: oklch(0.55 0 0);
+  --entigo-trace: oklch(0.85 0.12 150);
+  --entigo-floor: oklch(0.11 0.01 260);
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-color: var(--border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Scrollbar tuned for the dark product-showcase feel, not the template. */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: oklch(0.32 0.006 -2);
+    border-radius: 8px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: oklch(0.4 0.008 -2);
+  }
+
+  button:not([disabled]),
+  [role="button"]:not([disabled]) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--entigo-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* ---------- Entigo typographic scale ---------- */
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: var(--font-display-line);
+    text-wrap: balance;
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .display-xl {
+    font-size: clamp(3.25rem, 11vw, var(--font-display-size));
+    letter-spacing: -0.035em;
+    line-height: 0.92;
+  }
+
+  .display-lg {
+    font-size: clamp(2.5rem, 7vw, 4rem);
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+  }
+
+  .display-md {
+    font-size: clamp(1.75rem, 4vw, 2.625rem);
+    letter-spacing: -0.025em;
+    line-height: 1.02;
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  .label-mono {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    color: var(--muted-foreground);
+  }
+}
+
+/* ---------- Utility: translucent control panels ---------- */
+@layer utilities {
+  .panel {
+    background: oklch(0.2 0.004 -2 / 0.62);
+    backdrop-filter: saturate(140%) blur(14px) brightness(1.02);
+    -webkit-backdrop-filter: saturate(140%) blur(14px) brightness(1.02);
+    border: 1px solid oklch(0.55 0.01 -2 / 0.35);
+    box-shadow: inset 0 0 0 1px oklch(0.85 0.005 -2 / 0.08);
+  }
+
+  .panel-strong {
+    background: oklch(0.22 0.005 -2 / 0.78);
+    backdrop-filter: saturate(150%) blur(18px) brightness(1.03);
+    -webkit-backdrop-filter: saturate(150%) blur(18px) brightness(1.03);
+    border: 1px solid oklch(0.5 0.01 -2 / 0.4);
+    box-shadow: inset 0 0 0 1px oklch(0.85 0.005 -2 / 0.06);
+  }
+
+  .hairline {
+    border-color: oklch(0.45 0.006 -2 / 0.4);
+  }
+
+  .touch-target {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* ---------- Three.js canvas screen ---------- */
+#entigo-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  background: radial-gradient(
+    circle at 50% 40%,
+    oklch(0.18 0.005 -2 / 0.9),
+    oklch(0.1 0.004 -2 / 0.96)
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #entigo-canvas {
+    background: oklch(0.16 0.004 -2 / 0.98);
+  }
+}
