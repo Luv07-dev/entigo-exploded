@@ -120,17 +120,14 @@ export default function Landing() {
       scene.add(disc);
 
       const pendrive = DEVICE_LIBRARY.devices.find((d) => d.id === "pendrive")!;
-      const scheme = new Map<string, T.MeshStandardMaterial>();
-      const parts: T.Group[] = [];
-      const positions: T.Vector3[] = [];
-      const rotations: T.Euler[] = [];
-      const scales: T.Vector3[] = [];
+      const scheme = new Map<string, THREE.MeshStandardMaterial>();
+      const parts: THREE.Group[] = [];
+      const positions: THREE.Vector3[] = [];
+      const rotations: THREE.Euler[] = [];
+      const scales: THREE.Vector3[] = [];
 
       for (const part of pendrive.parts) {
-        const built = T.exports
-          ? // In a real app we import the builder; here we inline for safety.
-            buildPartInline(part, scheme)
-          : new T.Group();
+        const built = buildPartInline(part, scheme);
         built.position.set(...part.position);
         if (part.anchor) {
           built.position.set(
@@ -157,7 +154,7 @@ export default function Landing() {
       const reducedMotion = reduce;
       let last = performance.now();
 
-      function frame(now) {
+      function frame(now: number) {
         const dt = Math.min((now - last) / 1000, 0.05);
         last = now;
 
@@ -194,7 +191,7 @@ export default function Landing() {
           p.rotation.copy(rotations[i]);
           p.scale.copy(scales[i]);
           // Explode along part.explodeVector, magnitude by explode * 12.
-          const dir = new T.Vector3(...part.explodeVector).normalize();
+          const dir = new (window.THREE as typeof window.THREE).Vector3(...part.explodeVector).normalize();
           const offset = dir.multiplyScalar(explode * 12);
           p.position.add(offset);
         }
@@ -225,11 +222,6 @@ export default function Landing() {
       style={{ fontFamily: "var(--font-body)" }}
     >
       <div
-        ref={heroRef}
-        className="fixed inset-0 z-0"
-        aria-hidden
-      />
-      <div
         ref={sceneRef}
         className="fixed inset-0 z-0"
         aria-hidden
@@ -238,8 +230,7 @@ export default function Landing() {
       <header
         className="relative z-20 flex items-center justify-between px-6 py-5 sm:px-10 lg:px-16"
         style={{ minHeight: "64px" }}
-      >
-        <EntigoLogo size={28} />
+      >          <EntigoLogo size={28} />
         <nav className="hidden sm:flex items-center gap-8">
           <NavLink href="/library">Library</NavLink>
           <NavLink href="/my-devices">My devices</NavLink>
@@ -423,10 +414,12 @@ function ArrowRight({ size }: { size: number }) {
 // module is not imported in this bundle slice.
 function buildPartInline(
   part: (typeof DEVICE_LIBRARY.devices)[0]["parts"][0],
-  scheme: Map<string, THREE.MeshStandardMaterial>,
-): THREE.Group {
-  const T = window.THREE!;
-  const group = new T.Group();
+  scheme: Map<string, import("three").MeshStandardMaterial>,
+): import("three").Group {
+  const T = window.THREE as typeof window.THREE;
+  const THREE = window.THREE;
+  if (!THREE) throw new Error("Three.js not available on the page");
+  const group = new THREE.Group();
   const mat = materialFrom(scheme, part.material);
 
   if (part.id === "casing-upper" || part.id === "casing-lower") {
@@ -434,7 +427,7 @@ function buildPartInline(
     const length = 52,
       width = 18,
       thickness = 8;
-    const shape = new T.Shape();
+    const shape = new THREE.Shape();
     const r = 3;
     shape.moveTo(-length / 2 + r, -width / 2);
     shape.lineTo(length / 2 - r, -width / 2);
@@ -445,7 +438,7 @@ function buildPartInline(
     shape.quadraticCurveTo(-length / 2, width / 2, -length / 2, width / 2 - r);
     shape.lineTo(-length / 2, -width / 2 + r);
     shape.quadraticCurveTo(-length / 2, -width / 2, -length / 2 + r, -width / 2);
-    const geo = new T.ExtrudeGeometry(shape, {
+    const geo = new THREE.ExtrudeGeometry(shape, {
       steps: 1,
       depth: thickness,
       bevelEnabled: true,
@@ -454,21 +447,21 @@ function buildPartInline(
       bevelSegments: 3,
     });
     geo.computeVertexNormals();
-    const mesh = new T.Mesh(geo, mat);
+    const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(0, isUpper ? 4 : -4, -thickness / 2);
     mesh.castShadow = true;
     group.add(mesh);
   } else if (part.id === "usb-shell") {
-    const tongue = new T.Mesh(
-      new T.BoxGeometry(12, 2.66, 18),
+    const tongue = new THREE.Mesh(
+      new THREE.BoxGeometry(12, 2.66, 18),
       mat,
     );
     tongue.position.set(0, 0, 0);
     tongue.castShadow = true;
     group.add(tongue);
   } else if (part.id === "contact-plate") {
-    const plate = new T.Mesh(
-      new T.BoxGeometry(10, 0.4, 12),
+    const plate = new THREE.Mesh(
+      new THREE.BoxGeometry(10, 0.4, 12),
       mat,
     );
     plate.position.set(0, 0, 0);
@@ -476,41 +469,41 @@ function buildPartInline(
     group.add(plate);
     for (let i = -1; i <= 1; i += 2) {
       for (let j = -1; j <= 1; j += 2) {
-        const pad = new T.Mesh(
-          new T.BoxGeometry(1.2, 0.15, 1.2),
-          materialFrom(MATERIALS_SCHEME, "contact"),
+        const pad = new THREE.Mesh(
+          new THREE.BoxGeometry(1.2, 0.15, 1.2),
+          materialFrom(scheme, "contact"),
         );
         pad.position.set(i * 3.5, 0.3, j * 3.5);
         group.add(pad);
       }
     }
   } else if (part.id === "pcb") {
-    const board = new T.Mesh(
-      new T.BoxGeometry(30, 16, 0.6),
+    const board = new THREE.Mesh(
+      new THREE.BoxGeometry(30, 16, 0.6),
       mat,
     );
     board.position.set(0, 0, 0);
     board.castShadow = true;
     group.add(board);
   } else if (part.id === "nand") {
-    const chip = new T.Mesh(
-      new T.BoxGeometry(3.2, 2.4, 1.2),
+    const chip = new THREE.Mesh(
+      new THREE.BoxGeometry(3.2, 2.4, 1.2),
       mat,
     );
     chip.position.set(0, 0, 0);
     chip.castShadow = true;
     group.add(chip);
   } else if (part.id === "controller") {
-    const chip = new T.Mesh(
-      new T.BoxGeometry(4.2, 3.4, 1.0),
+    const chip = new THREE.Mesh(
+      new THREE.BoxGeometry(4.2, 3.4, 1.0),
       mat,
     );
     chip.position.set(0, 0, 0);
     chip.castShadow = true;
     group.add(chip);
   } else if (part.id === "crystal") {
-    const can = new T.Mesh(
-      new T.CylinderGeometry(2.4, 2.4, 4.6, 24),
+    const can = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.4, 2.4, 4.6, 24),
       mat,
     );
     can.position.set(0, 0, 0);
@@ -524,8 +517,8 @@ function buildPartInline(
       [0.8, 0.5, 0],
     ];
     for (const p of positions) {
-      const cap = new T.Mesh(
-        new T.CylinderGeometry(1.0, 1.0, 1.6, 16),
+      const cap = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.0, 1.0, 1.6, 16),
         mat,
       );
       cap.rotation.x = Math.PI / 2;
@@ -539,8 +532,8 @@ function buildPartInline(
       [0.8, 0, 0],
     ];
     for (const p of positions) {
-      const body = new T.Mesh(
-        new T.CylinderGeometry(0.6, 0.6, 4.2, 12),
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.6, 0.6, 4.2, 12),
         mat,
       );
       body.rotation.z = Math.PI / 2;
@@ -549,27 +542,27 @@ function buildPartInline(
       group.add(body);
     }
   } else if (part.id === "led") {
-    const dome = new T.Mesh(
-      new T.SphereGeometry(0.9, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(0.9, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
       mat,
     );
     dome.position.set(0, 0, 0.9);
     dome.castShadow = true;
     group.add(dome);
-    const body = new T.Mesh(
-      new T.CylinderGeometry(0.6, 0.6, 1.2, 12),
-      new T.MeshStandardMaterial({ color: "#1a1a1a", roughness: 0.8 }),
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.6, 0.6, 1.2, 12),
+      new THREE.MeshStandardMaterial({ color: "#1a1a1a", roughness: 0.8 }),
     );
     body.position.set(0, 0, 0);
     group.add(body);
-    const leadMat = new T.MeshStandardMaterial({
+    const leadMat = new THREE.MeshStandardMaterial({
       color: "#c0c0c0",
       metalness: 0.7,
       roughness: 0.3,
     });
     for (const s of [-1, 1]) {
-      const lead = new T.Mesh(
-        new T.CylinderGeometry(0.08, 0.08, 3.0, 8),
+      const lead = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.08, 3.0, 8),
         leadMat,
       );
       lead.rotation.x = Math.PI / 2;
@@ -577,16 +570,16 @@ function buildPartInline(
       group.add(lead);
     }
   } else if (part.id === "keyring-loop") {
-    const loop = new T.Mesh(
-      new T.TorusGeometry(3.4, 0.6, 12, 24),
+    const loop = new THREE.Mesh(
+      new THREE.TorusGeometry(3.4, 0.6, 12, 24),
       mat,
     );
     loop.position.set(0, 0, 0);
     loop.castShadow = true;
     group.add(loop);
-  } else if (part.id === "caps") {
-    const cap = new T.Mesh(
-      new T.BoxGeometry(44, 3, 1.2),
+  } else if (part.id === "keyring-cap") {
+    const cap = new THREE.Mesh(
+      new THREE.BoxGeometry(44, 3, 1.2),
       mat,
     );
     cap.position.set(0, 0, 0);
@@ -596,8 +589,6 @@ function buildPartInline(
 
   return group;
 }
-
-const MATERIALS_SCHEME: Record<string, THREE.MeshStandardMaterial> = {};
 
 function materialFrom(
   scheme: Map<string, THREE.MeshStandardMaterial>,

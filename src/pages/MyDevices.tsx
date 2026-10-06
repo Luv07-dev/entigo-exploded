@@ -21,12 +21,15 @@ export default function MyDevices() {
     setPending(true);
     setState({ kind: "idle" });
     try {
-      if (!("usb" in navigator)) {
+      const navWithUsb = navigator as Navigator & { usb?: {
+        requestDevice: (opts: { filters: { vendorId: number; productId: number }[] }) => Promise<{ vendorId?: number; productId?: number; manufacturer?: string; productName?: string }> };
+      };
+      if (!navWithUsb.usb) {
         setState({ kind: "unsupported-browser" });
         setPending(false);
         return;
       }
-      const device = await navigator.usb.requestDevice({
+      const device = await navWithUsb.usb.requestDevice({
         filters: DEVICE_LIBRARY.devices
           .filter((d) => d.usbIds.length)
           .flatMap((d) =>
@@ -36,9 +39,11 @@ export default function MyDevices() {
             })),
           ),
       });
+      const vidHex = device.vendorId?.toString(16).padStart(4, "0") ?? "";
+      const pidHex = device.productId?.toString(16).padStart(4, "0") ?? "";
       const raw: Readout["raw"] = {
-        vendorId: device.vendorId?.toString(16).padStart(4, "0") ?? undefined,
-        productId: device.productId?.toString(16).padStart(4, "0") ?? undefined,
+        vendorId: vidHex || undefined,
+        productId: pidHex || undefined,
         manufacturer: device.manufacturer ?? undefined,
         productName: device.productName ?? undefined,
       };
@@ -71,12 +76,15 @@ export default function MyDevices() {
     setPending(true);
     setState({ kind: "idle" });
     try {
-      if (!("hid" in navigator)) {
+      const navWithHid = navigator as Navigator & { hid?: {
+        requestDevice: (opts: { filters: { vendorId: number }[] }) => Promise<{ vendorId?: number; productId?: number; manufacturer?: string; productName?: string }[]> };
+      };
+      if (!navWithHid.hid) {
         setState({ kind: "unsupported-browser" });
         setPending(false);
         return;
       }
-      const devices = await navigator.hid.requestDevice({
+      const devices = await navWithHid.hid.requestDevice({
         filters: DEVICE_LIBRARY.devices
           .filter((d) => d.usbIds.length)
           .flatMap((d) =>
@@ -91,9 +99,11 @@ export default function MyDevices() {
         return;
       }
       const d = devices[0];
+      const vidHex = d.vendorId?.toString(16).padStart(4, "0") ?? "";
+      const pidHex = d.productId?.toString(16).padStart(4, "0") ?? "";
       const raw: Readout["raw"] = {
-        vendorId: d.vendorId?.toString(16).padStart(4, "0") ?? undefined,
-        productId: d.productId?.toString(16).padStart(4, "0") ?? undefined,
+        vendorId: vidHex || undefined,
+        productId: pidHex || undefined,
         manufacturer: d.manufacturer ?? undefined,
         productName: d.productName ?? undefined,
       };
@@ -126,12 +136,13 @@ export default function MyDevices() {
     setPending(true);
     setState({ kind: "idle" });
     try {
-      if (!("showDirectoryPicker" in window)) {
+      const winWithPicker = window as Window & { showDirectoryPicker?: () => Promise<{ name: string }> };
+      if (!winWithPicker.showDirectoryPicker) {
         setState({ kind: "unsupported-browser" });
         setPending(false);
         return;
       }
-      const dir = await window.showDirectoryPicker();
+      const dir = await winWithPicker.showDirectoryPicker();
       const name = dir.name;
       let capacityBytes = 0;
       let freeBytes = 0;
@@ -144,11 +155,7 @@ export default function MyDevices() {
         // Not reliable for removable media; treat as unknown.
       }
 
-      const raw: Readout["raw"] = {
-        label,
-        capacityBytes,
-        freeBytes,
-      };
+      const raw: Readout["raw"] = { label, capacityBytes, freeBytes };
       setState({ kind: "fs-readout", raw });
     } catch (err: unknown) {
       const message =
@@ -428,6 +435,16 @@ function Readout({
         <FsReadout raw={state.raw} onOpenPendrive={() => {}} />
       );
 
+    case "fs-readout":
+      return (
+        <FsReadout raw={state.raw} onOpenPendrive={() => {}} />
+      );
+
+    case "fs-readout":
+      return (
+        <FsReadout raw={state.raw} onOpenPendrive={() => {}} />
+      );
+
     case "error":
       return (
         <div className="panel rounded-xl p-6 min-h-[280px]">
@@ -626,9 +643,10 @@ function FsReadout({
 }: {
   raw: Readout["raw"];
   onOpenPendrive: () => void;
-}) {
+}): React.ReactElement {
   const capacity = raw.capacityBytes ? formatCapacity(raw.capacityBytes) : "—";
   const free = raw.freeBytes ? formatCapacity(raw.freeBytes) : "—";
+  // raw is always present in this state shape.
   return (
     <div className="panel rounded-xl p-6 min-h-[280px] flex flex-col gap-4 border-l-4 border-foreground/30">
       <span className="label-mono">Drive opened</span>

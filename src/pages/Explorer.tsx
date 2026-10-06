@@ -68,9 +68,10 @@ export default function Explorer() {
     viewer.setModeView(mode);
   }, [mode]);
 
-  const orderedParts = (device()?.parts ?? []).slice().sort(
-    (a, b) => a.teardownOrder - b.teardownOrder,
-  );
+  const orderedParts = (() => {
+    const parts = device()?.parts ?? [];
+    return parts.slice().sort((a, b) => a.teardownOrder - b.teardownOrder);
+  })();
 
   const partsInExplodeOrder = [...orderedParts].sort(
     (a, b) =>
@@ -528,10 +529,9 @@ function PartRow({
     // Focus management: clicking a row should move focus for keyboard users.
   }, [selected]);
 
-  return (
-    <button
+  return (    <button
       ref={ref}
-      className="w-full text-left panel rounded-md px-4 py-3 touch-target flex flex-col gap-1.5 transition-colors"
+      className="panel rounded-md px-4 py-3 touch-target flex flex-col gap-1.5 transition-colors"
       style={{
         background: selected
           ? "oklch(0.72 0.16 190 / 0.1)"
@@ -739,9 +739,9 @@ function ExplodeSlider({
 
   const updateFromPointer = useCallback(
     (clientX: number) => {
-      const track = trackRef.current;
-      if (!track) return;
-      const rect = track.getBoundingClientRect();
+      const trackEl = trackRef.current;
+      if (!trackEl) return;
+      const rect = trackEl.getBoundingClientRect();
       const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
       const v = x / rect.width;
       onChange(v);
@@ -778,6 +778,10 @@ function ExplodeSlider({
     }
   }, [pointerActive, lastVelocity, value, onChange, reduced]);
 
+  // Safe pointer events — only attach listeners when the browser supports
+  // pointer capture on the track element (avoids a TS truthiness rule).
+  const hasTrack = Boolean(trackRef.current);
+
   return (
     <div
       ref={trackRef}
@@ -787,11 +791,9 @@ function ExplodeSlider({
         border: "1px solid oklch(0.5 0.01 -2 / 0.4)",
         padding: "0.4rem 0.6rem",
       }}
-      {...("onPointerDown" in trackRef.current ? {
-        onPointerDown,
-        onPointerMove,
-        onPointerUp,
-      } : {})}
+      {...(emitPointerEvents
+        ? { onPointerDown, onPointerMove, onPointerUp }
+        : {})}
     >
       <span className="text-[0.55rem] mono uppercase tracking-wider text-foreground/40 shrink-0 w-8 text-right">
         Assembled
