@@ -791,7 +791,7 @@ function ExplodeSlider({
         border: "1px solid oklch(0.5 0.01 -2 / 0.4)",
         padding: "0.4rem 0.6rem",
       }}
-      {...(emitPointerEvents
+      {...(hasTrack
         ? { onPointerDown, onPointerMove, onPointerUp }
         : {})}
     >
