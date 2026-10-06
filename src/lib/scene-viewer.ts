@@ -1,4 +1,9 @@
 import * as THREE from "three";
+import {
+  materialFrom,
+  MATERIALS,
+} from "@/lib/materials";
+
 import type { Device } from "@/lib/devices";
 import {
   type ThreeDeviceScene,
@@ -367,11 +372,10 @@ export class SceneViewer {
       }
     }
 
-    this.currentDevice = device;
-    this.currentScene = createDeviceScene(device);
-    for (const [, inst] of this.currentScene.parts) {
-      this.scene.add(inst.group);
-    }
+    this.currentDevice = device;          this.currentScene = createDeviceScene(device, materialFrom, MATERIALS);
+          for (const [, inst] of this.currentScene.parts) {
+            this.scene.add(inst.group);
+          }
 
     this.explodeTo(0);
     this.setModeView("normal");
