@@ -2,13 +2,19 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { DeviceModel, type ExplodeTarget } from "./DeviceModel";
 import { ViewerCanvas } from "./ViewerCanvas";
-import { HOME_DIRECTION, deviceFraming, fitDistance, type DeviceFraming } from "./framing";
+import {
+  FRAMING,
+  HOME_DIRECTION,
+  deviceFraming,
+  fitDistance,
+  type DeviceFraming,
+} from "./framing";
 import type { Device } from "@/lib/devices";
 import { SPRING, clamp, createSpringState, lerp, stepSpring } from "@/lib/motion";
 
-const HERO_FOV = 34;
-/** A little tighter than a pure fit, so the drive reads as the subject. */
-const HERO_MARGIN = 1.06;
+// The drive is meant to fill about 60% of the model column here, so the margin
+// is deliberately loose: a hero that fits edge to edge reads as a test render.
+const { fov: HERO_FOV, margin: HERO_MARGIN } = FRAMING.hero;
 
 interface DragOrbit {
   azimuth: number;
@@ -153,7 +159,6 @@ export function HeroStage({ device, explode, reduced, className, onSelectPart }:
       cameraPosition={[start.x, start.y, start.z]}
       fov={HERO_FOV}
       loadingLabel="Assembling the drive"
-      reflect
     >
       <HeroCamera
         explode={explode}

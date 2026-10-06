@@ -68,8 +68,8 @@ function polygonPlate(points: Array<[number, number]>, thickness: number): Buffe
   return extrudeFlat(shape, thickness);
 }
 
-function mesh(geometry: BufferGeometry, material: string): Mesh {
-  const m = new Mesh(geometry, createMaterial(material as never));
+function mesh(geometry: BufferGeometry, material: string, tint?: string): Mesh {
+  const m = new Mesh(geometry, createMaterial(material as never, tint));
   m.castShadow = true;
   m.receiveShadow = true;
   return m;
@@ -113,7 +113,7 @@ export function buildGenericPart(part: Part): Group {
       break;
   }
 
-  group.add(mesh(geometry, part.material));
+  group.add(mesh(geometry, part.material, part.tint));
   return group;
 }
 

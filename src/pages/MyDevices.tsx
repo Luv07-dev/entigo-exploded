@@ -3,6 +3,14 @@ import { Link, useNavigate } from "react-router";
 import { motion } from "motion/react";
 import { Crosshair, SectionLabel } from "@/components/Section";
 import {
+  ConnectedDevicesPanel,
+  RequestButton,
+  connectedFrom,
+  storageFrom,
+  useConnectedDevices,
+  type NavigatorWithDevices,
+} from "@/components/ConnectedDevices";
+import {
   DEVICE_LIBRARY,
   USB_NORMALISE,
   formatBytes,
@@ -15,36 +23,13 @@ import {
 import { SPRING } from "@/lib/motion";
 
 /* -------------------------------------------------------------------------- */
-/*  Browser API surface, typed locally so nothing is `any`                    */
+/*  Browser API surface                                                       */
 /* -------------------------------------------------------------------------- */
 
-interface UsbDeviceLike {
-  vendorId?: number;
-  productId?: number;
-  manufacturerName?: string;
-  productName?: string;
-}
-
-interface HidDeviceLike {
-  vendorId?: number;
-  productId?: number;
-  productName?: string;
-}
+// The WebUSB / WebHID shapes live with the connected-devices panel so the two
+// files cannot describe the same browser API differently.
 
 type DeviceApi = "usb" | "hid" | "fs";
-
-type NavigatorWithDevices = Navigator & {
-  usb?: {
-    requestDevice(options?: {
-      filters?: Array<{ vendorId?: number; productId?: number }>;
-    }): Promise<UsbDeviceLike>;
-  };
-  hid?: {
-    requestDevice(options?: {
-      filters?: Array<{ vendorId?: number; productId?: number }>;
-    }): Promise<HidDeviceLike[]>;
-  };
-};
 
 type WindowWithPicker = Window & {
   showDirectoryPicker?: (options?: { mode?: "read" | "readwrite" }) => Promise<{ name: string }>;
@@ -387,44 +372,8 @@ function StatePanel({ state }: { state: ScanState }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Request + manual picker                                                   */
+/*  Manual picker                                                             */
 /* -------------------------------------------------------------------------- */
-
-function RequestButton({ label }: { label: string }) {
-  const [sent, setSent] = useState(false);
-
-  if (sent) {
-    return (
-      <div className="flex items-center gap-2">
-        <span className="live-dot" />
-        <span className="mono text-[11px]" style={{ color: "var(--text-secondary)" }}>
-          Noted on this device
-        </span>
-      </div>
-    );
-  }
-
-  return (
-    <button
-      type="button"
-      className="btn btn-ghost btn-sm"
-      onClick={() => {
-        // Kept local: this is a request, not a submission, and nothing about
-        // the device is sent anywhere.
-        const existing = window.localStorage.getItem("entigo:requested") ?? "";
-        if (!existing.includes(label)) {
-          window.localStorage.setItem(
-            "entigo:requested",
-            existing ? `${existing}\n${label}` : label,
-          );
-        }
-        setSent(true);
-      }}
-    >
-      Request this device
-    </button>
-  );
-}
 
 function ModelPicker() {
   const navigate = useNavigate();
@@ -480,6 +429,7 @@ function ModelPicker() {
 
 export default function MyDevices() {
   const [state, setState] = useState<ScanState>({ kind: "idle" });
+  const { devices: connectedDevices, add } = useConnectedDevices();
 
   const scanUsb = useCallback(async () => {
     const nav = navigator as NavigatorWithDevices;
@@ -502,10 +452,12 @@ export default function MyDevices() {
           ? { kind: "recognized", device: matched, readout }
           : { kind: "unknown-device", readout },
       );
+      // Whatever the user picked joins the list, matched or not.
+      add([connectedFrom("USB", device)]);
     } catch (error) {
       setState(classifyFailure(error, "usb"));
     }
-  }, []);
+  }, [add]);
 
   const scanHid = useCallback(async () => {
     const nav = navigator as NavigatorWithDevices;
@@ -515,8 +467,8 @@ export default function MyDevices() {
     }
     setState({ kind: "scanning", api: "hid" });
     try {
-      const devices = await nav.hid.requestDevice({ filters: filtersForHid() });
-      const device = devices[0];
+      const granted = await nav.hid.requestDevice({ filters: filtersForHid() });
+      const device = granted[0];
       if (!device) {
         setState({ kind: "idle" });
         return;
@@ -532,10 +484,13 @@ export default function MyDevices() {
           ? { kind: "recognized", device: matched, readout }
           : { kind: "unknown-device", readout },
       );
+      // A HID chooser can grant several devices at once; they all belong in
+      // the list, even though only the first one drives the readout panel.
+      add(granted.map((entry) => connectedFrom("HID", entry)));
     } catch (error) {
       setState(classifyFailure(error, "hid"));
     }
-  }, []);
+  }, [add]);
 
   const scanFolder = useCallback(async () => {
     const win = window as WindowWithPicker;
@@ -547,10 +502,11 @@ export default function MyDevices() {
     try {
       const handle = await win.showDirectoryPicker({ mode: "read" });
       setState({ kind: "folder", label: handle.name });
+      add([storageFrom(handle.name)]);
     } catch (error) {
       setState(classifyFailure(error, "fs"));
     }
-  }, []);
+  }, [add]);
 
   const busy = state.kind === "scanning";
 
@@ -629,8 +585,12 @@ export default function MyDevices() {
             </div>
           </div>
 
-          <div className="lg:col-span-7">
-            <StatePanel state={state} />
+          <div className="flex flex-col gap-4 lg:col-span-7">
+            <ConnectedDevicesPanel devices={connectedDevices} scanning={busy} />
+
+            {/* The readout only appears once there is something to read out,
+                so the panel above is never an empty box on load. */}
+            {state.kind !== "idle" && <StatePanel state={state} />}
           </div>
         </div>
 

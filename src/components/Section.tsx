@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 
+// `leak` and the `.light-leak` rule are declared here rather than in the page so
+// the section's top padding and the leak's height stay in step.
+
 /**
  * A section wrapper with a hairline top rule and optional crosshair marks at
  * the corners, so the page reads like a drawing rather than a stack of cards.
@@ -9,6 +12,7 @@ export function Section({
   id,
   rule = true,
   marks = true,
+  leak = false,
   className,
   padded = true,
 }: {
@@ -16,6 +20,8 @@ export function Section({
   id?: string;
   rule?: boolean;
   marks?: boolean;
+  /** Glow 2 of three: a faint light leak over this section's top rule. */
+  leak?: boolean;
   className?: string;
   padded?: boolean;
 }) {
@@ -25,6 +31,7 @@ export function Section({
       className={`relative ${className ?? ""}`}
       style={rule ? { borderTop: "1px solid var(--hairline)" } : undefined}
     >
+      {leak && <span aria-hidden className="light-leak -z-10" />}
       {marks && (
         <>
           <Crosshair className="-left-[5px] -top-[5px]" />

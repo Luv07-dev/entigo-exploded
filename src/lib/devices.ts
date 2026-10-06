@@ -1,3 +1,4 @@
+import { PENDRIVE_DEVICES } from "./pendrive";
 import type { MaterialId } from "./materials";
 
 /* -------------------------------------------------------------------------- */
@@ -30,6 +31,12 @@ export interface Part {
   /** Mono metadata shown under the name in the part list. */
   spec: string;
   material: MaterialId;
+  /**
+   * Pigment override. Lets two drives share a material family — the same ABS/PC
+   * with the same roughness — without sharing a colour, which is most of what
+   * makes one moulded shell look different from another.
+   */
+  tint?: string;
   /** Which way the material is used, in plain words. */
   materialUse: string;
   /** One-sentence function. */
@@ -398,12 +405,9 @@ const PENDRIVE: Device = {
   ],
   envelope: [64, 16, 20],
   parts: PENDRIVE_PARTS,
-  usbIds: [
-    { vendorId: "0781", productId: "5583", label: "SanDisk Ultra Fit" },
-    { vendorId: "0951", productId: "1666", label: "Kingston DataTraveler" },
-    { vendorId: "058f", productId: "6387", label: "Alcor Micro flash drive" },
-    { vendorId: "13fe", productId: "4200", label: "Phison USB flash drive" },
-  ],
+  // Only Kingston's identifiers claim this device, so a SanDisk or Phison
+  // plugging in matches its own model rather than this one.
+  usbIds: [{ vendorId: "0951", productId: "1666", label: "Kingston DataTraveler" }],
 };
 
 /* -------------------------------------------------------------------------- */
@@ -488,7 +492,9 @@ export const DEVICE_LIBRARY: DeviceLibrary = {
   version: 1,
   updated: "2026-10-06",
   categories: CATEGORIES,
-  devices: [PENDRIVE, ...COMING_SOON],
+  // The Kingston DataTraveler is the hand-authored model; the other families
+  // are generated from their configs in pendrive.ts.
+  devices: [PENDRIVE, ...PENDRIVE_DEVICES, ...COMING_SOON],
 };
 
 /* -------------------------------------------------------------------------- */

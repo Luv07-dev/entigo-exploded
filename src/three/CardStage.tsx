@@ -3,12 +3,11 @@ import { useEffect, useMemo, useRef } from "react";
 import type { PerspectiveCamera } from "three";
 import { DeviceModel } from "./DeviceModel";
 import { ViewerCanvas } from "./ViewerCanvas";
-import { HOME_DIRECTION, deviceFraming, fitDistance } from "./framing";
+import { FRAMING, HOME_DIRECTION, deviceFraming, fitDistance } from "./framing";
 import type { Device } from "@/lib/devices";
 
-const CARD_FOV = 30;
-/** Cards leave more air around the model than the hero does. */
-const CARD_MARGIN = 1.2;
+const CARD_FOV = FRAMING.card.fov;
+const CARD_MARGIN = FRAMING.card.margin;
 
 function CardRig({
   distance,
@@ -62,7 +61,6 @@ export function CardStage({ device, hovered, reduced }: CardStageProps) {
       cameraPosition={[start.x, start.y, start.z]}
       fov={CARD_FOV}
       loadingLabel="Loading model"
-      reflect={false}
     >
       <CardRig distance={distance} reduced={reduced} />
       <DeviceModel device={device} target={explode} interactive={false} />

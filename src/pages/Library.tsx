@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { CardStage } from "@/three/CardStage";
 import { Crosshair } from "@/components/Section";
 import { DeviceGlyph } from "@/components/DeviceGlyph";
+import { useSpotlight } from "@/components/Spotlight";
 import {
   CATEGORIES,
   DEVICE_LIBRARY,
@@ -17,6 +18,7 @@ import { SPRING, useReducedMotion } from "@/lib/motion";
 
 function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
   const [hovered, setHovered] = useState(false);
+  const spotlight = useSpotlight<HTMLAnchorElement>();
   const parts = getPartsInTeardownOrder(device);
 
   return (
@@ -29,7 +31,9 @@ function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
     >
       <Link
         to={`/explorer/${device.id}`}
-        className="card group relative flex flex-col overflow-hidden"
+        ref={spotlight.ref}
+        onPointerMove={spotlight.onPointerMove}
+        className="card spotlight-border group relative flex flex-col overflow-hidden"
         style={{
           borderColor: hovered ? "#3d3d3d" : "var(--hairline)",
           transition: "border-color 200ms linear",
@@ -93,11 +97,16 @@ function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
 /* -------------------------------------------------------------------------- */
 
 function ComingSoonCard({ category }: { category: DeviceCategory }) {
+  const spotlight = useSpotlight<HTMLDivElement>();
   const info = CATEGORIES.find((c) => c.id === category);
   if (!info) return null;
 
   return (
-    <div className="card flex flex-col overflow-hidden">
+    <div
+      ref={spotlight.ref}
+      onPointerMove={spotlight.onPointerMove}
+      className="card spotlight-border flex flex-col overflow-hidden"
+    >
       <div className="relative flex h-[220px] items-center justify-center overflow-hidden px-10 sm:h-[260px]">
         <div
           className="pointer-events-none absolute inset-0"

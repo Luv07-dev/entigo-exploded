@@ -1,5 +1,6 @@
 import { MeshStandardMaterial, type MeshStandardMaterialParameters } from "three";
 
+
 /**
  * A material is referenced by id from a device's part list. Keeping the visual
  * spec separate from the geometry means a new device only needs to reuse ids
@@ -123,9 +124,16 @@ export const MATERIALS: Record<MaterialId, MaterialSpec> = {
   },
 };
 
-/** Build a fresh material instance. Each part gets its own copy so hover and
- *  selection highlighting never bleeds between parts. */
-export function createMaterial(id: MaterialId): MeshStandardMaterial {
+/**
+ * Build a fresh material instance. Each part gets its own copy so hover and
+ * selection highlighting never bleeds between parts.
+ *
+ * `tint` overrides the pigment only. The material family — its roughness,
+ * metalness and response to the studio lights — stays whatever the id says, so
+ * the details panel can still describe it honestly, and two drives can share a
+ * material without sharing a colour.
+ */
+export function createMaterial(id: MaterialId, tint?: string): MeshStandardMaterial {
   const { label: _label, note: _note, ...params } = MATERIALS[id];
-  return new MeshStandardMaterial({ ...params });
+  return new MeshStandardMaterial(tint ? { ...params, color: tint } : { ...params });
 }

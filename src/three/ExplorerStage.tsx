@@ -4,14 +4,19 @@ import { useEffect, useMemo, useRef } from "react";
 import { Box3, Vector3, type PerspectiveCamera } from "three";
 import { DeviceModel, type ExplodeTarget, type ViewMode } from "./DeviceModel";
 import { ViewerCanvas } from "./ViewerCanvas";
-import { HOME_DIRECTION, deviceFraming, fitDistance, type DeviceFraming } from "./framing";
+import {
+  FRAMING,
+  HOME_DIRECTION,
+  deviceFraming,
+  fitDistance,
+  type DeviceFraming,
+} from "./framing";
 import type { Device, Part } from "@/lib/devices";
 import { SPRING, clamp01, createSpringState, stepSpring } from "@/lib/motion";
 
-const BASE_FOV = 32;
+const BASE_FOV = FRAMING.explorer.fov;
+const HOME_MARGIN = FRAMING.explorer.margin;
 const FOCUS_FOV = 25;
-/** How much air the home view leaves around the drive. */
-const HOME_MARGIN = 1.02;
 
 interface OrbitLike {
   target: Vector3;
@@ -209,7 +214,6 @@ export function ExplorerStage({  device,
       cameraPosition={[start.x, start.y, start.z]}
       fov={BASE_FOV}
       loadingLabel="Assembling the drive"
-      reflect
       onPointerMissed={onPointerMissed}
     >
       <ArcFocus

@@ -4,6 +4,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { HeroStage } from "@/three/HeroStage";
 import { Crosshair, Section, SectionHeader, SectionLabel } from "@/components/Section";
 import { DeviceGlyph } from "@/components/DeviceGlyph";
+import { useSpotlight } from "@/components/Spotlight";
 import {
   CATEGORIES,
   DEVICE_LIBRARY,
@@ -234,11 +235,17 @@ function Hero({
           {/* The model. Full-bleed below the copy on phones, bleeding off the
               right edge from md up so it overlaps nothing. */}
           <div className="relative h-[44vh] w-full md:absolute md:inset-y-0 md:right-0 md:h-full md:w-[58%]">
+            {/* Glow 1 of three: the light the drive is standing in. Centred to
+                the column, never wider than the column on a phone. */}
+            <div
+              aria-hidden
+              className="glow glow-drift inset-0 m-auto h-[360px] w-[360px] md:h-[700px] md:w-[700px]"
+            />
             <HeroStage
               device={device}
               explode={explode}
               reduced={reduced}
-              className="canvas-frame h-full w-full"
+              className="canvas-frame canvas-frame-plain h-full w-full"
               onSelectPart={(id) => navigate(`/explorer/${device.id}?part=${id}`)}
             />
             <div
@@ -416,7 +423,8 @@ function HowItWorks() {
 
 function CategoriesSection() {
   return (
-    <Section id="categories">
+    // Glow 2 of three: a light leak over this section's top rule.
+    <Section id="categories" leak>
       <SectionHeader
         label="The library"
         title="One device today, six planned."
@@ -484,6 +492,8 @@ function CategoriesSection() {
 }
 
 function DeviceSection() {
+  const spotlight = useSpotlight<HTMLDivElement>();
+
   return (
     <Section id="devices">
       <div className="grid gap-10 md:grid-cols-12 md:gap-10">
@@ -507,7 +517,11 @@ function DeviceSection() {
         </div>
 
         <div className="md:col-span-5 md:col-start-8">
-          <div className="card">
+          <div
+            ref={spotlight.ref}
+            onPointerMove={spotlight.onPointerMove}
+            className="card spotlight-border relative"
+          >
             {[
               {
                 title: "WebUSB and WebHID",
@@ -546,6 +560,12 @@ function DeviceSection() {
 function FinalCTA() {
   return (
     <Section id="start" marks={false}>
+      {/* Glow 3 of three: behind the closing call to action. Behind its own
+          content, so it lights the section without ever touching the text. */}
+      <div
+        aria-hidden
+        className="glow glow-drift inset-0 -z-10 m-auto h-[300px] w-[320px] sm:w-[520px]"
+      />
       <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">
         <div>
           <h2 className="display-2">

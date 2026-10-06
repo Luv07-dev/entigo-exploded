@@ -1,5 +1,6 @@
 import { Vector3 } from "three";
-import type { Device, PartShape } from "@/lib/devices";
+import { shapeHalfExtent } from "@/lib/part-shape";
+import type { Device } from "@/lib/devices";
 
 /**
  * The part data is in millimetres because those are the real dimensions, and
@@ -13,25 +14,20 @@ export const MODEL_SCALE = 0.1;
 /** Default viewing direction, shared by the hero and the explorer. */
 export const HOME_DIRECTION = new Vector3(1.15, 0.78, 1.6).normalize();
 
-function shapeHalfExtent(shape: PartShape): [number, number, number] {
-  switch (shape.kind) {
-    case "box":
-      return [shape.size[0] / 2, shape.size[1] / 2, shape.size[2] / 2];
-    case "plate":
-      // slabGeometry(length, thickness, width): length along X, thickness Y, width Z.
-      return [shape.size[0] / 2, shape.thickness / 2, shape.size[1] / 2];
-    case "cylinder": {
-      const axis = shape.axis ?? "y";
-      const r = shape.radius;
-      const h = shape.height / 2;
-      if (axis === "x") return [h, r, r];
-      if (axis === "z") return [r, r, h];
-      return [r, h, r];
-    }
-    case "torus":
-      return [shape.radius + shape.tube, shape.radius + shape.tube, shape.radius + shape.tube];
-  }
-}
+/**
+ * Field of view and fit margin per rig, in one place so the stages and the
+ * verification harness cannot drift apart. The margin is the inverse of how
+ * much of the frame the device fills: the hero fills roughly 60% of the model
+ * column, the explorer a little more, the library card less.
+ */
+export const FRAMING: Record<
+  "hero" | "explorer" | "card",
+  { fov: number; margin: number }
+> = {
+  hero: { fov: 34, margin: 1.48 },
+  explorer: { fov: 32, margin: 1.02 },
+  card: { fov: 30, margin: 1.2 },
+};
 
 /**
  * Distance from the origin to the furthest corner of a part's box. Taking the

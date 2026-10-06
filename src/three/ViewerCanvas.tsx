@@ -1,5 +1,5 @@
 import { Canvas } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer, MeshReflectorMaterial } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import {
   Component,
   Suspense,
@@ -150,50 +150,25 @@ export function StudioLights() {
 /*  Ground                                                                    */
 /* -------------------------------------------------------------------------- */
 
-export function StudioGround({ reflect = true }: { reflect?: boolean }) {
-  if (!reflect) {
-    return (
-      <ContactShadows
-        position={[0, -0.6, 0]}
-        opacity={0.62}
-        scale={14}
-        blur={2.6}
-        far={5}
-        resolution={512}
-        color="#000000"
-      />
-    );
-  }
-
+/**
+ * A soft contact shadow, and nothing else.
+ *
+ * There used to be a 46 x 46 reflective plane here, which read as a large grey
+ * square with a hard edge once the camera was framed correctly. A shadow that
+ * falls off into black lets the model sit in a lit void instead, which is also
+ * why every stage can now afford a white glow behind it.
+ */
+export function StudioGround() {
   return (
-    <group position={[0, -0.6, 0]}>
-      <ContactShadows
-        position={[0, 0.002, 0]}
-        opacity={0.5}
-        scale={14}
-        blur={2.4}
-        far={5}
-        resolution={512}
-        color="#000000"
-      />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.004, 0]}>
-        <planeGeometry args={[46, 46]} />
-        <MeshReflectorMaterial
-          resolution={512}
-          mixBlur={7}
-          mixStrength={1.4}
-          blur={[400, 90]}
-          mirror={0.28}
-          depthScale={0.9}
-          minDepthThreshold={0.5}
-          maxDepthThreshold={1.4}
-          depthToBlurRatioBias={0.24}
-          color="#050506"
-          metalness={0.55}
-          roughness={0.92}
-        />
-      </mesh>
-    </group>
+    <ContactShadows
+      position={[0, -0.6, 0]}
+      opacity={0.6}
+      scale={12}
+      blur={2.8}
+      far={5}
+      resolution={512}
+      color="#000000"
+    />
   );
 }
 
@@ -208,7 +183,6 @@ export interface ViewerCanvasProps {
   className?: string;
   /** Caption shown on the loading plate. */
   loadingLabel?: string;
-  reflect?: boolean;
   /** Turn off the built-in lights when a stage provides its own. */
   lights?: boolean;
   onReady?: () => void;
@@ -222,7 +196,6 @@ export function ViewerCanvas({
   fov = 32,
   className,
   loadingLabel = "Building the model",
-  reflect = true,
   lights = true,
   onReady,
   onPointerMissed,
@@ -310,7 +283,7 @@ export function ViewerCanvas({
           <Suspense fallback={null}>
             {lights && <StudioLights />}
             <StudioEnvironment />
-            <StudioGround reflect={reflect} />
+            <StudioGround />
             {children}
           </Suspense>
         </Canvas>

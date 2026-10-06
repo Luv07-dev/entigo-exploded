@@ -1,0 +1,35 @@
+import type { PartShape } from "./devices";
+
+/**
+ * Half the extent of a part's own geometry, in millimetres, along each axis.
+ *
+ * Shape kinds carry their dimensions, and this is the one place that reads them
+ * — the framing bound in `src/three/framing.ts` and the generated envelopes in
+ * `src/lib/pendrive.ts` both go through here, so they cannot describe the same
+ * part differently.
+ *
+ * It lives in its own module rather than in `devices.ts` because `pendrive.ts`
+ * needs it while `devices.ts` needs the devices `pendrive.ts` produces: keeping
+ * the import type-only on both sides keeps that cycle erased at runtime.
+ */
+export function shapeHalfExtent(shape: PartShape): [number, number, number] {
+  switch (shape.kind) {
+    case "box":
+      return [shape.size[0] / 2, shape.size[1] / 2, shape.size[2] / 2];
+    case "plate":
+      // slabGeometry(length, thickness, width): length along X, thickness Y, width Z.
+      return [shape.size[0] / 2, shape.thickness / 2, shape.size[1] / 2];
+    case "cylinder": {
+      const axis = shape.axis ?? "y";
+      const r = shape.radius;
+      const h = shape.height / 2;
+      if (axis === "x") return [h, r, r];
+      if (axis === "z") return [r, r, h];
+      return [r, h, r];
+    }
+    case "torus": {
+      const r = shape.radius + shape.tube;
+      return [r, r, r];
+    }
+  }
+}
