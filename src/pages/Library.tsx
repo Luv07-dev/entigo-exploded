@@ -1,200 +1,282 @@
-import { useState, useRef, useMemo, useEffect } from "react";
-import { useNavigate } from "react-router";
-import { DEVICE_LIBRARY, type Device, type DeviceCategory } from "@/lib/devices";
-import { EntigoLogo } from "@/components/EntigoLogo";
+import { useMemo, useState } from "react";
+import { Link } from "react-router";
+import { motion } from "motion/react";
+import { CardStage } from "@/three/CardStage";
+import { Crosshair } from "@/components/Section";
+import { DeviceGlyph } from "@/components/DeviceGlyph";
+import {
+  CATEGORIES,
+  DEVICE_LIBRARY,
+  getPartsInTeardownOrder,
+  type Device,
+  type DeviceCategory,
+} from "@/lib/devices";
+import { SPRING, useReducedMotion } from "@/lib/motion";
 
-const CATEGORIES: { id: DeviceCategory; label: string }[] = [
-  { id: "pendrive", label: "Pendrives" },
-  { id: "keyboard", label: "Keyboards" },
-  { id: "mouse", label: "Mice" },
-  { id: "headset", label: "Headsets" },
-  { id: "webcam", label: "Webcams" },
-  { id: "controller", label: "Controllers" },
-];
+/* -------------------------------------------------------------------------- */
 
-export default function Library() {
-  const navigate = useNavigate();
-  const [activeCategory, setActiveCategory] = useState<DeviceCategory | "all">("pendrive");
-  const [query, setQuery] = useState("");
-  const scribeRef = useRef<HTMLDivElement | null>(null);
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return DEVICE_LIBRARY.devices.filter((d) => {
-      if (q && !d.name.toLowerCase().includes(q) && !d.category.toLowerCase().includes(q)) {
-        return false;
-      }
-      if (activeCategory !== "all" && (activeCategory as DeviceCategory) !== d.category) {
-        return false;
-      }
-      return true;
-    });
-  }, [query, activeCategory]);
-
-  useEffect(() => {
-    const node = scribeRef.current;
-    if (!node) return;
-    // Live region for screen-reader announcements of filter changes.
-    // We use a visually-hidden region; content is read when filters change.
-  }, [activeCategory, query]);
-
-  const announce = (msg: string) => {
-    // In a full app we'd use a live region; here we keep it accessible
-    // by updating the heading text with the current filter.
-  };
+function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
+  const [hovered, setHovered] = useState(false);
+  const parts = getPartsInTeardownOrder(device);
 
   return (
-    <div
-      className="min-h-screen bg-background px-6 sm:px-10 lg:px-16 py-10"
-      style={{ fontFamily: "var(--font-body)" }}
+    <motion.div
+      initial={false}
+      animate={{ y: hovered ? -4 : 0 }}
+      transition={{ type: "spring", ...SPRING.ui }}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
     >
-      <header className="flex items-center justify-between pb-8 border-b border-border/40 mb-10">
-        <div className="flex items-center gap-3">
-          <EntigoLogo size={26} />
-          <span className="text-[0.68rem] mono uppercase tracking-[0.18em] text-foreground/60">
-            Library
-          </span>
-        </div>
-        <div className="flex items-center gap-3 text-[0.62rem] mono uppercase tracking-wider text-foreground/50">
-          <span>1 device live</span>
-          <span className="w-px h-3 bg-border/60" />
-          <span>5 coming soon</span>
-        </div>
-      </header>
+      <Link
+        to={`/explorer/${device.id}`}
+        className="card group relative flex flex-col overflow-hidden"
+        style={{
+          borderColor: hovered ? "#3d3d3d" : "var(--hairline)",
+          transition: "border-color 200ms linear",
+        }}
+      >
+        <div className="relative h-[300px] w-full overflow-hidden sm:h-[380px]">
+          <CardStage device={device} hovered={hovered} reduced={reduced} />
+          <div className="spotlight pointer-events-none absolute inset-0" />
 
-      <div className="max-w-6xl">
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between lg:gap-6">
-          <div>
-            <h1 className="display-md text-foreground tracking-tight">
-              The library
-            </h1>
-            <p className="text-[0.95rem] text-foreground/65 mt-2 max-w-xl leading-relaxed">
-              Open devices layer by layer. Pendrives today; keyboards, mice,
-              headsets, webcams and controllers soon.
-            </p>
+          <div className="pointer-events-none absolute left-5 top-5 flex items-center gap-2">
+            <span className="live-dot" />
+            <span className="label-mono" style={{ color: "var(--text-secondary)" }}>
+              Live model
+            </span>
           </div>
 
-          <div className="flex flex-col gap-3 w-full lg:w-72">
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground/40 text-[0.7rem] mono tracking-wider">
-                Search
-              </span>
-              <input
-                className="w-full panel rounded-md pl-8 pr-4 py-2.5 text-foreground placeholder:text-foreground/30 touch-target font-[var(--font-body)] text-[0.85rem]"
-                style={{
-                  border: "1px solid oklch(0.5 0.01 -2 / 0.4)",
-                }}
-                placeholder="Search devices…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
+          <div className="pointer-events-none absolute bottom-5 right-5">
+            <span className="code-chip">
+              {hovered ? "exploded" : "hover to open"}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex flex-1 flex-col p-5 md:p-6" style={{ borderTop: "1px solid var(--hairline)" }}>
+          <div className="flex items-start justify-between gap-6">
+            <div>
+              <h2 className="display-3">{device.name}</h2>
+              <p className="body-quiet mt-2 max-w-md">{device.tagline}</p>
             </div>
-          </div>
-        </div>
-
-        {/* Category filters */}
-        <div className="flex flex-wrap gap-2 mt-10" role="tablist">
-          <FilterChip
-            active={activeCategory === "all"}
-            onClick={() => {
-              setActiveCategory("all");
-              announce("Showing all devices");
-            }}
-          >
-            All
-          </FilterChip>
-          {CATEGORIES.map((c) => (
-            <FilterChip
-              key={c.id}
-              active={activeCategory === c.id}
-            onClick={() => {
-              setActiveCategory(c.id);
-              announce(`Showing ${c.label.toLowerCase()}`);
-            }}
+            <span
+              className="mono text-xs transition-transform duration-200 group-hover:translate-x-1"
+              style={{ color: "var(--text-tertiary)" }}
             >
-              {c.label}
-            </FilterChip>
-          ))}
-        </div>
-
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filtered.map((device) => (
-            <DeviceCard
-              key={device.id}
-              device={device}
-              onClick={() => {
-                if (device.comingSoon) return;
-                navigate(`/explorer/${device.id}`);
-              }}
-              onRequest={() => {
-                if (device.comingSoon) {
-                  navigate("/about");
-                }
-              }}
-            />
-          ))}
-        </div>
-
-        {filtered.length === 0 && (
-          <div className="mt-12 flex flex-col items-center gap-4 text-foreground/60">
-            <span className="mono text-[0.7rem] uppercase tracking-widest text-foreground/40">
-              No devices yet
-            </span>
-            <span className="text-sm">
-              Try a different search or filter.
+              →
             </span>
           </div>
-        )}
+
+          <div className="mt-6 flex flex-wrap gap-2">
+            {device.specs.map((spec) => (
+              <span key={spec.label} className="code-chip">
+                <span style={{ color: "var(--text-tertiary)" }}>{spec.label}</span> {spec.value}
+              </span>
+            ))}
+          </div>
+
+          <div
+            className="mono mt-6 flex flex-wrap gap-x-4 gap-y-1 text-[11px]"
+            style={{ color: "var(--text-tertiary)" }}
+          >
+            {parts.slice(0, 5).map((part) => (
+              <span key={part.id}>{part.name}</span>
+            ))}
+            <span>+ {parts.length - 5} more</span>
+          </div>
+        </div>
+      </Link>
+    </motion.div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+
+function ComingSoonCard({ category }: { category: DeviceCategory }) {
+  const info = CATEGORIES.find((c) => c.id === category);
+  if (!info) return null;
+
+  return (
+    <div className="card flex flex-col overflow-hidden">
+      <div className="relative flex h-[220px] items-center justify-center overflow-hidden px-10 sm:h-[260px]">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(60% 60% at 50% 50%, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0) 70%)",
+          }}
+        />
+        <DeviceGlyph category={category} className="h-full w-full opacity-80" />
+        <div className="absolute left-5 top-5">
+          <span className="label-mono">Coming soon</span>
+        </div>
       </div>
 
-      <span className="sr-only" role="status">
-        {filtered.length} device{filtered.length === 1 ? "" : "s"} shown
-      </span>
+      <div className="flex flex-1 flex-col p-5 md:p-6" style={{ borderTop: "1px solid var(--hairline)" }}>
+        <h2 className="text-base font-medium tracking-tight text-white">{info.label}</h2>
+        <p className="body-quiet mt-2">{info.blurb}</p>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <span className="code-chip">
+            <span style={{ color: "var(--text-tertiary)" }}>parts</span> {info.partCount}
+          </span>
+          <span className="code-chip">not modelled</span>
+        </div>
+      </div>
     </div>
   );
 }
 
-function FilterChip({
-  children,
+/* -------------------------------------------------------------------------- */
+
+export default function Library() {
+  const reduced = useReducedMotion();
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<DeviceCategory | "all">("all");
+
+  const live = DEVICE_LIBRARY.devices.filter((d) => d.status === "live");
+  const planned = DEVICE_LIBRARY.devices.filter((d) => d.status === "coming-soon");
+
+  const visibleLive = useMemo(
+    () => live.filter((device) => matches(device, query, filter)),
+    [live, query, filter],
+  );
+  const visiblePlanned = useMemo(
+    () => planned.filter((device) => matches(device, query, filter)),
+    [planned, query, filter],
+  );
+
+  const total = visibleLive.length + visiblePlanned.length;
+
+  return (
+    <main className="relative">
+      {/* Header */}
+      <section className="relative" style={{ borderBottom: "1px solid var(--hairline)" }}>
+        <Crosshair className="left-4 top-4 hidden md:block" />
+        <Crosshair className="right-4 top-4 hidden md:block" />
+        <div className="shell py-14 md:py-20">
+          <div className="flex items-center gap-2.5">
+            <span className="live-dot" />
+            <span className="label-mono">
+              {live.length} live · {planned.length} planned
+            </span>
+          </div>
+
+          <div className="mt-6 grid gap-8 md:grid-cols-12">
+            <div className="md:col-span-7">
+              <h1 className="display-2">
+                The device library.
+                <br />
+                <span style={{ color: "var(--text-tertiary)" }}>Pull one open.</span>
+              </h1>
+            </div>
+            <div className="md:col-span-5 md:pt-2">
+              <p className="lead">
+                Every model is drawn procedurally from real component dimensions —
+                no downloads, no model files. The USB flash drive is finished; the
+                rest are queued.
+              </p>
+            </div>
+          </div>
+
+          {/* Controls */}
+          <div className="mt-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-wrap gap-1.5">
+              <FilterButton active={filter === "all"} onClick={() => setFilter("all")}>
+                All
+              </FilterButton>
+              {CATEGORIES.map((category) => (
+                <FilterButton
+                  key={category.id}
+                  active={filter === category.id}
+                  onClick={() => setFilter(category.id)}
+                >
+                  {category.label}
+                </FilterButton>
+              ))}
+            </div>
+
+            <div className="relative w-full md:w-64">
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search devices"
+                aria-label="Search devices"
+                className="mono w-full rounded-lg bg-black px-3.5 py-2.5 text-xs text-white placeholder:text-[#5a5a5a]"
+                style={{ border: "1px solid var(--hairline)", outline: "none" }}
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Grid */}
+      <section className="shell py-12 md:py-16">
+        {total === 0 ? (
+          <div
+            className="card flex flex-col items-center justify-center gap-3 py-24 text-center"
+            style={{ borderStyle: "dashed" }}
+          >
+            <span className="label-mono">No match</span>
+            <p className="body-quiet max-w-sm">
+              Nothing in the library matches that search yet. Try a category, or
+              clear the search box.
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {visibleLive.map((device) => (
+              <div key={device.id} className="md:col-span-2 lg:col-span-3">
+                <LiveCard device={device} reduced={reduced} />
+              </div>
+            ))}
+            {visiblePlanned.map((device) => (
+              <ComingSoonCard key={device.id} category={device.category} />
+            ))}
+          </div>
+        )}
+
+        <div
+          className="mt-14 flex flex-col items-start justify-between gap-6 pt-8 md:flex-row md:items-center"
+          style={{ borderTop: "1px solid var(--hairline)" }}
+        >
+          <p className="body-quiet max-w-xl">
+            Missing the thing in your pocket? Tell Entigo which device you have and
+            it goes on the list.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link to="/my-devices" className="btn btn-primary">
+              Request a device
+            </Link>
+            <Link to="/about" className="btn btn-ghost">
+              How models are made
+            </Link>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+
+function FilterButton({
   active,
   onClick,
+  children,
 }: {
-  children: React.ReactNode;
   active: boolean;
   onClick: () => void;
+  children: React.ReactNode;
 }) {
   return (
     <button
-      role="tab"
-      aria-selected={active}
+      type="button"
       onClick={onClick}
-      className="touch-target transition-colors"
+      className="rounded-lg px-3 py-2 text-xs transition-colors"
       style={{
-        background: active
-          ? "oklch(0.72 0.16 190 / 0.14)"
-          : "transparent",
-        border: `1px solid ${active ? "oklch(0.72 0.16 190 / 0.4)" : "oklch(0.5 0.01 -2 / 0.4)"}`,
-        color: active
-          ? "var(--entigo-accent-strong)"
-          : "var(--muted-foreground)",
-        fontFamily: "var(--font-mono)",
-        fontSize: "0.66rem",
-        letterSpacing: "0.1em",
-        textTransform: "uppercase",
-        padding: "0.5rem 0.85rem",
-        borderRadius: "0.5rem",
-      }}
-      onMouseDown={(e) => {
-        const b = e.currentTarget;
-        b.style.transform = "scale(0.97)";
-      }}
-      onMouseUp={(e) => {
-        const b = e.currentTarget;
-        b.style.transform = "";
-      }}
-      onMouseLeave={(e) => {
-        const b = e.currentTarget;
-        b.style.transform = "";
+        border: `1px solid ${active ? "#4a4a4a" : "var(--hairline)"}`,
+        background: active ? "#141414" : "transparent",
+        color: active ? "#fff" : "var(--text-secondary)",
       }}
     >
       {children}
@@ -202,107 +284,18 @@ function FilterChip({
   );
 }
 
-interface DeviceCardProps {
-  device: Device;
-  onClick: () => void;
-  onRequest: () => void;
-}
-
-function DeviceCard({ device, onClick }: DeviceCardProps) {
-  const navigate = useNavigate();
-
-  if (device.comingSoon) {
-    return (
-      <div
-        className="group panel rounded-xl p-5 touch-target cursor-default"
-        style={{ border: "1px solid oklch(0.5 0.01 -2 / 0.4)" }}
-        onMouseDown={(e) => {
-          const b = e.currentTarget;
-          b.style.transform = "scale(0.98)";
-        }}
-        onMouseUp={(e) => {
-          const b = e.currentTarget;
-          b.style.transform = "";
-        }}
-        onMouseLeave={(e) => {
-          const b = e.currentTarget;
-          b.style.transform = "";
-        }}
-      >
-        <div className="flex flex-col gap-3">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <span className="label-mono">{device.category}</span>
-              <h3 className="display-md text-foreground mt-1 tracking-tight">
-                {device.name}
-              </h3>
-            </div>
-            <span
-              className="panel rounded-md px-2.5 py-1 text-[0.62rem] mono uppercase tracking-wider"
-              style={{
-                background: "oklch(0.72 0.16 190 / 0.08)",
-                border: "1px solid oklch(0.72 0.16 190 / 0.2)",
-                color: "var(--entigo-accent)",
-              }}
-            >
-              Coming soon
-            </span>
-          </div>
-          <p className="text-[0.85rem] text-foreground/65 leading-relaxed">
-            {device.pitch}
-          </p>
-          <div className="flex items-center gap-3 text-foreground/50 text-[0.65rem] mono uppercase tracking-wider">
-            <span>Coming in a future update</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <button
-      className="group panel rounded-xl text-left touch-target w-full overflow-hidden"
-      style={{ border: "1px solid oklch(0.5 0.01 -2 / 0.4)" }}
-      onClick={onClick}
-      onMouseDown={(e) => {
-        const b = e.currentTarget;
-        b.style.transform = "scale(0.98)";
-      }}
-      onMouseUp={(e) => {
-        const b = e.currentTarget;
-        b.style.transform = "";
-      }}
-      onMouseLeave={(e) => {
-        const b = e.currentTarget;
-        b.style.transform = "";
-      }}
-    >
-      <div className="relative overflow-hidden rounded-lg bg-[#0c0c10] mb-4 aspect-[3/2] touch-none">
-        <div className="absolute inset-0 flex items-center justify-center text-foreground/10 text-[0.6rem] mono tracking-widest uppercase opacity-60">
-          Live 3D
-        </div>
-        <div className="absolute bottom-3 left-3 panel rounded-md px-2.5 py-1 text-[0.58rem] mono uppercase tracking-wider">
-          Open in Explorer
-        </div>
-      </div>
-      <div className="flex flex-col gap-2">
-        <span className="label-mono">{device.category}</span>
-        <h3 className="text-[1.15rem] font-semibold text-foreground tracking-tight">
-          {device.name}
-        </h3>
-        <p className="text-[0.82rem] text-foreground/65 leading-relaxed line-clamp-2">
-          {device.pitch}
-        </p>
-        <div className="flex items-center gap-3 text-[0.62rem] mono uppercase tracking-wider text-foreground/50 mt-1">
-          <span>{device.parts.length} parts</span>
-          {device.usbIds.length > 0 && (
-            <>
-              <span className="w-px h-3 bg-border/60" />
-              <span>USB · {device.usbIds.length} id{device.usbIds.length === 1 ? "" : ""}</span>
-            </>
-          )}
-        </div>
-      </div>
-    </button>
-  );
+function matches(device: Device, query: string, filter: DeviceCategory | "all"): boolean {
+  if (filter !== "all" && device.category !== filter) return false;
+  const term = query.trim().toLowerCase();
+  if (!term) return true;
+  const haystack = [
+    device.name,
+    device.tagline,
+    device.category,
+    ...device.specs.map((s) => `${s.label} ${s.value}`),
+    ...device.parts.map((p) => `${p.name} ${p.spec}`),
+  ]
+    .join(" ")
+    .toLowerCase();
+  return haystack.includes(term);
 }

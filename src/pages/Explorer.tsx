@@ -1,824 +1,913 @@
-import { useRef, useEffect, useState, useCallback } from "react";
-import { useParams, useNavigate } from "react-router";
-import { DEVICE_LIBRARY, type Part } from "@/lib/devices";
-import { SceneViewer, type ViewMode } from "@/lib/scene-viewer";
-import { EntigoLogo } from "@/components/EntigoLogo";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router";
+import { AnimatePresence, motion, useSpring } from "motion/react";
+import { ExplorerStage } from "@/three/ExplorerStage";
+import { PartCallout } from "@/three/PartCallout";
+import { Crosshair } from "@/components/Section";
+import {
+  getDevice,
+  getPartsInTeardownOrder,
+  type Device,
+  type Part,
+} from "@/lib/devices";
+import { SPRING, clamp01, useReducedMotion } from "@/lib/motion";
 
-export default function Explorer() {
-  const { deviceId } = useParams<{ deviceId: string }>();
-  const navigate = useNavigate();
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const viewerRef = useRef<SceneViewer | null>(null);
+/* -------------------------------------------------------------------------- */
+/*  Slider                                                                    */
+/* -------------------------------------------------------------------------- */
 
-  const [mode, setMode] = useState<ViewMode>("normal");
-  const [explode, setExplode] = useState(0);
-  const [selectedPart, setSelectedPart] = useState<Part | null>(null);
-  const [teardownActive, setTeardownActive] = useState(false);
-  const [teardownIndex, setTeardownIndex] = useState(0);
-  const [pathProgress, setPathProgress] = useState(0);
+/**
+ * Drag the slider and the model follows 1:1. Let go and whatever velocity the
+ * hand had is carried into the spring, so the parts keep moving and settle
+ * instead of stopping dead. Past either end it rubber-bands and springs back.
+ */
+function ExplodeControl({
+  value,
+  onChange,
+  onToggleExplode,
+  exploded,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+  onToggleExplode: () => void;
+  exploded: boolean;
+}) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const dragging = useRef(false);
+  const lastX = useRef(0);
+  const lastTime = useRef(0);
+  const velocity = useRef(0);
+  const reduced = useReducedMotion();
 
-  const device = useCallback(
-    () => DEVICE_LIBRARY.devices.find((d) => d.id === deviceId) ?? null,
-    [deviceId],
-  );
+  const setFromClientX = (clientX: number) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const rect = track.getBoundingClientRect();
+    const next = clamp01((clientX - rect.left) / rect.width);
+    const now = performance.now();
+    const dt = Math.max(1, now - lastTime.current);
+    velocity.current = (clientX - lastX.current) / dt;
+    lastX.current = clientX;
+    lastTime.current = now;
+    onChange(next);
+  };
 
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const viewer = new SceneViewer({
-      onResize: () => {},
-      onContextLost: () => {},
-    });
-    viewer.mount(el);
-    viewerRef.current = viewer;
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    dragging.current = true;
+    lastX.current = event.clientX;
+    lastTime.current = performance.now();
+    velocity.current = 0;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setFromClientX(event.clientX);
+  };
 
-    const dev = device();
-    if (dev && !dev.comingSoon) {
-      viewer.loadDevice(dev);
+  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging.current) return;
+    setFromClientX(event.clientX);
+  };
+
+  const onPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragging.current) return;
+    dragging.current = false;
+    event.currentTarget.releasePointerCapture(event.pointerId);
+    // Rubber-band: a fast release throws the value a little past the finger.
+    if (!reduced && Math.abs(velocity.current) > 0.9) {
+      const overshoot = Math.sign(velocity.current) * Math.min(0.08, Math.abs(velocity.current) * 0.06);
+      onChange(clamp01(value + overshoot));
     }
-
-    return () => {
-      viewer.unmount();
-      viewerRef.current = null;
-    };
-  }, [device]);
-
-  useEffect(() => {
-    const viewer = viewerRef.current;
-    const dev = device();
-    if (!viewer || !dev || dev.comingSoon) return;
-    viewer.loadDevice(dev);
-    setExplode(0);
-    setMode("normal");
-    setSelectedPart(null);
-    setTeardownActive(false);
-    setTeardownIndex(0);
-  }, [deviceId]);
-
-  useEffect(() => {
-    const viewer = viewerRef.current;
-    const dev = device();
-    if (!viewer || !dev || dev.comingSoon) return;
-    viewer.setExplodeFromValue(explode);
-  }, [explode]);
-
-  useEffect(() => {
-    const viewer = viewerRef.current;
-    if (!viewer || !device()) return;
-    viewer.setModeView(mode);
-  }, [mode]);
-
-  const orderedParts = (() => {
-    const parts = device()?.parts ?? [];
-    return parts.slice().sort((a, b) => a.teardownOrder - b.teardownOrder);
-  })();
-
-  const partsInExplodeOrder = [...orderedParts].sort(
-    (a, b) =>
-      Math.abs(a.position[1]) - Math.abs(b.position[1]) ||
-      a.teardownOrder - b.teardownOrder,
-  );
-
-  const toggleMode = () => {
-    const viewer = viewerRef.current;
-    if (!viewer) return;
-    const next = viewer.toggleModeView();
-    if (next) setMode(next);
-  };
-
-  const handleTeardownForward = () => {
-    const viewer = viewerRef.current;
-    if (!viewer) return;
-    viewer.startTeardownForward();
-    setTeardownActive(true);
-    setTeardownIndex((i) => i + 1);
-    setExplode(1);
-  };
-
-  const handleTeardownBackward = () => {
-    const viewer = viewerRef.current;
-    if (!viewer) return;
-    viewer.startTeardownBackward();
-    setTeardownIndex((i) => Math.max(0, i - 1));
-    if (teardownIndex <= 1) {
-      setTeardownActive(false);
-      setExplode(0);
-    }
-  };
-
-  const handleStopTeardown = () => {
-    const viewer = viewerRef.current;
-    if (!viewer) return;
-    viewer.stopTeardown();
-    setTeardownActive(false);
-    setTeardownIndex(0);
-    setExplode(0);
-  };
-
-  const handleSelectPart = (part: Part) => {
-    setSelectedPart((prev) => (prev?.id === part.id ? null : part));
-    const viewer = viewerRef.current;
-    if (viewer) {
-      viewer.setSelectedPartId(part.id);
-      viewer.focusOnPart(part.id);
-    }
-  };
-
-  const handleHoverPart = (part: Part | null) => {
-    const viewer = viewerRef.current;
-    if (viewer) {
-      viewer.setHoverPartId(part?.id ?? null);
-    }
-  };
-
-  const handleIsolate = (part: Part) => {
-    const viewer = viewerRef.current;
-    if (!viewer) return;
-    viewer.setSelectedPartId(part.id);
-    viewer.setHoverPartId(null);
-    viewer.focusOnPart(part.id);
-    setSelectedPart(part);
-    setMode("normal");
-  };
-
-  const isPartVisible = (part: Part) => {
-    if (!teardownActive) return true;
-    return device()?.parts.findIndex((p) => p.id === part.id) ?? 0 >= teardownIndex;
   };
 
   return (
     <div
-      className="min-h-screen bg-background overflow-hidden"
-      style={{ fontFamily: "var(--font-body)" }}
+      className="flex items-center gap-3 rounded-full px-3 py-2"
+      style={{
+        background: "rgba(10,10,12,0.82)",
+        backdropFilter: "blur(14px)",
+        WebkitBackdropFilter: "blur(14px)",
+        border: "1px solid var(--hairline)",
+      }}
     >
-      <div ref={containerRef} className="fixed inset-0 z-0" aria-hidden />
-
-      <header className="relative z-20 flex items-center justify-between px-5 sm:px-6 py-4 border-b border-border/40">
-        <div className="flex items-center gap-3">
-          <EntigoLogo size={22} />
-          <div className="flex flex-col">
-            <span className="text-[0.62rem] mono uppercase tracking-[0.18em] text-foreground/60">
-              Explorer
-            </span>
-            <span className="text-[0.7rem] text-foreground/40 mono tracking-wide truncate max-w-[160px] sm:max-w-none">
-              {device()?.name ?? deviceId ?? "device"}
-            </span>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <ShareButton deviceId={deviceId ?? ""} />
-        </div>
-      </header>
-
-      <div className="relative z-10 h-full">
-        {/* Toolbar */}
-        <div className="flex items-center gap-2 px-4 sm:px-6 py-3 border-b border-border/40 overflow-x-auto">
-          <ModeGroup
-            mode={mode}
-            onToggle={toggleMode}
-            onSetMode={(m) => {
-              setMode(m);
-              const v = viewerRef.current;
-              if (v) v.setModeView(m);
-            }}
-          />
-          <span className="w-px h-5 bg-border/60 mx-1" />
-          <button
-            className="panel rounded-md px-3 py-1.5 text-[0.62rem] mono uppercase tracking-wider touch-target"
-            style={{
-              background: "oklch(0.72 0.16 190 / 0.08)",
-              border: "1px solid oklch(0.72 0.16 190 / 0.2)",
-              color: "var(--entigo-accent)",
-            }}
-            onClick={() => {
-              const v = viewerRef.current;
-              if (!v) return;
-              v.explodeTo(0);
-              setExplode(0);
-            }}
-          >
-            Reset
-          </button>
-          <TeardownControls
-            active={teardownActive}
-            index={teardownIndex}
-            max={orderedParts.length}
-            onForward={handleTeardownForward}
-            onBackward={handleTeardownBackward}
-            onStop={handleStopTeardown}
-          />
-        </div>
-
-        {/* Main space */}
-        <div className="flex flex-1 min-h-0">
-          {/* 3D viewer column */}
-          <div className="relative flex-1 min-w-0">
-            <div
-              className="absolute top-3 left-4 text-[0.58rem] mono uppercase tracking-widest text-foreground/40 z-10 pointer-events-none"
-              style={{ letterSpacing: "0.16em" }}
-            >
-              Drag to orbit · Scroll to zoom
-            </div>
-          </div>
-
-          {/* Side panel */}
-          <aside className="w-[300px] shrink-0 border-l border-border/40 flex flex-col bg-background/50 overflow-hidden">
-            <div className="flex flex-col gap-3 flex-1 min-h-0 overflow-hidden">
-              <div className="panel rounded-lg px-4 py-3 shrink-0">
-                <h2 className="text-[0.62rem] mono uppercase tracking-[0.18em] text-foreground/50">
-                  Parts
-                </h2>
-                <span className="text-[0.6rem] mono tracking-wider text-foreground/40 mt-0.5">
-                  {orderedParts.length} pieces · in teardown order
-                </span>
-              </div>
-
-              <div className="flex-1 overflow-y-auto overscroll-contain scroll-smooth">
-                {orderedParts.map((part) => (
-                  <PartRow
-                    key={part.id}
-                    part={part}
-                    selected={selectedPart?.id === part.id}
-                    hovered={false}
-                    visible={isPartVisible(part)}
-                    mode={mode}
-                    onHover={(hovered) => {
-                      if (hovered) {
-                        handleHoverPart(part);
-                      } else {
-                        handleHoverPart(null);
-                      }
-                    }}
-                    onClick={() => handleSelectPart(part)}
-                    onIsolate={() => handleIsolate(part)}
-                  />
-                ))}
-              </div>
-            </div>
-          </aside>
-        </div>
-
-        {/* Details panel */}
-        {selectedPart && (
-          <PartDetailsPanel
-            part={selectedPart}
-            deviceName={device()?.name ?? ""}
-            onClose={() => {
-              setSelectedPart(null);
-              const v = viewerRef.current;
-              if (v) {
-                v.setSelectedPartId(null);
-                v.setHoverPartId(null);
-              }
-            }}
-            onIsolate={() => {
-              handleIsolate(selectedPart);
-            }}
-          />
-        )}
-
-        {/* Explode slider */}
-        {!teardownActive && (
-          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 w-[min(90vw,480px)]">
-            <ExplodeSlider
-              value={explode}
-              onChange={(v) => {
-                setExplode(v);
-                const viewer = viewerRef.current;
-                if (viewer) viewer.setExplodeFromValue(v);
-              }}
-            />
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function ModeGroup({
-  mode,
-  onToggle,
-  onSetMode,
-}: {
-  mode: ViewMode;
-  onToggle: () => void;
-  onSetMode: (m: ViewMode) => void;
-}) {
-  const items: { id: ViewMode; label: string }[] = [
-    { id: "normal", label: "Normal" },
-    { id: "xray", label: "X-ray" },
-    { id: "hidden", label: "Hidden" },
-  ];
-  return (
-    <div className="flex items-center gap-1">
-      {items.map((item) => (
-        <button
-          key={item.id}
-          className="panel rounded-md px-2.5 py-1.5 text-[0.62rem] mono uppercase tracking-wider touch-target"
-          style={{
-            background: mode === item.id
-              ? "oklch(0.72 0.16 190 / 0.14)"
-              : "oklch(0.2 0.004 -2 / 0.5)",
-            border: `1px solid ${mode === item.id ? "oklch(0.72 0.16 190 / 0.4)" : "oklch(0.5 0.01 -2 / 0.4)"}`,
-            color: mode === item.id
-              ? "var(--entigo-accent-strong)"
-              : "var(--muted-foreground)",
-          }}
-          onClick={() => onSetMode(item.id)}
-          onMouseDown={(e) => {
-            const b = e.currentTarget;
-            b.style.transform = "scale(0.97)";
-          }}
-          onMouseUp={(e) => {
-            const b = e.currentTarget;
-            b.style.transform = "";
-          }}
-          onMouseLeave={(e) => {
-            const b = e.currentTarget;
-            b.style.transform = "";
-          }}
-        >
-          {item.label}
-        </button>
-      ))}
-      <span className="w-px h-5 bg-border/60 mx-1" />
       <button
-        className="panel rounded-md px-3 py-1.5 text-[0.62rem] mono uppercase tracking-wider touch-target"
+        type="button"
+        onClick={onToggleExplode}
+        className="mono rounded-full px-3 py-1.5 text-[11px] uppercase tracking-wider transition-colors"
         style={{
-          background: "transparent",
-          border: "1px solid oklch(0.5 0.01 -2 / 0.4)",
-          color: "var(--foreground)",
-        }}
-        onClick={onToggle}
-        onMouseDown={(e) => {
-          const b = e.currentTarget;
-          b.style.transform = "scale(0.97)";
-        }}
-        onMouseUp={(e) => {
-          const b = e.currentTarget;
-          b.style.transform = "";
-        }}
-        onMouseLeave={(e) => {
-          const b = e.currentTarget;
-          b.style.transform = "";
+          border: `1px solid ${exploded ? "var(--accent-live)" : "var(--hairline-strong)"}`,
+          color: exploded ? "var(--accent-live)" : "#fff",
+          minWidth: 96,
         }}
       >
-        {mode === "normal" ? "X-ray" : mode === "xray" ? "Hidden" : "Normal"}
+        {exploded ? "Assemble" : "Explode"}
       </button>
-    </div>
-  );
-}
 
-function TeardownControls({
-  active,
-  index,
-  max,
-  onForward,
-  onBackward,
-  onStop,
-}: {
-  active: boolean;
-  index: number;
-  max: number;
-  onForward: () => void;
-  onBackward: () => void;
-  onStop: () => void;
-}) {
-  return (
-    <div className="flex items-center gap-1">
-      <button
-        className="panel rounded-md px-2.5 py-1.5 text-[0.62rem] mono uppercase tracking-wider touch-target"
-        style={{
-          background: "transparent",
-          border: "1px solid oklch(0.5 0.01 -2 / 0.4)",
-          color: active ? "var(--entigo-accent)" : "var(--foreground)",
-        }}
-        disabled={active && index >= max}
-        onClick={onForward}
-        onMouseDown={(e) => {
-          const b = e.currentTarget;
-          b.style.transform = "scale(0.97)";
-        }}
-        onMouseUp={(e) => {
-          const b = e.currentTarget;
-          b.style.transform = "";
-        }}
-        onMouseLeave={(e) => {
-          const b = e.currentTarget;
-          b.style.transform = "";
-        }}
+      <span
+        className="mono hidden text-[10px] uppercase tracking-wider sm:block"
+        style={{ color: "var(--text-tertiary)" }}
       >
-        Teardown
-      </button>
-      <span className="text-[0.6rem] mono tracking-wider text-foreground/50 mr-1">
-        {active ? `${index} / ${max}` : "off"}
+        Assembled
       </span>
-      {active && (
-        <button
-          className="panel rounded-md px-2.5 py-1.5 text-[0.62rem] mono uppercase tracking-wider touch-target"
+
+      <div
+        ref={trackRef}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        className="relative h-6 flex-1 cursor-grab select-none"
+        style={{ touchAction: "none", minWidth: 120 }}
+        role="slider"
+        aria-label="Explosion amount"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(value * 100)}
+        tabIndex={0}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowRight") onChange(clamp01(value + 0.05));
+          if (event.key === "ArrowLeft") onChange(clamp01(value - 0.05));
+        }}
+      >
+        <div
+          className="absolute left-0 right-0 top-1/2 h-px -translate-y-1/2"
+          style={{ background: "#2c2c2c" }}
+        />
+        <div
+          className="absolute left-0 top-1/2 h-px -translate-y-1/2"
+          style={{ width: `${value * 100}%`, background: "var(--accent-live)" }}
+        />
+        <div
+          className="absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full"
           style={{
-            background: "oklch(0.72 0.16 190 / 0.08)",
-            border: "1px solid oklch(0.72 0.16 190 / 0.2)",
-            color: "var(--entigo-accent)",
+            left: `calc(${value * 100}% - 6px)`,
+            background: "#fff",
+            boxShadow: "0 0 0 1px rgba(0,0,0,0.6)",
           }}
-          onClick={index > 0 ? onBackward : onStop}
-          onMouseDown={(e) => {
-            const b = e.currentTarget;
-            b.style.transform = "scale(0.97)";
-          }}
-          onMouseUp={(e) => {
-            const b = e.currentTarget;
-            b.style.transform = "";
-          }}
-          onMouseLeave={(e) => {
-            const b = e.currentTarget;
-            b.style.transform = "";
-          }}
-        >
-          {index > 0 ? "Undo" : "Assemble"}
-        </button>
-      )}
-      {active && (
-        <button
-          className="panel rounded-md px-2.5 py-1.5 text-[0.62rem] mono uppercase tracking-wider touch-target"
-          style={{
-            background: "transparent",
-            border: "1px solid oklch(0.5 0.01 -2 / 0.4)",
-            color: "var(--foreground)",
-          }}
-          onClick={onStop}
-          onMouseDown={(e) => {
-            const b = e.currentTarget;
-            b.style.transform = "scale(0.97)";
-          }}
-          onMouseUp={(e) => {
-            const b = e.currentTarget;
-            b.style.transform = "";
-          }}
-          onMouseLeave={(e) => {
-            const b = e.currentTarget;
-            b.style.transform = "";
-          }}
-        >
-          Stop
-        </button>
-      )}
+        />
+      </div>
+
+      <span
+        className="mono tnum w-10 shrink-0 text-right text-[11px]"
+        style={{ color: "var(--text-secondary)" }}
+      >
+        {String(Math.round(value * 100)).padStart(3, "0")}%
+      </span>
     </div>
   );
 }
 
-function ShareButton({ deviceId }: { deviceId: string }) {
-  const [copied, setCopied] = useState(false);
-  const url = typeof window !== "undefined"
-    ? `${window.location.origin}${window.location.pathname}`
-    : "";
+/* -------------------------------------------------------------------------- */
+/*  Small pieces                                                              */
+/* -------------------------------------------------------------------------- */
+
+function ToolButton({
+  active,
+  disabled,
+  onClick,
+  children,
+  title,
+}: {
+  active?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+  title?: string;
+}) {
   return (
     <button
-      className="panel rounded-md px-2.5 py-1.5 text-[0.62rem] mono uppercase tracking-wider touch-target"
+      type="button"
+      title={title}
+      disabled={disabled}
+      onClick={onClick}
+      className="mono rounded-md px-2.5 py-1.5 text-[10px] uppercase tracking-wider transition-colors disabled:opacity-40"
       style={{
-        background: "transparent",
-        border: "1px solid oklch(0.5 0.01 -2 / 0.4)",
-        color: "var(--foreground)",
-      }}
-      onClick={() => {
-        if (!url) return;
-        navigator.clipboard?.writeText(url).then(() => setCopied(true));
-      }}
-      onMouseDown={(e) => {
-        const b = e.currentTarget;
-        b.style.transform = "scale(0.97)";
-      }}
-      onMouseUp={(e) => {
-        const b = e.currentTarget;
-        b.style.transform = "";
-      }}
-      onMouseLeave={(e) => {
-        const b = e.currentTarget;
-        b.style.transform = "";
+        border: `1px solid ${active ? "var(--accent-live)" : "var(--hairline)"}`,
+        background: active ? "rgba(91,157,255,0.1)" : "transparent",
+        color: active ? "var(--accent-live)" : "var(--text-secondary)",
       }}
     >
-      {copied ? "Copied" : "Share"}
+      {children}
     </button>
   );
 }
 
 function PartRow({
   part,
+  index,
   selected,
   hovered,
-  visible,
-  mode,
+  hidden,
+  removed,
   onHover,
-  onClick,
-  onIsolate,
+  onSelect,
+  onToggleHide,
 }: {
   part: Part;
+  index: number;
   selected: boolean;
   hovered: boolean;
-  visible: boolean;
-  mode: ViewMode;
-  onHover: (hovered: boolean) => void;
-  onClick: () => void;
-  onIsolate: () => void;
+  hidden: boolean;
+  removed: boolean;
+  onHover: (id: string | null) => void;
+  onSelect: () => void;
+  onToggleHide: () => void;
 }) {
-  const ref = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    // Focus management: clicking a row should move focus for keyboard users.
-  }, [selected]);
-
-  return (    <button
-      ref={ref}
-      className="panel rounded-md px-4 py-3 touch-target flex flex-col gap-1.5 transition-colors"
-      style={{
-        background: selected
-          ? "oklch(0.72 0.16 190 / 0.1)"
-          : hovered
-          ? "oklch(0.24 0.005 -2 / 0.6)"
-          : "oklch(0.18 0.004 -2 / 0.4)",
-        border: `1px solid ${selected ? "oklch(0.72 0.16 190 / 0.4)" : "oklch(0.5 0.01 -2 / 0.4)"}`,
-        opacity: visible ? 1 : 0.4,
-      }}
-      onClick={onClick}
-      onMouseEnter={() => onHover(true)}
-      onMouseLeave={() => onHover(false)}
-      onMouseDown={(e) => {
-        const b = e.currentTarget;
-        b.style.transform = "scale(0.98)";
-      }}
-      onMouseUp={(e) => {
-        const b = e.currentTarget;
-        b.style.transform = "";
-      }}
-      onMouseLeave={(e) => {
-        const b = e.currentTarget;
-        b.style.transform = "";
-      }}
-      aria-pressed={selected}
-      aria-disabled={!visible}
+  return (
+    <div
+      className="group relative flex items-stretch"
+      style={{ borderBottom: "1px solid var(--hairline)" }}
+      onMouseEnter={() => onHover(part.id)}
+      onMouseLeave={() => onHover(null)}
     >
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-[0.72rem] text-foreground/85 font-medium">
-          {part.name}
+      <button
+        type="button"
+        onClick={onSelect}
+        className="flex flex-1 items-baseline gap-3 px-4 py-3 text-left transition-colors"
+        style={{
+          background: selected
+            ? "rgba(91,157,255,0.08)"
+            : hovered
+              ? "rgba(255,255,255,0.028)"
+              : "transparent",
+          opacity: removed ? 0.42 : 1,
+        }}
+        aria-pressed={selected}
+      >
+        <span
+          className="mono tnum w-5 shrink-0 text-[10px]"
+          style={{ color: selected ? "var(--accent-live)" : "var(--text-tertiary)" }}
+        >
+          {String(index).padStart(2, "0")}
         </span>
-        <span className="mono text-[0.55rem] tracking-wider text-foreground/40">
-          #{part.teardownOrder}
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="truncate text-[13px] font-medium tracking-tight text-white">
+            {part.name}
+          </span>
+          <span className="mono truncate text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+            {removed ? "removed" : part.spec}
+          </span>
         </span>
-      </div>
-      <span className="text-[0.66rem] text-foreground/55 leading-relaxed line-clamp-2">
-        {part.description}
-      </span>
-      {mode !== "normal" && (
-        <span className="text-[0.55rem] mono uppercase tracking-wider text-foreground/40">
-          {mode === "xray" ? "X-ray" : "Hidden"}
-        </span>
-      )}
-    </button>
+        {selected && (
+          <span className="mono shrink-0 text-[10px]" style={{ color: "var(--accent-live)" }}>
+            ●
+          </span>
+        )}
+      </button>
+
+      <button
+        type="button"
+        onClick={onToggleHide}
+        title={hidden ? "Show this part" : "Hide this part"}
+        className="mono shrink-0 px-3 text-[10px] uppercase transition-colors"
+        style={{ color: hidden ? "var(--accent-live)" : "var(--text-tertiary)" }}
+      >
+        {hidden ? "show" : "hide"}
+      </button>
+    </div>
   );
 }
 
-function PartDetailsPanel({
+function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="py-3.5" style={{ borderTop: "1px solid var(--hairline)" }}>
+      <dt className="label-mono">{label}</dt>
+      <dd className="mt-1.5 text-[13px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+function PartDetails({
   part,
-  deviceName,
+  device,
+  step,
+  total,
   onClose,
   onIsolate,
+  isolating,
+  onPrev,
+  onNext,
 }: {
   part: Part;
-  deviceName: string;
+  device: Device;
+  step: number;
+  total: number;
   onClose: () => void;
   onIsolate: () => void;
+  isolating: boolean;
+  onPrev: () => void;
+  onNext: () => void;
 }) {
-  const ref = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    node.focus();
-  }, []);
-
   return (
-    <div
-      ref={ref}
-      className="absolute right-0 top-0 bottom-0 w-[340px] shrink-0 border-l border-border/40 panel-strong overflow-y-auto overscroll-contain"
-      style={{ zIndex: 20 }}
-      tabIndex={-1}
+    <motion.div
+      key={part.id}
+      initial={{ opacity: 0, x: 18 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ type: "spring", ...SPRING.ui }}
+      className="flex h-full flex-col"
     >
-      <div className="flex flex-col gap-4 p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <span className="label-mono">{deviceName} · part</span>
-            <h3 className="text-[1.1rem] font-semibold text-foreground tracking-tight">
-              {part.name}
-            </h3>
-            <span className="mono text-[0.6rem] tracking-wider text-foreground/40">
-              id · {part.id}
+      <div
+        className="flex items-start justify-between gap-4 p-4"
+        style={{ borderBottom: "1px solid var(--hairline)" }}
+      >
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="label-mono">Part</span>
+            <span className="mono text-[10px]" style={{ color: "var(--accent-live)" }}>
+              {part.id}
             </span>
           </div>
-          <button
-            className="panel rounded-md px-2 py-1 text-[0.58rem] mono uppercase tracking-wider touch-target"
-            style={{
-              background: "transparent",
-              border: "1px solid oklch(0.5 0.01 -2 / 0.4)",
-              color: "var(--foreground)",
-            }}
-            onClick={onClose}
-            onMouseDown={(e) => {
-              const b = e.currentTarget;
-              b.style.transform = "scale(0.97)";
-            }}
-            onMouseUp={(e) => {
-              const b = e.currentTarget;
-              b.style.transform = "";
-            }}
-            onMouseLeave={(e) => {
-              const b = e.currentTarget;
-              b.style.transform = "";
-            }}
-          >
-            Close
-          </button>
-        </div>
-
-        <p className="text-[0.85rem] text-foreground/80 leading-relaxed">
-          {part.description}
-        </p>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <span className="label-mono mb-1 block">Material</span>
-            <span className="text-[0.8rem] text-foreground/80">
-              {part.material}
-            </span>
-          </div>
-          <div>
-            <span className="label-mono mb-1 block">Teardown #{part.teardownOrder}</span>
-            <span className="text-[0.8rem] text-foreground/80">
-              {part.teardownOrder === 0
-                ? "Removed first"
-                : part.teardownOrder === 12
-                ? "Removed last"
-                : `Step ${part.teardownOrder}`}
-            </span>
-          </div>
-        </div>
-
-        <div>
-          <span className="label-mono mb-1 block">Connects to</span>
-          <p className="text-[0.8rem] text-foreground/75 leading-relaxed">
-            {part.connectsTo}
+          <h2 className="mt-2 text-[17px] font-medium tracking-tight text-white">{part.name}</h2>
+          <p className="mono mt-1 text-[11px]" style={{ color: "var(--text-tertiary)" }}>
+            {part.spec}
           </p>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="mono shrink-0 rounded-md px-2 py-1 text-[10px] uppercase"
+          style={{ border: "1px solid var(--hairline)", color: "var(--text-secondary)" }}
+        >
+          Close
+        </button>
+      </div>
 
-        <div className="flex gap-2">
+      <div className="flex-1 overflow-y-auto overscroll-contain px-4 pb-6">
+        <p className="pt-4 text-[13px] leading-relaxed text-white/90">{part.summary}</p>
+        <p className="mt-3 text-[13px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+          {part.detail}
+        </p>
+
+        <dl className="mt-4">
+          <DetailRow label="Material">{part.materialUse}</DetailRow>
+          <DetailRow label="Connects to">{part.connectsTo}</DetailRow>
+          <DetailRow label="Teardown order">
+            <span className="mono text-xs">
+              step {part.teardownOrder} of {total} · removed{" "}
+              {ordinal(part.teardownOrder)}
+            </span>
+          </DetailRow>
+          <DetailRow label="Device">{device.name}</DetailRow>
+        </dl>
+
+        <div className="mt-5 flex flex-wrap gap-2">
           <button
-            className="panel rounded-md px-3 py-1.5 text-[0.62rem] mono uppercase tracking-wider touch-target flex-1"
-            style={{
-              background: "oklch(0.72 0.16 190 / 0.08)",
-              border: "1px solid oklch(0.72 0.16 190 / 0.2)",
-              color: "var(--entigo-accent)",
-            }}
+            type="button"
             onClick={onIsolate}
-            onMouseDown={(e) => {
-              const b = e.currentTarget;
-              b.style.transform = "scale(0.97)";
-            }}
-            onMouseUp={(e) => {
-              const b = e.currentTarget;
-              b.style.transform = "";
-            }}
-            onMouseLeave={(e) => {
-              const b = e.currentTarget;
-              b.style.transform = "";
+            className="mono rounded-md px-3 py-2 text-[10px] uppercase tracking-wider"
+            style={{
+              border: `1px solid ${isolating ? "var(--accent-live)" : "var(--hairline-strong)"}`,
+              background: isolating ? "rgba(91,157,255,0.1)" : "transparent",
+              color: isolating ? "var(--accent-live)" : "#fff",
             }}
           >
-            Isolate
+            {isolating ? "Stop isolating" : "Isolate this part"}
           </button>
           <button
-            className="panel rounded-md px-3 py-1.5 text-[0.62rem] mono uppercase tracking-wider touch-target"
-            style={{
-              background: "transparent",
-              border: "1px solid oklch(0.5 0.01 -2 / 0.4)",
-              color: "var(--foreground)",
-            }}
-            onClick={onClose}
-            onMouseDown={(e) => {
-              const b = e.currentTarget;
-              b.style.transform = "scale(0.97)";
-            }}
-            onMouseUp={(e) => {
-              const b = e.currentTarget;
-              b.style.transform = "";
-            }}
-            onMouseLeave={(e) => {
-              const b = e.currentTarget;
-              b.style.transform = "";
-            }}
+            type="button"
+            onClick={onPrev}
+            className="mono rounded-md px-3 py-2 text-[10px] uppercase tracking-wider"
+            style={{ border: "1px solid var(--hairline)", color: "var(--text-secondary)" }}
           >
-            Dismiss
+            ‹ Previous
+          </button>
+          <button
+            type="button"
+            onClick={onNext}
+            className="mono rounded-md px-3 py-2 text-[10px] uppercase tracking-wider"
+            style={{ border: "1px solid var(--hairline)", color: "var(--text-secondary)" }}
+          >
+            Next ›
           </button>
         </div>
+
+        <p className="mono mt-5 text-[10px] leading-relaxed" style={{ color: "var(--text-tertiary)" }}>
+          step {step} in the list · {total} parts in this model
+        </p>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
-function ExplodeSlider({
-  value,
-  onChange,
+function ordinal(value: number): string {
+  const rest = value % 100;
+  if (rest >= 11 && rest <= 13) return `${value}th`;
+  switch (value % 10) {
+    case 1:
+      return `${value}st`;
+    case 2:
+      return `${value}nd`;
+    case 3:
+      return `${value}rd`;
+    default:
+      return `${value}th`;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Mobile bottom sheet                                                       */
+/* -------------------------------------------------------------------------- */
+
+const SHEET_COLLAPSED = 84;
+const SHEET_HALF = 320;
+const SHEET_FULL = 600;
+
+/**
+ * Three snap heights, dragged 1:1 with the finger and released into a spring.
+ * The release velocity decides which snap wins, so a flick carries.
+ */
+function BottomSheet({
+  children,
+  snapTo,
+  title,
+  meta,
 }: {
-  value: number;
-  onChange: (v: number) => void;
+  children: React.ReactNode;
+  snapTo: number;
+  title: string;
+  meta: string;
 }) {
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const [pointerActive, setPointerActive] = useState(false);
-  const [lastVelocity, setLastVelocity] = useState(0);
-
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  const updateFromPointer = useCallback(
-    (clientX: number) => {
-      const trackEl = trackRef.current;
-      if (!trackEl) return;
-      const rect = trackEl.getBoundingClientRect();
-      const x = Math.max(0, Math.min(rect.width, clientX - rect.left));
-      const v = x / rect.width;
-      onChange(v);
-    },
-    [onChange],
+  const height = useSpring(SHEET_HALF, { stiffness: 300, damping: 34, mass: 1 });
+  const drag = useRef<{ startY: number; startHeight: number; lastY: number; lastTime: number; velocity: number } | null>(
+    null,
   );
+  const [expanded, setExpanded] = useState(false);
 
-  const onPointerDown = useCallback(
-    (e: React.PointerEvent) => {
-      e.currentTarget.setPointerCapture(e.pointerId);
-      setPointerActive(true);
-      setLastVelocity(0);
-      updateFromPointer(e.clientX);
-    },
-    [updateFromPointer],
-  );
+  useEffect(() => {
+    const snap = snapTo > 0 ? SHEET_FULL : expanded ? SHEET_HALF : SHEET_COLLAPSED;
+    height.set(snap);
+  }, [snapTo, expanded, height]);
 
-  const onPointerMove = useCallback(
-    (e: React.PointerEvent) => {
-      if (!pointerActive) return;
-      updateFromPointer(e.clientX);
-      setLastVelocity(e.movementX);
-    },
-    [pointerActive, updateFromPointer],
-  );
+  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = {
+      startY: event.clientY,
+      startHeight: height.get(),
+      lastY: event.clientY,
+      lastTime: performance.now(),
+      velocity: 0,
+    };
+  };
 
-  const onPointerUp = useCallback(() => {
-    if (!pointerActive) return;
-    setPointerActive(false);
-    if (!reduced && Math.abs(lastVelocity) > 2) {
-      // Rubber-band past the edge a little, then let the spring settle.
-      const next = value + Math.sign(lastVelocity) * 0.06;
-      onChange(Math.max(0, Math.min(1, next)));
+  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const state = drag.current;
+    if (!state) return;
+    const now = performance.now();
+    const dt = Math.max(1, now - state.lastTime);
+    state.velocity = (event.clientY - state.lastY) / dt;
+    state.lastY = event.clientY;
+    state.lastTime = now;
+    const next = state.startHeight - (event.clientY - state.startY);
+    height.jump(Math.max(SHEET_COLLAPSED - 30, Math.min(SHEET_FULL + 20, next)));
+  };
+
+  const onPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    const state = drag.current;
+    drag.current = null;
+    if (!state) return;
+    event.currentTarget.releasePointerCapture(event.pointerId);
+
+    const flickedUp = state.velocity < -0.5;
+    const flickedDown = state.velocity > 0.5;
+    const current = height.get();
+
+    let target: number;
+    if (flickedUp) target = current > SHEET_HALF ? SHEET_FULL : SHEET_HALF;
+    else if (flickedDown) target = current < SHEET_HALF ? SHEET_COLLAPSED : SHEET_HALF;
+    else {
+      const options = [SHEET_COLLAPSED, SHEET_HALF, SHEET_FULL];
+      target = options.reduce((best, option) =>
+        Math.abs(option - current) < Math.abs(best - current) ? option : best,
+      );
     }
-  }, [pointerActive, lastVelocity, value, onChange, reduced]);
 
-  // Safe pointer events — only attach listeners when the browser supports
-  // pointer capture on the track element (avoids a TS truthiness rule).
-  const hasTrack = Boolean(trackRef.current);
+    height.set(target);
+    setExpanded(target !== SHEET_COLLAPSED);
+  };
 
   return (
-    <div
-      ref={trackRef}
-      className="panel rounded-full px-2 py-1 flex items-center gap-3"
-      style={{
-        background: "oklch(0.2 0.004 -2 / 0.6)",
-        border: "1px solid oklch(0.5 0.01 -2 / 0.4)",
-        padding: "0.4rem 0.6rem",
-      }}
-      {...(hasTrack
-        ? { onPointerDown, onPointerMove, onPointerUp }
-        : {})}
+    <motion.div
+      style={{ height }}
+      className="pointer-events-auto flex flex-col overflow-hidden lg:hidden"
     >
-      <span className="text-[0.55rem] mono uppercase tracking-wider text-foreground/40 shrink-0 w-8 text-right">
-        Assembled
-      </span>
       <div
-        className="relative flex-1 h-1 rounded-full bg-foreground/10 overflow-hidden"
-        style={{ touchAction: "none" }}
+        className="shrink-0"
+        style={{ background: "var(--surface-raised)", borderTop: "1px solid var(--hairline-strong)" }}
       >
         <div
-          className="absolute top-0 left-0 h-full rounded-full bg-[var(--entigo-accent)]"
-          style={{ width: `${value * 100}%` }}
-        />
-        <div
-          className="absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full bg-[var(--entigo-accent-strong)] shadow-[0_0_0_1px_oklch(0.85_0.18_190_/_0.3)]"
-          style={{
-            left: `calc(${value * 100}% - 6px)`,
-            touchAction: "none",
-            cursor: "grab",
-            transition: reduced ? "none" : "transform 0.05s linear",
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          className="flex cursor-grab flex-col items-center pt-3"
+          style={{ touchAction: "none" }}
+          role="button"
+          aria-label="Resize panel"
+        >
+          <span
+            style={{ width: 40, height: 4, borderRadius: 999, background: "#3a3a3a" }}
+          />
+        </div>
+        <div className="flex items-baseline justify-between px-4 pb-3 pt-3">
+          <span className="label-mono">{title}</span>
+          <span className="mono text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+            {meta}
+          </span>
+        </div>
+      </div>
+      <div className="flex-1 overflow-y-auto overscroll-contain" style={{ background: "#000" }}>
+        {children}
+      </div>
+    </motion.div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Page                                                                      */
+/* -------------------------------------------------------------------------- */
+
+export default function Explorer() {
+  const { deviceId } = useParams<{ deviceId: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const device = getDevice(deviceId);
+
+  const [explode, setExplode] = useState(0);
+  const explodeRef = useRef(0);
+  const [mode, setMode] = useState<"normal" | "xray">("normal");
+  const [isolate, setIsolate] = useState(false);
+  const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
+  const [removedIds, setRemovedIds] = useState<Set<string>>(new Set());
+  const [teardown, setTeardown] = useState(false);
+  const [cursor, setCursor] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [focusNonce, setFocusNonce] = useState(0);
+  const [sheetSnap, setSheetSnap] = useState(0);
+
+  const orderedParts = useMemo(() => (device ? getPartsInTeardownOrder(device) : []), [device]);
+  const selectedPart = useMemo(
+    () => orderedParts.find((part) => part.id === selectedId) ?? null,
+    [orderedParts, selectedId],
+  );
+  const selectedIndex = selectedPart ? orderedParts.findIndex((p) => p.id === selectedPart.id) + 1 : 0;
+
+  const setExplodeValue = useCallback((value: number) => {
+    const next = clamp01(value);
+    explodeRef.current = next;
+    setExplode(next);
+  }, []);
+
+  // Selecting is done from a deep link too, so a hero callout can open a part.
+  const focusPart = useCallback((id: string) => {
+    setSelectedId(id);
+    setFocusNonce((n) => n + 1);
+  }, []);
+
+  useEffect(() => {
+    const requested = searchParams.get("part");
+    if (requested && device && orderedParts.some((part) => part.id === requested)) {
+      focusPart(requested);
+      setExplodeValue(0.55);
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, device, orderedParts, focusPart, setExplodeValue, setSearchParams]);
+
+  // Teardown: the removed set is the first `cursor` parts in real order.
+  useEffect(() => {
+    if (!teardown) return;
+    setRemovedIds(new Set(orderedParts.slice(0, cursor).map((part) => part.id)));
+  }, [cursor, teardown, orderedParts]);
+
+  if (!device || device.status !== "live") {
+    return (
+      <main className="shell flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
+        <span className="label-mono">Device not modelled yet</span>
+        <h1 className="display-3">
+          {device ? device.name : "Unknown device"} is not in the library.
+        </h1>
+        <p className="body-quiet max-w-md">
+          This model is still on the roadmap. The USB flash drive is finished and
+          fully explorable today.
+        </p>
+        <div className="mt-2 flex flex-wrap justify-center gap-3">
+          <Link to="/explorer/pendrive" className="btn btn-primary">
+            Open the pendrive
+          </Link>
+          <Link to="/library" className="btn btn-ghost">
+            Back to the library
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  const toggleExplode = () => {
+    const next = explode > 0.5 ? 0 : 1;
+    setExplodeValue(next);
+    if (next === 0) {
+      setTeardown(false);
+      setRemovedIds(new Set());
+      setCursor(0);
+    }
+  };
+
+  const startTeardown = () => {
+    setTeardown(true);
+    setCursor(1);
+    setExplodeValue(1);
+  };
+
+  const stepTeardown = (delta: number) => {
+    setTeardown(true);
+    setCursor((prev) => Math.max(0, Math.min(orderedParts.length, prev + delta)));
+  };
+
+  const exitTeardown = () => {
+    setTeardown(false);
+    setRemovedIds(new Set());
+    setCursor(0);
+    setExplodeValue(0.35);
+  };
+
+  const hiddenCount = hiddenIds.size;
+  const teardownLimitReached = teardown && cursor >= orderedParts.length;
+
+  const partList = (
+    <div>
+      {orderedParts.map((part, index) => (
+        <PartRow
+          key={part.id}
+          part={part}
+          index={index + 1}
+          selected={selectedId === part.id}
+          hovered={hoveredId === part.id}
+          hidden={hiddenIds.has(part.id)}
+          removed={removedIds.has(part.id)}
+          onHover={setHoveredId}
+          onSelect={() => {
+            if (selectedId === part.id) {
+              setSelectedId(null);
+              return;
+            }
+            focusPart(part.id);
+            setSheetSnap(1);
+          }}
+          onToggleHide={() => {
+            setHiddenIds((prev) => {
+              const next = new Set(prev);
+              if (next.has(part.id)) next.delete(part.id);
+              else next.add(part.id);
+              return next;
+            });
           }}
         />
-      </div>
-      <span className="text-[0.55rem] mono uppercase tracking-wider text-foreground/40 shrink-0 w-8">
-        Exploded
-      </span>
+      ))}
     </div>
+  );
+
+  const details = selectedPart ? (
+    <PartDetails
+      part={selectedPart}
+      device={device}
+      step={selectedIndex}
+      total={orderedParts.length}
+      onClose={() => setSelectedId(null)}
+      onIsolate={() => setIsolate((prev) => !prev)}
+      isolating={isolate}
+      onPrev={() => {
+        const prev = orderedParts[(selectedIndex - 2 + orderedParts.length) % orderedParts.length];
+        focusPart(prev.id);
+      }}
+      onNext={() => {
+        const next = orderedParts[selectedIndex % orderedParts.length];
+        focusPart(next.id);
+      }}
+    />
+  ) : (
+    <div className="flex h-full items-center justify-center p-6">
+      <p className="body-quiet max-w-[220px] text-center text-xs">
+        Pick a part from the list, or click it on the model, to see what it is
+        made of and what it does.
+      </p>
+    </div>
+  );
+
+  return (
+    <main className="relative flex h-[calc(100vh-var(--nav-height))] flex-col overflow-hidden bg-black">
+      {/* Toolbar */}
+      <div
+        className="relative z-30 flex shrink-0 items-center gap-2 overflow-x-auto px-3 py-2.5 md:px-4"
+        style={{ borderBottom: "1px solid var(--hairline)" }}
+      >
+        <span className="mono hidden shrink-0 text-[11px] text-white sm:block">{device.name}</span>
+        <span className="mono hidden shrink-0 text-[10px] sm:block" style={{ color: "var(--text-tertiary)" }}>
+          {orderedParts.length} parts
+        </span>
+        <span className="hidden h-4 w-px shrink-0 sm:block" style={{ background: "var(--hairline)" }} />
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          <ToolButton active={mode === "normal"} onClick={() => setMode("normal")}>
+            Solid
+          </ToolButton>
+          <ToolButton
+            active={mode === "xray"}
+            onClick={() => setMode(mode === "xray" ? "normal" : "xray")}
+            title="See through the casing"
+          >
+            X-ray
+          </ToolButton>
+          <ToolButton
+            active={isolate}
+            disabled={!selectedId}
+            onClick={() => setIsolate((prev) => !prev)}
+            title="Show only the selected part"
+          >
+            Isolate
+          </ToolButton>
+          <ToolButton
+            disabled={hiddenCount === 0}
+            onClick={() => setHiddenIds(new Set())}
+            title="Bring back every hidden part"
+          >
+            Show all{hiddenCount ? ` (${hiddenCount})` : ""}
+          </ToolButton>
+        </div>
+
+        <span className="hidden h-4 w-px shrink-0 md:block" style={{ background: "var(--hairline)" }} />
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          {!teardown ? (
+            <ToolButton onClick={startTeardown} title="Walk through a real disassembly">
+              Guided teardown
+            </ToolButton>
+          ) : (
+            <>
+              <ToolButton active disabled={cursor <= 0} onClick={() => stepTeardown(-1)}>
+                Put back
+              </ToolButton>
+              <ToolButton active disabled={teardownLimitReached} onClick={() => stepTeardown(1)}>
+                Remove next
+              </ToolButton>
+              <ToolButton onClick={exitTeardown}>Exit</ToolButton>
+            </>
+          )}
+        </div>
+
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <ToolButton
+            onClick={() => {
+              setExplodeValue(0);
+              setMode("normal");
+              setIsolate(false);
+              setHiddenIds(new Set());
+              setRemovedIds(new Set());
+              setTeardown(false);
+              setCursor(0);
+              setSelectedId(null);
+            }}
+          >
+            Reset
+          </ToolButton>
+        </div>
+      </div>
+
+      {/* Teardown caption */}
+      <AnimatePresence>
+        {teardown && (
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ type: "spring", ...SPRING.ui }}
+            className="relative z-30 flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 md:px-4"
+            style={{ borderBottom: "1px solid var(--hairline)", background: "#050505" }}
+          >
+            <span className="live-dot" />
+            <span className="mono tnum text-[11px] text-white">
+              Step {Math.min(cursor, orderedParts.length)} / {orderedParts.length}
+            </span>
+            <span className="text-xs" style={{ color: "var(--text-secondary)" }}>
+              {cursor === 0
+                ? "Fully assembled."
+                : `Removed: ${orderedParts
+                    .slice(0, cursor)
+                    .map((part) => part.name)
+                    .join(", ")}`}
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Body */}
+      <div className="relative flex min-h-0 flex-1">
+        <div className="relative min-w-0 flex-1">
+          <ExplorerStage
+            device={device}
+            explode={explodeRef}
+            selectedId={selectedId}
+            hoveredId={hoveredId}
+            mode={mode}
+            isolate={isolate}
+            hiddenIds={hiddenIds}
+            removedIds={removedIds}
+            focusNonce={focusNonce}
+            onHoverPart={setHoveredId}
+            onSelectPart={(id) => focusPart(id)}
+            onPointerMissed={() => setSelectedId(null)}
+            renderCallout={(part) => <PartCallout part={part} />}
+          />
+
+          <Crosshair className="left-3 top-3 hidden md:block" />
+          <Crosshair className="right-3 top-3 hidden md:block" />
+
+          <div
+            className="mono pointer-events-none absolute left-4 top-4 hidden text-[10px] uppercase tracking-widest md:block"
+            style={{ color: "var(--text-tertiary)" }}
+          >
+            drag to orbit · scroll to zoom · right-drag to pan
+          </div>
+
+          {/* Slider */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden p-4 lg:block">
+            <div className="pointer-events-auto mx-auto w-full max-w-2xl">
+              {!teardown && (
+                <ExplodeControl
+                  value={explode}
+                  onChange={setExplodeValue}
+                  onToggleExplode={toggleExplode}
+                  exploded={explode > 0.5}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Right rail */}
+        <aside
+          className="hidden w-[340px] shrink-0 flex-col xl:w-[380px] lg:flex"
+          style={{ borderLeft: "1px solid var(--hairline)" }}
+        >
+          <div className="flex shrink-0 items-baseline justify-between px-4 py-3" style={{ borderBottom: "1px solid var(--hairline)" }}>
+            <span className="label-mono">Parts · teardown order</span>
+            <span className="mono text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+              {orderedParts.length}
+            </span>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{partList}</div>
+
+          <div
+            className="flex min-h-[46%] flex-col"
+            style={{ borderTop: "1px solid var(--hairline)" }}
+          >
+            {details}
+          </div>
+        </aside>
+      </div>
+
+      {/* Mobile: slider above the sheet */}
+      <div
+        className="shrink-0 p-3 lg:hidden"
+        style={{ borderTop: "1px solid var(--hairline)" }}
+      >
+        {!teardown && (
+          <ExplodeControl
+            value={explode}
+            onChange={setExplodeValue}
+            onToggleExplode={toggleExplode}
+            exploded={explode > 0.5}
+          />
+        )}
+      </div>
+
+      <BottomSheet
+        snapTo={sheetSnap}
+        title={selectedPart && sheetSnap > 0 ? "Part details" : "Parts · teardown order"}
+        meta={`${orderedParts.length} parts`}
+      >
+        {selectedPart && sheetSnap > 0 ? (
+          <PartDetails
+            part={selectedPart}
+            device={device}
+            step={selectedIndex}
+            total={orderedParts.length}
+            onClose={() => {
+              setSelectedId(null);
+              setSheetSnap(0);
+            }}
+            onIsolate={() => setIsolate((prev) => !prev)}
+            isolating={isolate}
+            onPrev={() => {
+              const prev = orderedParts[(selectedIndex - 2 + orderedParts.length) % orderedParts.length];
+              focusPart(prev.id);
+            }}
+            onNext={() => {
+              const next = orderedParts[selectedIndex % orderedParts.length];
+              focusPart(next.id);
+            }}
+          />
+        ) : (
+          partList
+        )}
+      </BottomSheet>
+    </main>
   );
 }

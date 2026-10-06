@@ -1,621 +1,595 @@
-import { useRef, useEffect, useState, useCallback } from "react";
-import { useNavigate } from "react-router";
-import { DEVICE_LIBRARY } from "@/lib/devices";
-import { springUI, type SpringState } from "@/lib/spring";
-import { EntigoLogo } from "@/components/EntigoLogo";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { HeroStage } from "@/three/HeroStage";
+import { Crosshair, Section, SectionHeader, SectionLabel } from "@/components/Section";
+import { DeviceGlyph } from "@/components/DeviceGlyph";
+import {
+  CATEGORIES,
+  DEVICE_LIBRARY,
+  getDevice,
+  getPartsInTeardownOrder,
+  type Device,
+} from "@/lib/devices";
+import { clamp01, smoothstep, useMediaQuery, useReducedMotion } from "@/lib/motion";
 
-export default function Landing() {
+/* -------------------------------------------------------------------------- */
+/*  Hero                                                                      */
+/* -------------------------------------------------------------------------- */
+
+interface Stage {
+  index: string;
+  label: string;
+  title: string;
+  body: string;
+}
+
+const STAGES: Stage[] = [
+  {
+    index: "01",
+    label: "Assembled",
+    title: "A drive, closed.",
+    body: "Two moulded halves, four snap clips, and a steel shell holding the plug square. Nothing inside is visible yet.",
+  },
+  {
+    index: "02",
+    label: "Shell and cap",
+    title: "The outside is only walls.",
+    body: "The cap keeps dust off. The shell is folded from one sheet of steel — it is also the ground connection.",
+  },
+  {
+    index: "03",
+    label: "Board and chips",
+    title: "One chip stores, one chip thinks.",
+    body: "Flash keeps your files as trapped charge. The controller answers USB, spreads writes and corrects errors.",
+  },
+  {
+    index: "04",
+    label: "Everything",
+    title: "Fourteen parts, all in your pocket.",
+    body: "A crystal pacing the clock, a handful of passives, an LED reporting activity. That is the whole drive.",
+  },
+];
+
+/**
+ * Progress through the pinned hero, shaped into four stages so the drive does
+ * not explode evenly. Each stage holds, then travels.
+ */
+function shapeExplode(progress: number): number {
+  if (progress < 0.24) return 0;
+  if (progress < 0.5) return smoothstep(0.24, 0.5, progress) * 0.26;
+  if (progress < 0.74) return 0.26 + smoothstep(0.5, 0.74, progress) * 0.4;
+  return 0.66 + smoothstep(0.74, 0.96, progress) * 0.34;
+}
+
+function Hero({
+  device,
+  reduced,
+  wide,
+}: {
+  device: Device;
+  reduced: boolean;
+  wide: boolean;
+}) {
   const navigate = useNavigate();
-  const heroRef = useRef<HTMLElement | null>(null);
-  const sceneRef = useRef<HTMLDivElement | null>(null);
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [progress, setProgress] = useState(0);
+  const pinRef = useRef<HTMLDivElement | null>(null);
+  const explode = useRef(0);
+  const copyRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const counterRef = useRef<HTMLSpanElement | null>(null);
+  const [staticStage, setStaticStage] = useState(0);
 
-  const computeProgress = useCallback(() => {
-    const el = heroRef.current;
-    if (!el) return 0;
-    const rect = el.getBoundingClientRect();
-    const total = rect.height - window.innerHeight;
-    const scrolled = -Math.min(0, rect.top);
-    return Math.max(0, Math.min(1, scrolled / Math.max(1, total)));
-  }, []);
+  const apply = (progress: number) => {
+    const value = shapeExplode(progress);
+    explode.current = value;
+    if (counterRef.current) {
+      counterRef.current.textContent = String(Math.round(value * 100)).padStart(3, "0");
+    }
+    if (copyRefs.current.length) {
+      const per = 1 / STAGES.length;
+      copyRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const local = (progress - i * per) / per;
+        // Hold in the middle of each stage, fade in and out at the edges.
+        const opacity = clamp01(local / 0.22) * clamp01((1 - local) / 0.22);
+        el.style.opacity = String(opacity);
+        el.style.transform = `translate3d(0, ${(1 - opacity) * 12}px, 0)`;
+        el.style.pointerEvents = opacity > 0.6 ? "auto" : "none";
+      });
+      const nearest = Math.min(
+        STAGES.length - 1,
+        Math.max(0, Math.floor(progress * STAGES.length)),
+      );
+      setStaticStage((prev) => (prev === nearest ? prev : nearest));
+    }
+  };
 
   useEffect(() => {
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    async function init() {
-      const T = window.THREE;
-      if (!T) {
-        setError("Three.js failed to load");
-        return;
-      }
-
-      const container = sceneRef.current;
-      if (!container) return;
-
-      const canvas = document.createElement("canvas");
-      canvas.style.position = "absolute";
-      canvas.style.inset = "0";
-      canvas.style.width = "100%";
-      canvas.style.height = "100%";
-      canvas.style.display = "block";
-      canvas.style.touchAction = "none";
-      container.appendChild(canvas);
-
-      const renderer = new T.WebGLRenderer({
-        canvas,
-        antialias: true,
-        alpha: true,
-        powerPreference: "high-performance",
-      });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = T.PCFSoftShadowMap;
-      renderer.outputColorSpace = T.SRGBColorSpace;
-      renderer.toneMapping = T.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.05;
-
-      const scene = new T.Scene();
-      scene.background = null;
-      scene.fog = new T.FogExp2(0x0a0a0e, 0.018);
-
-      const camera = new T.PerspectiveCamera(45, 1, 0.1, 100);
-      camera.position.set(16, 10, 22);
-
-      const ambient = new T.AmbientLight(0xffffff, 0.5);
-      scene.add(ambient);
-
-      const key = new T.DirectionalLight(0xffffff, 1.6);
-      key.position.set(8, 14, 10);
-      key.castShadow = true;
-      key.shadow.mapSize.set(1024, 1024);
-      key.shadow.camera.near = 0.5;
-      key.shadow.camera.far = 40;
-      key.shadow.camera.left = -15;
-      key.shadow.camera.right = 15;
-      key.shadow.camera.top = 15;
-      key.shadow.camera.bottom = -15;
-      key.shadow.bias = -0.0005;
-      key.shadow.normalBias = 0.02;
-      scene.add(key);
-
-      const fill = new T.DirectionalLight(0xbfd4ff, 0.5);
-      fill.position.set(-8, 6, -10);
-      scene.add(fill);
-
-      const rim = new T.DirectionalLight(0xffffff, 0.9);
-      rim.position.set(-4, 2, 18);
-      scene.add(rim);
-
-      const hemi = new T.HemisphereLight(0xbfd4ff, 0x141418, 0.55);
-      scene.add(hemi);
-
-      const floorGeo = new T.PlaneGeometry(60, 60);
-      const floorMat = new T.MeshStandardMaterial({
-        color: 0x141418,
-        metalness: 0,
-        roughness: 1,
-        transparent: true,
-        opacity: 0.9,
-      });
-      const floor = new T.Mesh(floorGeo, floorMat);
-      floor.rotation.x = -Math.PI / 2;
-      floor.position.y = -9;
-      floor.receiveShadow = true;
-      scene.add(floor);
-
-      const discGeo = new T.CircleGeometry(14, 48);
-      const discMat = new T.MeshStandardMaterial({
-        color: 0x1a1a20,
-        metalness: 0.6,
-        roughness: 0.4,
-        transparent: true,
-        opacity: 0.25,
-        side: T.DoubleSide,
-      });
-      const disc = new T.Mesh(discGeo, discMat);
-      disc.rotation.x = -Math.PI / 2;
-      disc.position.y = -8.98;
-      scene.add(disc);
-
-      const pendrive = DEVICE_LIBRARY.devices.find((d) => d.id === "pendrive")!;
-      const scheme = new Map<string, THREE.MeshStandardMaterial>();
-      const parts: THREE.Group[] = [];
-      const positions: THREE.Vector3[] = [];
-      const rotations: THREE.Euler[] = [];
-      const scales: THREE.Vector3[] = [];
-
-      for (const part of pendrive.parts) {
-        const built = buildPartInline(part, scheme);
-        built.position.set(...part.position);
-        if (part.anchor) {
-          built.position.set(
-            part.position[0] + part.anchor.position[0],
-            part.position[1] + part.anchor.position[1],
-            part.position[2] + part.anchor.position[2],
-          );
-          built.rotation.set(...part.anchor.rotation);
-          built.scale.set(...part.anchor.scale);
-        }
-        parts.push(built);
-        positions.push(built.position.clone());
-        rotations.push(built.rotation.clone());
-        scales.push(built.scale.clone());
-        scene.add(built);
-      }
-
-      let explode = 0;
-      let explodeVel = 0;
-      let angularVel = 0;
-      let rotationY = 0;
-      let rotateTarget = 0.4;
-
-      const reducedMotion = reduce;
-      let last = performance.now();
-
-      function frame(now: number) {
-        const dt = Math.min((now - last) / 1000, 0.05);
-        last = now;
-
-        const prog = computeProgress();
-        setProgress(prog);
-
-        if (!reducedMotion) {
-          // Scroll maps to explode: slow build, then reassemble near the end.
-          const target =
-            prog < 0.5
-              ? prog * 2
-              : 1 - (prog - 0.5) * 2;
-          const force = (target - explode) * 120;
-          const damping = -20 * explodeVel;
-          explodeVel += (force + damping) / 1 * dt;
-          explode += explodeVel * dt;
-          explode = Math.max(0, Math.min(1, explode));
-
-          // Rotation eases with a spring too.
-          rotateTarget = 0.4 + prog * Math.PI * 1.4;
-          const rotForce = (rotateTarget - rotationY) * 80;
-          const rotDamping = -12 * angularVel;
-          angularVel += (rotForce + rotDamping) / 1 * dt;
-          rotationY += angularVel * dt;
-        } else {
-          explode = prog < 0.5 ? prog * 2 : 1 - (prog - 0.5) * 2;
-          rotationY = 0.4 + prog * Math.PI * 1.4;
-        }
-
-        for (let i = 0; i < parts.length; i++) {
-          const part = pendrive.parts[i];
-          const p = parts[i];
-          p.position.copy(positions[i]);
-          p.rotation.copy(rotations[i]);
-          p.scale.copy(scales[i]);
-          // Explode along part.explodeVector, magnitude by explode * 12.
-          const dir = new (window.THREE as typeof window.THREE).Vector3(...part.explodeVector).normalize();
-          const offset = dir.multiplyScalar(explode * 12);
-          p.position.add(offset);
-        }
-
-        camera.position.x = 16 + Math.sin(rotationY) * 6;
-        camera.position.z = 22 + Math.cos(rotationY) * 6;
-        camera.lookAt(0, 0, 0);
-
-        renderer.render(scene, camera);
-        requestAnimationFrame(frame);
-      }
-
-      requestAnimationFrame(frame);
-      setLoaded(true);
-
-      return () => {
-        renderer.dispose();
-        scene.clear();
-      };
+    if (reduced) {
+      explode.current = 0.5;
+      return;
     }
 
-    init();
-  }, [computeProgress]);
+    const element = pinRef.current;
+    if (!element) return;
+
+    const trigger = ScrollTrigger.create({
+      trigger: element,
+      start: wide ? "top top" : "top 85%",
+      end: wide ? "bottom bottom" : "bottom 15%",
+      onUpdate: (self) => apply(wide ? self.progress : self.progress * 0.55),
+      onRefresh: (self) => apply(wide ? self.progress : self.progress * 0.55),
+    });
+
+    apply(0);
+
+    return () => {
+      trigger.kill();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduced, wide]);
+
+  const pinHeight = reduced || !wide ? "auto" : "420vh";
 
   return (
-    <div
-      className="relative min-h-screen bg-background overflow-hidden"
-      style={{ fontFamily: "var(--font-body)" }}
-    >
+    <div ref={pinRef} className="relative" style={{ height: pinHeight }}>
       <div
-        ref={sceneRef}
-        className="fixed inset-0 z-0"
-        aria-hidden
-      />
+        className={wide && !reduced ? "sticky top-[var(--nav-height)]" : "relative"}
+        style={{ height: wide && !reduced ? "calc(100vh - var(--nav-height))" : undefined }}
+      >
+        <div className="relative flex h-full flex-col overflow-hidden">
+          <Crosshair className="left-4 top-4 hidden md:block" />
+          <Crosshair className="right-4 top-4 hidden md:block" />
+          <Crosshair className="bottom-4 left-4 hidden md:block" />
+          <Crosshair className="bottom-4 right-4 hidden md:block" />
 
-      <header
-        className="relative z-20 flex items-center justify-between px-6 py-5 sm:px-10 lg:px-16"
-        style={{ minHeight: "64px" }}
-      >          <EntigoLogo size={28} />
-        <nav className="hidden sm:flex items-center gap-8">
-          <NavLink href="/library">Library</NavLink>
-          <NavLink href="/my-devices">My devices</NavLink>
-          <NavLink href="/about">About</NavLink>
-        </nav>
-        <button
-          className="panel strong rounded-md px-4 py-2 touch-target"
-          style={{
-            background: "oklch(0.72 0.16 190 / 0.14)",
-            border: "1px solid oklch(0.72 0.16 190 / 0.25)",
-            color: "var(--entigo-accent-strong)",
-            fontFamily: "var(--font-mono)",
-            fontSize: "0.7rem",
-            letterSpacing: "0.06em",
-            textTransform: "uppercase",
-          }}
-        >
-          v1
-        </button>
-      </header>
-
-      <main className="relative z-10 flex flex-col items-center justify-center min-h-screen px-6 pt-24 pb-10 sm:px-10 lg:px-16">
-        <div className="w-full max-w-6xl">
-          <div className="flex flex-col items-start gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
-            <div className="flex flex-col gap-5 max-w-2xl">
-              <span className="eyebrow">Exploded hardware, opened by hand</span>
-              <h1 className="display-xl text-foreground leading-[0.9] tracking-tight">
-                Every part,<br />
-                <span className="text-[var(--entigo-accent)]">with a reason.</span>
-              </h1>
-              <p className="text-[clamp(1rem,2.2vw,1.25rem)] leading-[1.45] text-foreground/75 max-w-xl">
-                Entigo opens consumer hardware one layer at a time. Start with a
-                USB flash drive — rotate it, pull the parts apart, read what each
-                piece actually does.
-              </p>
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
-                <Button
-                  className="touch-target group relative overflow-hidden"
-                  style={{
-                    background: "var(--entigo-accent-strong)",
-                    color: "#0a0a0e",
-                    border: "none",
-                    fontFamily: "var(--font-display)",
-                    fontWeight: 600,
-                    fontSize: "clamp(0.9rem,1.4vw,1rem)",
-                    letterSpacing: "-0.01em",
-                    padding: "clamp(0.7rem,1.4vw,0.9rem) clamp(1.6rem,3.2vw,2.4rem)",
-                    boxShadow: "0 0 0 1px oklch(0.85 0.16 190 / 0.25)",
-                  }}
-                  onMouseDown={(e) => {
-                    const b = e.currentTarget;
-                    b.style.transform = "scale(0.97)";
-                  }}
-                  onMouseUp={(e) => {
-                    const b = e.currentTarget;
-                    b.style.transform = "";
-                  }}
-                  onMouseLeave={(e) => {
-                    const b = e.currentTarget;
-                    b.style.transform = "";
-                  }}
-                  onClick={() => navigate("/library")}
-                >
-                  <span className="relative z-10 flex items-center gap-2">
-                    Explore the library
-                    <ArrowRight size={16} />
+          <div className="shell relative z-20 flex flex-1 flex-col justify-center py-10 md:py-0">
+            <div className="grid gap-8 md:grid-cols-12 md:gap-6">
+              <div className="md:col-span-6 lg:col-span-5">
+                <div className="flex items-center gap-2.5">
+                  <span className="live-dot" />
+                  <span className="label-mono">
+                    {device.name} · {device.parts.length} parts
                   </span>
-                </Button>
-                <button
-                  className="panel rounded-md px-5 py-2.5 touch-target text-foreground/90 hover:text-foreground transition-colors"
-                  style={{
-                    border: "1px solid oklch(0.5 0.01 -2 / 0.4)",
-                  }}
-                  onMouseDown={(e) => {
-                    const b = e.currentTarget;
-                    b.style.transform = "scale(0.97)";
-                  }}
-                  onMouseUp={(e) => {
-                    const b = e.currentTarget;
-                    b.style.transform = "";
-                  }}
-                  onMouseLeave={(e) => {
-                    const b = e.currentTarget;
-                    b.style.transform = "";
-                  }}
-                  onClick={() => navigate("/my-devices")}
-                >
-                  Scan my device
-                </button>
-              </div>
-            </div>
-
-            <div className="flex flex-col items-start gap-3 mt-6 lg:mt-0">
-              <span className="label-mono">First device</span>
-              <div className="group flex items-center gap-3 hover:gap-4 transition-all">
-                <div
-                  className="panel rounded-md px-4 py-2.5 touch-target w-52"
-                  style={{
-                    border: "1px solid oklch(0.55 0.01 -2 / 0.4)",
-                  }}
-                >
-                  <div className="flex flex-col gap-1">
-                    <span className="label-mono">USB flash drive</span>
-                    <span className="mono text-[0.62rem] tracking-wider text-foreground/60">
-                      13 parts · metal shell · 32 GB reference
-                    </span>
-                  </div>
                 </div>
-                <ArrowRight size={16} className="text-foreground/40 shrink-0" />
+
+                <h1 className="display-1 mt-6">
+                  Every part,
+                  <br />
+                  <span style={{ color: "var(--text-tertiary)" }}>with a reason.</span>
+                </h1>
+
+                <p className="lead mt-6 max-w-md">
+                  Entigo pulls computer peripherals apart in 3D so you can see what
+                  each piece actually does. Start with a USB flash drive.
+                </p>
+
+                <div className="mt-9 flex flex-wrap items-center gap-3">
+                  <Link to="/library" className="btn btn-primary">
+                    Explore the library
+                  </Link>
+                  <Link to="/my-devices" className="btn btn-ghost">
+                    Scan my device
+                  </Link>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </main>
 
-      <footer className="relative z-10 flex flex-col items-start gap-4 pb-10 pt-6 border-t border-border/40 px-6 sm:px-10 lg:px-16">
-        <div className="flex flex-wrap items-center gap-6 text-foreground/50 text-[0.7rem] mono tracking-wider uppercase">
-          <span className="text-foreground/70">Chrome · Edge supported</span>
-          <span className="w-px h-4 bg-border/60" />
-          <span>WebUSB · WebHID · File System Access</span>
-        </div>
-        <p className="text-[0.68rem] text-foreground/40 leading-[1.5] max-w-2xl">
-          Entigo shows the manufacturer's typical design for a device, not a scan
-          of the one in your pocket. We never claim to see inside the chip.
-        </p>
-      </footer>
+          {/* Stage copy: one line of text per scroll stage. */}
+          <div className="shell relative z-20 pb-12 md:pb-14">
+            <div className="relative h-[132px] max-w-md md:h-[120px]">
+              {STAGES.map((stage, i) => (
+                <div
+                  key={stage.index}
+                  ref={(el) => {
+                    copyRefs.current[i] = el;
+                  }}
+                  className="absolute inset-0"
+                  style={{
+                    opacity: reduced || !wide ? 0 : i === 0 ? 1 : 0,
+                    transform: "translate3d(0,0,0)",
+                  }}
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="mono text-xs" style={{ color: "var(--text-tertiary)" }}>
+                      {stage.index}
+                    </span>
+                    <span className="label-mono">{stage.label}</span>
+                  </div>
+                  <p className="display-3 mt-3">{stage.title}</p>
+                  <p className="body-quiet mt-2 max-w-sm">{stage.body}</p>
+                </div>
+              ))}
 
-      {error && (
-        <div
-          className="fixed bottom-4 left-4 z-50 panel rounded-md px-4 py-3 text-foreground/90 text-sm"
-          style={{
-            border: "1px solid oklch(0.5 0.01 -2 / 0.4)",
-          }}
-        >
-          {error}
+              {/* Static fallback for mobile and reduced motion. */}
+              {(reduced || !wide) && (
+                <div className="absolute inset-0">
+                  <div className="flex items-center gap-3">
+                    <span className="mono text-xs" style={{ color: "var(--text-tertiary)" }}>
+                      {STAGES[reduced ? 3 : staticStage].index}
+                    </span>
+                    <span className="label-mono">{STAGES[reduced ? 3 : staticStage].label}</span>
+                  </div>
+                  <p className="display-3 mt-3">{STAGES[reduced ? 3 : staticStage].title}</p>
+                  <p className="body-quiet mt-2 max-w-sm">
+                    {STAGES[reduced ? 3 : staticStage].body}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Explosion readout, engineering-drawing style. */}
+            <div
+              className="mono mt-6 flex items-center gap-3 text-[11px]"
+              style={{ color: "var(--text-tertiary)" }}
+            >
+              <span>explode</span>
+              <span className="tnum text-white">
+                <span ref={counterRef}>000</span>%
+              </span>
+              <span className="hidden sm:inline">· drag to rotate</span>
+            </div>
+          </div>
+
+          {/* The model. Full-bleed below the copy on phones, bleeding off the
+              right edge from md up so it overlaps nothing. */}
+          <div className="relative h-[44vh] w-full md:absolute md:inset-y-0 md:right-0 md:h-full md:w-[58%]">
+            <HeroStage
+              device={device}
+              explode={explode}
+              reduced={reduced}
+              className="canvas-frame h-full w-full"
+              onSelectPart={(id) => navigate(`/explorer/${device.id}?part=${id}`)}
+            />
+            <div
+              className="pointer-events-none absolute inset-0 md:hidden"
+              style={{
+                background: "linear-gradient(to bottom, #000 0%, transparent 22%)",
+              }}
+            />
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
 
-function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
+/* -------------------------------------------------------------------------- */
+/*  Sections                                                                  */
+/* -------------------------------------------------------------------------- */
+
+function PartMarquee({ device }: { device: Device }) {
+  const names = getPartsInTeardownOrder(device).map((part) => part.name);
   return (
-    <a
-      href={href}
-      className="text-foreground/70 hover:text-foreground transition-colors text-[0.72rem] mono tracking-wider uppercase touch-target"
-      style={{ minWidth: 44, minHeight: 44 }}
+    <div
+      className="relative overflow-hidden py-4"
+      style={{ borderTop: "1px solid var(--hairline)", borderBottom: "1px solid var(--hairline)" }}
     >
-      {children}
-    </a>
+      <div className="marquee-track flex w-max gap-8">
+        {[0, 1].map((pass) => (
+          <div key={pass} className="flex shrink-0 gap-8">
+            {names.map((name, index) => (
+              <span
+                key={`${pass}-${name}`}
+                className="mono flex items-center gap-3 whitespace-nowrap text-xs"
+                style={{ color: "var(--text-tertiary)" }}
+              >
+                <span className="tnum">{String(index + 1).padStart(2, "0")}</span>
+                <span>{name}</span>
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div
+        className="pointer-events-none absolute inset-y-0 left-0 w-24"
+        style={{ background: "linear-gradient(to right, #000, transparent)" }}
+      />
+      <div
+        className="pointer-events-none absolute inset-y-0 right-0 w-24"
+        style={{ background: "linear-gradient(to left, #000, transparent)" }}
+      />
+    </div>
   );
 }
 
-function Button({
-  children,
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+function InsideSection({ device }: { device: Device }) {
+  const parts = getPartsInTeardownOrder(device);
+
   return (
-    <button
-      className="relative overflow-hidden"
-      style={{
-        transform: "scale(1)",
-        transition: "transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1)",
-      }}
-      {...props}
-    >
-      {children}
-    </button>
+    <Section id="inside">
+      <SectionHeader
+        label="What is inside"
+        title={
+          <>
+            Fourteen parts you have never
+            <br />
+            <span style={{ color: "var(--text-tertiary)" }}>looked at.</span>
+          </>
+        }
+        body="Listed in the order you would actually take them off. Open any one to have the camera fly to it and read what it is made of."
+        aside={
+          <div className="card p-5">
+            <div className="flex items-baseline justify-between">
+              <span className="label-mono">Reference</span>
+              <span className="mono text-xs" style={{ color: "var(--text-tertiary)" }}>
+                rev {DEVICE_LIBRARY.updated}
+              </span>
+            </div>
+            <dl className="mono mt-4 space-y-2.5 text-xs">
+              {device.specs.map((spec) => (
+                <div key={spec.label} className="flex items-baseline justify-between gap-4">
+                  <dt style={{ color: "var(--text-tertiary)" }}>{spec.label}</dt>
+                  <dd className="tnum text-white">{spec.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        }
+      />
+
+      <div className="mt-14 md:mt-20" style={{ borderTop: "1px solid var(--hairline)" }}>
+        {parts.map((part) => (
+          <Link
+            key={part.id}
+            to={`/explorer/${device.id}?part=${part.id}`}
+            className="group grid grid-cols-[2.5rem_1fr] gap-x-4 gap-y-2 py-5 md:grid-cols-[3.5rem_16rem_1fr_1.5rem] md:items-baseline"
+            style={{ borderBottom: "1px solid var(--hairline)" }}
+          >
+            <span className="mono tnum text-xs" style={{ color: "var(--text-tertiary)" }}>
+              {String(part.teardownOrder).padStart(2, "0")}
+            </span>
+            <span className="flex flex-col gap-1">
+              <span className="text-[0.9375rem] font-medium tracking-tight text-white">
+                {part.name}
+              </span>
+              <span className="mono text-[11px]" style={{ color: "var(--text-tertiary)" }}>
+                {part.spec}
+              </span>
+            </span>
+            <span
+              className="col-span-2 text-sm leading-relaxed md:col-span-1"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              {part.summary}
+            </span>
+            <span
+              className="mono col-span-2 text-xs transition-transform duration-200 group-hover:translate-x-1 md:col-span-1 md:justify-self-end"
+              style={{ color: "var(--text-tertiary)" }}
+            >
+              →
+            </span>
+          </Link>
+        ))}
+      </div>
+    </Section>
   );
 }
 
-function ArrowRight({ size }: { size: number }) {
+const STEPS = [
+  {
+    index: "01",
+    title: "Measured, not invented",
+    body: "Every dimension comes from a real part you can buy: a USB Type-A plug is 12.0 × 4.5 × 12.0 mm, a TSOP-48 flash package is 15 × 11 mm. Nothing is scaled to look nice.",
+  },
+  {
+    index: "02",
+    title: "Built from code",
+    body: "There are no model files. Each part is generated from primitives at load time, which keeps the whole library a few kilobytes and makes every part replaceable by a GLB later.",
+  },
+  {
+    index: "03",
+    title: "One number explodes it",
+    body: "A part sits at its rest position plus its explode direction, scaled by a single value from 0 to 1. That one number is driven by the scroll, the slider and your finger.",
+  },
+  {
+    index: "04",
+    title: "Explained plainly",
+    body: "Each part lists its material, what it touches, and what it does in one sentence — written for someone who has never opened a device before.",
+  },
+];
+
+function HowItWorks() {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M5 12h14M13 5l7 7-7 7" />
-    </svg>
+    <Section id="how">
+      <SectionHeader
+        label="How the models are made"
+        title="A drawing, not a render."
+        body="Entigo is closer to an engineering drawing than to a product film. The goal is for you to finish a page and know what the part does."
+      />
+
+      <div className="mt-14 grid gap-x-10 gap-y-12 md:mt-20 md:grid-cols-2">
+        {STEPS.map((step) => (
+          <div key={step.index} className="relative pt-6" style={{ borderTop: "1px solid var(--hairline)" }}>
+            <Crosshair className="-top-[5px] -left-[5px]" />
+            <span className="mono text-xs" style={{ color: "var(--text-tertiary)" }}>
+              {step.index}
+            </span>
+            <h3 className="display-3 mt-4">{step.title}</h3>
+            <p className="body-quiet mt-3 max-w-md">{step.body}</p>
+          </div>
+        ))}
+      </div>
+    </Section>
   );
 }
 
-// Inline pendrive builder for the landing hero, used when the main geometry
-// module is not imported in this bundle slice.
-function buildPartInline(
-  part: (typeof DEVICE_LIBRARY.devices)[0]["parts"][0],
-  scheme: Map<string, import("three").MeshStandardMaterial>,
-): import("three").Group {
-  const T = window.THREE as typeof window.THREE;
-  const THREE = window.THREE;
-  if (!THREE) throw new Error("Three.js not available on the page");
-  const group = new THREE.Group();
-  const mat = materialFrom(scheme, part.material);
+function CategoriesSection() {
+  return (
+    <Section id="categories">
+      <SectionHeader
+        label="The library"
+        title="One device today, six planned."
+        body="The viewer, the part list and the teardown guide are all device-agnostic. Adding a category is a data change, not a rewrite."
+        aside={
+          <div className="flex md:justify-end">
+            <Link to="/library" className="btn btn-ghost">
+              Open the library
+            </Link>
+          </div>
+        }
+      />
 
-  if (part.id === "casing-upper" || part.id === "casing-lower") {
-    const isUpper = part.id === "casing-upper";
-    const length = 52,
-      width = 18,
-      thickness = 8;
-    const shape = new THREE.Shape();
-    const r = 3;
-    shape.moveTo(-length / 2 + r, -width / 2);
-    shape.lineTo(length / 2 - r, -width / 2);
-    shape.quadraticCurveTo(length / 2, -width / 2, length / 2, -width / 2 + r);
-    shape.lineTo(length / 2, width / 2 - r);
-    shape.quadraticCurveTo(length / 2, width / 2, length / 2 - r, width / 2);
-    shape.lineTo(-length / 2 + r, width / 2);
-    shape.quadraticCurveTo(-length / 2, width / 2, -length / 2, width / 2 - r);
-    shape.lineTo(-length / 2, -width / 2 + r);
-    shape.quadraticCurveTo(-length / 2, -width / 2, -length / 2 + r, -width / 2);
-    const geo = new THREE.ExtrudeGeometry(shape, {
-      steps: 1,
-      depth: thickness,
-      bevelEnabled: true,
-      bevelThickness: 0.6,
-      bevelSize: 0.4,
-      bevelSegments: 3,
-    });
-    geo.computeVertexNormals();
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(0, isUpper ? 4 : -4, -thickness / 2);
-    mesh.castShadow = true;
-    group.add(mesh);
-  } else if (part.id === "usb-shell") {
-    const tongue = new THREE.Mesh(
-      new THREE.BoxGeometry(12, 2.66, 18),
-      mat,
-    );
-    tongue.position.set(0, 0, 0);
-    tongue.castShadow = true;
-    group.add(tongue);
-  } else if (part.id === "contact-plate") {
-    const plate = new THREE.Mesh(
-      new THREE.BoxGeometry(10, 0.4, 12),
-      mat,
-    );
-    plate.position.set(0, 0, 0);
-    plate.castShadow = true;
-    group.add(plate);
-    for (let i = -1; i <= 1; i += 2) {
-      for (let j = -1; j <= 1; j += 2) {
-        const pad = new THREE.Mesh(
-          new THREE.BoxGeometry(1.2, 0.15, 1.2),
-          materialFrom(scheme, "contact"),
-        );
-        pad.position.set(i * 3.5, 0.3, j * 3.5);
-        group.add(pad);
-      }
-    }
-  } else if (part.id === "pcb") {
-    const board = new THREE.Mesh(
-      new THREE.BoxGeometry(30, 16, 0.6),
-      mat,
-    );
-    board.position.set(0, 0, 0);
-    board.castShadow = true;
-    group.add(board);
-  } else if (part.id === "nand") {
-    const chip = new THREE.Mesh(
-      new THREE.BoxGeometry(3.2, 2.4, 1.2),
-      mat,
-    );
-    chip.position.set(0, 0, 0);
-    chip.castShadow = true;
-    group.add(chip);
-  } else if (part.id === "controller") {
-    const chip = new THREE.Mesh(
-      new THREE.BoxGeometry(4.2, 3.4, 1.0),
-      mat,
-    );
-    chip.position.set(0, 0, 0);
-    chip.castShadow = true;
-    group.add(chip);
-  } else if (part.id === "crystal") {
-    const can = new THREE.Mesh(
-      new THREE.CylinderGeometry(2.4, 2.4, 4.6, 24),
-      mat,
-    );
-    can.position.set(0, 0, 0);
-    can.castShadow = true;
-    group.add(can);
-  } else if (part.id === "capacitors") {
-    const positions = [
-      [-0.8, 0, 0],
-      [0.8, 0, 0],
-      [-0.8, 0.5, 0],
-      [0.8, 0.5, 0],
-    ];
-    for (const p of positions) {
-      const cap = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.0, 1.0, 1.6, 16),
-        mat,
-      );
-      cap.rotation.x = Math.PI / 2;
-      cap.position.set(p[0], p[1], p[2]);
-      cap.castShadow = true;
-      group.add(cap);
-    }
-  } else if (part.id === "resistors") {
-    const positions = [
-      [-0.8, 0, 0],
-      [0.8, 0, 0],
-    ];
-    for (const p of positions) {
-      const body = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.6, 0.6, 4.2, 12),
-        mat,
-      );
-      body.rotation.z = Math.PI / 2;
-      body.position.set(p[0], p[1], p[2]);
-      body.castShadow = true;
-      group.add(body);
-    }
-  } else if (part.id === "led") {
-    const dome = new THREE.Mesh(
-      new THREE.SphereGeometry(0.9, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-      mat,
-    );
-    dome.position.set(0, 0, 0.9);
-    dome.castShadow = true;
-    group.add(dome);
-    const body = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.6, 0.6, 1.2, 12),
-      new THREE.MeshStandardMaterial({ color: "#1a1a1a", roughness: 0.8 }),
-    );
-    body.position.set(0, 0, 0);
-    group.add(body);
-    const leadMat = new THREE.MeshStandardMaterial({
-      color: "#c0c0c0",
-      metalness: 0.7,
-      roughness: 0.3,
-    });
-    for (const s of [-1, 1]) {
-      const lead = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.08, 0.08, 3.0, 8),
-        leadMat,
-      );
-      lead.rotation.x = Math.PI / 2;
-      lead.position.set(0, s * 1.6, 0);
-      group.add(lead);
-    }
-  } else if (part.id === "keyring-loop") {
-    const loop = new THREE.Mesh(
-      new THREE.TorusGeometry(3.4, 0.6, 12, 24),
-      mat,
-    );
-    loop.position.set(0, 0, 0);
-    loop.castShadow = true;
-    group.add(loop);
-  } else if (part.id === "keyring-cap") {
-    const cap = new THREE.Mesh(
-      new THREE.BoxGeometry(44, 3, 1.2),
-      mat,
-    );
-    cap.position.set(0, 0, 0);
-    cap.castShadow = true;
-    group.add(cap);
-  }
+      <div className="mt-14 grid gap-px md:mt-20 md:grid-cols-3" style={{ background: "var(--hairline)" }}>
+        {CATEGORIES.map((category) => {
+          const device = DEVICE_LIBRARY.devices.find((d) => d.category === category.id);
+          const live = device?.status === "live";
+          const content = (
+            <>
+              <div className="flex items-center justify-between gap-4">
+                <span className="label-mono">{category.partCount}</span>
+                {live ? (
+                  <span className="flex items-center gap-2">
+                    <span className="live-dot" />
+                    <span className="label-mono" style={{ color: "var(--text-secondary)" }}>
+                      Live
+                    </span>
+                  </span>
+                ) : (
+                  <span className="label-mono">Planned</span>
+                )}
+              </div>
 
-  return group;
+              <div className="mt-8 flex h-24 items-center">
+                <DeviceGlyph
+                  category={category.id}
+                  className={`h-full w-full ${live ? "opacity-100" : "opacity-70"}`}
+                />
+              </div>
+
+              <h3 className="mt-8 text-base font-medium tracking-tight text-white">
+                {category.label}
+              </h3>
+              <p className="body-quiet mt-2">{category.blurb}</p>
+            </>
+          );
+
+          return live && device ? (
+            <Link
+              key={category.id}
+              to={`/explorer/${device.id}`}
+              className="card-hover group flex flex-col bg-black p-6 md:p-7"
+            >
+              {content}
+            </Link>
+          ) : (
+            <div key={category.id} className="flex flex-col bg-black p-6 md:p-7">
+              {content}
+            </div>
+          );
+        })}
+      </div>
+    </Section>
+  );
 }
 
-function materialFrom(
-  scheme: Map<string, THREE.MeshStandardMaterial>,
-  id: string,
-): THREE.MeshStandardMaterial {
-  const mat = scheme.get(id);
-  if (mat) return mat;
-  const spec = MATERIALS[id];
-  if (!spec) throw new Error("unknown material " + id);
-  const m = new THREE.MeshStandardMaterial({
-    color: spec.color,
-    metalness: spec.metalness,
-    roughness: spec.roughness,
-    flatShading: false,
-  });
-  scheme.set(id, m);
-  return m;
+function DeviceSection() {
+  return (
+    <Section id="devices">
+      <div className="grid gap-10 md:grid-cols-12 md:gap-10">
+        <div className="md:col-span-6">
+          <SectionLabel>The inside view</SectionLabel>
+          <h2 className="display-2 mt-5">
+            Point it at a device
+            <br />
+            <span style={{ color: "var(--text-tertiary)" }}>you already own.</span>
+          </h2>
+          <p className="lead mt-6 max-w-lg">
+            Entigo asks the browser for the device you plug in, matches the vendor
+            and product identifiers against the library, and opens the matching
+            model. Where the browser refuses, it says so and offers a way round.
+          </p>
+          <div className="mt-9">
+            <Link to="/my-devices" className="btn btn-primary">
+              Scan my device
+            </Link>
+          </div>
+        </div>
+
+        <div className="md:col-span-5 md:col-start-8">
+          <div className="card">
+            {[
+              {
+                title: "WebUSB and WebHID",
+                body: "Chrome and Edge only. Reads the vendor ID, product ID and product name. Works for keyboards, mice and many webcams.",
+              },
+              {
+                title: "Pendrives are blocked",
+                body: "A flash drive uses a protected USB class, so browsers refuse direct access. This is a browser rule, not a limitation of Entigo.",
+              },
+              {
+                title: "The fallback is honest",
+                body: "For a pendrive we offer the File System Access picker to read the volume label, plus a manual model list. We never claim to read the chips.",
+              },
+            ].map((row, index) => (
+              <div
+                key={row.title}
+                className="p-5 md:p-6"
+                style={index > 0 ? { borderTop: "1px solid var(--hairline)" } : undefined}
+              >
+                <div className="flex items-baseline gap-3">
+                  <span className="mono tnum text-xs" style={{ color: "var(--text-tertiary)" }}>
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <h3 className="text-sm font-medium tracking-tight text-white">{row.title}</h3>
+                </div>
+                <p className="body-quiet mt-2 pl-8">{row.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </Section>
+  );
 }
 
-const MATERIALS: Record<string, { color: string; metalness: number; roughness: number }> = {
-  plastic: { color: "#2b2b2b", metalness: 0, roughness: 0.85 },
-  usbShell: { color: "#c7c7c7", metalness: 0.9, roughness: 0.34 },
-  contact: { color: "#e6c35c", metalness: 0.98, roughness: 0.18 },
-  pcb: { color: "#1b7a3d", metalness: 0.12, roughness: 0.7 },
-  chip: { color: "#1c1c1c", metalness: 0.35, roughness: 0.55 },
-  crystal: { color: "#cfd4d8", metalness: 0.6, roughness: 0.45 },
-  led: { color: "#3adc6b", metalness: 0.1, roughness: 0.4 },
-  ring: { color: "#9a9a9a", metalness: 0.9, roughness: 0.3 },
-  rubber: { color: "#111111", metalness: 0, roughness: 0.95 },
-};
+function FinalCTA() {
+  return (
+    <Section id="start" marks={false}>
+      <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">
+        <div>
+          <h2 className="display-2">
+            Pick a device.
+            <br />
+            Pull it apart.
+          </h2>
+          <p className="lead mt-5 max-w-md">
+            No sign-up, no download. The whole model runs in the browser.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Link to="/explorer/pendrive" className="btn btn-primary">
+            Open the pendrive
+          </Link>
+          <Link to="/library" className="btn btn-ghost">
+            Explore the library
+          </Link>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Page                                                                      */
+/* -------------------------------------------------------------------------- */
+
+export default function Landing() {
+  const reduced = useReducedMotion();
+  const wide = useMediaQuery("(min-width: 768px)");
+  const device = getDevice("pendrive");
+
+  if (!device) return null;
+
+  return (
+    <main>
+      <Hero device={device} reduced={reduced} wide={wide} />
+      <PartMarquee device={device} />
+      <InsideSection device={device} />
+      <HowItWorks />
+      <CategoriesSection />
+      <DeviceSection />
+      <FinalCTA />
+    </main>
+  );
+}

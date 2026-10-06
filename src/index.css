@@ -3,12 +3,13 @@
 @import "tw-animate-css";
 @custom-variant dark (&:is(.dark *));
 
-/* Entigo-specific tokens sit below the shadcn tokens so Tailwind can still
-   resolve the `bg-background`-style classes we keep for layout. */
+/* Geist is imported in main.tsx via @fontsource-variable packages. */
+
 @theme inline {
-  --font-display: "Sora", system-ui, sans-serif;
-  --font-body: "IBM Plex Sans", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-display: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", monospace;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -45,99 +46,103 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-
-  /* Entigo editorial tokens */
-  --color-entigo-accent: oklch(0.72 0.16 190);
-  --color-entigo-accent-strong: oklch(0.78 0.18 190);
-  --color-entigo-metal: oklch(0.55 0 0);
-  --color-entigo-trace: oklch(0.85 0.12 150);
-  --color-entigo-floor: oklch(0.11 0.01 260);
-  --font-display-size: 5.25rem;
-  --font-display-line: 0.92;
 }
 
 /* CHANGE VALUES FOR THEME */
 :root {
   --radius: 0.75rem;
-  --background: oklch(0.16 0.004 -2);
-  --foreground: oklch(0.96 0.004 -2);
-  --card: oklch(0.2 0.004 -2);
-  --card-foreground: oklch(0.96 0.004 -2);
-  --popover: oklch(0.2 0.004 -2);
-  --popover-foreground: oklch(0.96 0.004 -2);
-  --primary: oklch(0.72 0.16 190);
-  --primary-foreground: oklch(0.16 0.004 -2);
-  --secondary: oklch(0.24 0.005 -2);
-  --secondary-foreground: oklch(0.96 0.004 -2);
-  --muted: oklch(0.24 0.005 -2);
-  --muted-foreground: oklch(0.7 0.004 -2);
-  --accent: oklch(0.24 0.005 -2);
-  --accent-foreground: oklch(0.96 0.004 -2);
-  --destructive: oklch(0.62 0.2 23);
-  --border: oklch(0.3 0.006 -2);
-  --input: oklch(0.28 0.007 -2);
-  --ring: oklch(0.72 0.16 190);
-  --chart-1: oklch(0.72 0.16 190);
-  --chart-2: oklch(0.78 0.18 190);
-  --chart-3: oklch(0.55 0 0);
-  --chart-4: oklch(0.85 0.12 150);
-  --chart-5: oklch(0.95 0.01 190);
-  --sidebar: oklch(0.2 0.004 -2);
-  --sidebar-foreground: oklch(0.96 0.004 -2);
-  --sidebar-primary: oklch(0.72 0.16 190);
-  --sidebar-primary-foreground: oklch(0.16 0.004 -2);
-  --sidebar-accent: oklch(0.24 0.005 -2);
-  --sidebar-accent-foreground: oklch(0.96 0.004 -2);
-  --sidebar-border: oklch(0.3 0.006 -2);
-  --sidebar-ring: oklch(0.72 0.16 190);
 
-  /* Entigo editorial tokens */
-  --entigo-accent: oklch(0.72 0.16 190);
-  --entigo-accent-strong: oklch(0.78 0.18 190);
-  --entigo-metal: oklch(0.55 0 0);
-  --entigo-trace: oklch(0.85 0.12 150);
-  --entigo-floor: oklch(0.11 0.01 260);
+  /* Monochrome ground: near-black, cool by a hair. */
+  --background: oklch(0 0 0);
+  --foreground: oklch(0.985 0 0);
+
+  --card: oklch(0.145 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.145 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+
+  /* Primary action is white on black, like Vercel. */
+  --primary: oklch(0.985 0 0);
+  --primary-foreground: oklch(0 0 0);
+
+  --secondary: oklch(0.19 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+
+  --muted: oklch(0.19 0 0);
+  --muted-foreground: oklch(0.68 0 0);
+
+  --accent: oklch(0.19 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+
+  --destructive: oklch(0.58 0.19 25);
+
+  --border: oklch(0.26 0 0);
+  --input: oklch(0.24 0 0);
+  --ring: oklch(0.62 0 0);
+
+  --chart-1: oklch(0.68 0.15 250);
+  --chart-2: oklch(0.75 0 0);
+  --chart-3: oklch(0.55 0 0);
+  --chart-4: oklch(0.4 0 0);
+  --chart-5: oklch(0.9 0 0);
+
+  --sidebar: oklch(0.145 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.985 0 0);
+  --sidebar-primary-foreground: oklch(0 0 0);
+  --sidebar-accent: oklch(0.19 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(0.26 0 0);
+  --sidebar-ring: oklch(0.62 0 0);
+
+  /* ---------- Entigo product tokens ---------- */
+
+  /* The single accent, used only for the selected part and live status. */
+  --accent-live: oklch(0.68 0.15 250);
+  --accent-live-soft: oklch(0.68 0.15 250 / 0.14);
+
+  --text-secondary: #a1a1a1;
+  --text-tertiary: #666666;
+  --hairline: #1f1f1f;
+  --hairline-strong: #333333;
+  --surface: #0a0a0a;
+  --surface-raised: #111111;
+
+  --nav-height: 56px;
 }
 
 .dark {
-  --background: oklch(0.16 0.004 -2);
-  --foreground: oklch(0.96 0.004 -2);
-  --card: oklch(0.2 0.004 -2);
-  --card-foreground: oklch(0.96 0.004 -2);
-  --popover: oklch(0.2 0.004 -2);
-  --popover-foreground: oklch(0.96 0.004 -2);
-  --primary: oklch(0.72 0.16 190);
-  --primary-foreground: oklch(0.16 0.004 -2);
-  --secondary: oklch(0.24 0.005 -2);
-  --secondary-foreground: oklch(0.96 0.004 -2);
-  --muted: oklch(0.24 0.005 -2);
-  --muted-foreground: oklch(0.7 0.004 -2);
-  --accent: oklch(0.24 0.005 -2);
-  --accent-foreground: oklch(0.96 0.004 -2);
-  --destructive: oklch(0.62 0.2 23);
-  --border: oklch(0.3 0.006 -2);
-  --input: oklch(0.28 0.007 -2);
-  --ring: oklch(0.72 0.16 190);
-  --chart-1: oklch(0.72 0.16 190);
-  --chart-2: oklch(0.78 0.18 190);
+  --background: oklch(0 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.145 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.145 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.985 0 0);
+  --primary-foreground: oklch(0 0 0);
+  --secondary: oklch(0.19 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.19 0 0);
+  --muted-foreground: oklch(0.68 0 0);
+  --accent: oklch(0.19 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.58 0.19 25);
+  --border: oklch(0.26 0 0);
+  --input: oklch(0.24 0 0);
+  --ring: oklch(0.62 0 0);
+  --chart-1: oklch(0.68 0.15 250);
+  --chart-2: oklch(0.75 0 0);
   --chart-3: oklch(0.55 0 0);
-  --chart-4: oklch(0.85 0.12 150);
-  --chart-5: oklch(0.95 0.01 190);
-  --sidebar: oklch(0.2 0.004 -2);
-  --sidebar-foreground: oklch(0.96 0.004 -2);
-  --sidebar-primary: oklch(0.72 0.16 190);
-  --sidebar-primary-foreground: oklch(0.16 0.004 -2);
-  --sidebar-accent: oklch(0.24 0.005 -2);
-  --sidebar-accent-foreground: oklch(0.96 0.004 -2);
-  --sidebar-border: oklch(0.3 0.006 -2);
-  --sidebar-ring: oklch(0.72 0.16 190);
-
-  /* Entigo editorial tokens */
-  --entigo-accent: oklch(0.72 0.16 190);
-  --entigo-accent-strong: oklch(0.78 0.18 190);
-  --entigo-metal: oklch(0.55 0 0);
-  --entigo-trace: oklch(0.85 0.12 150);
-  --entigo-floor: oklch(0.11 0.01 260);
+  --chart-4: oklch(0.4 0 0);
+  --chart-5: oklch(0.9 0 0);
+  --sidebar: oklch(0.145 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.985 0 0);
+  --sidebar-primary-foreground: oklch(0 0 0);
+  --sidebar-accent: oklch(0.19 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(0.26 0 0);
+  --sidebar-ring: oklch(0.62 0 0);
 }
 
 @layer base {
@@ -148,35 +153,43 @@
   }
 
   html {
-    scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+    background-color: var(--background);
+    /* Lenis drives scrolling; never let the browser smooth-scroll on top. */
+    scroll-behavior: auto;
   }
 
   body {
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-body);
+    font-weight: 400;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    /* `clip` (not `hidden`) so position: sticky keeps working. */
+    overflow-x: clip;
   }
 
-  /* Scrollbar tuned for the dark product-showcase feel, not the template. */
+  #root {
+    overflow-x: clip;
+    min-height: 100%;
+  }
+
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 10px;
+    height: 10px;
   }
   ::-webkit-scrollbar-track {
-    background: transparent;
+    background: #000;
   }
   ::-webkit-scrollbar-thumb {
-    background: oklch(0.32 0.006 -2);
-    border-radius: 8px;
-    border: 2px solid transparent;
-    background-clip: padding-box;
+    background: #2a2a2a;
+    border-radius: 10px;
+    border: 3px solid #000;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: oklch(0.4 0.008 -2);
+    background: #3f3f3f;
   }
 
   button:not([disabled]),
@@ -185,26 +198,27 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--entigo-accent);
+    outline: 1px solid #fff;
     outline-offset: 2px;
   }
 
+  ::selection {
+    background: #fff;
+    color: #000;
+  }
+
   @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
     *,
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
     }
   }
 }
 
-/* ---------- Entigo typographic scale ---------- */
+/* ---------- Typography ---------- */
 @layer base {
   h1,
   h2,
@@ -213,97 +227,339 @@
   h5,
   h6 {
     font-family: var(--font-display);
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    line-height: var(--font-display-line);
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    line-height: 1;
     text-wrap: balance;
+    margin: 0;
   }
+}
 
+@layer utilities {
   .mono {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
   }
 
-  .display-xl {
-    font-size: clamp(3.25rem, 11vw, var(--font-display-size));
-    letter-spacing: -0.035em;
-    line-height: 0.92;
+  .tnum {
+    font-variant-numeric: tabular-nums;
   }
 
-  .display-lg {
-    font-size: clamp(2.5rem, 7vw, 4rem);
-    letter-spacing: -0.03em;
+  /* Very large, tight headline. */
+  .display-1 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(2.75rem, 8.5vw, 6.5rem);
     line-height: 0.95;
+    letter-spacing: -0.045em;
   }
 
-  .display-md {
-    font-size: clamp(1.75rem, 4vw, 2.625rem);
-    letter-spacing: -0.025em;
-    line-height: 1.02;
+  .display-2 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(2rem, 5.2vw, 3.75rem);
+    line-height: 1;
+    letter-spacing: -0.04em;
   }
 
-  .eyebrow {
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--muted-foreground);
+  .display-3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(1.35rem, 2.4vw, 1.9rem);
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+  }
+
+  .lead {
+    font-size: clamp(0.95rem, 1.15vw, 1.075rem);
+    line-height: 1.55;
+    color: var(--text-secondary);
+  }
+
+  .body-quiet {
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
   }
 
   .label-mono {
     font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.04em;
-    color: var(--muted-foreground);
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
   }
 }
 
-/* ---------- Utility: translucent control panels ---------- */
+/* ---------- Structure ---------- */
 @layer utilities {
-  .panel {
-    background: oklch(0.2 0.004 -2 / 0.62);
-    backdrop-filter: saturate(140%) blur(14px) brightness(1.02);
-    -webkit-backdrop-filter: saturate(140%) blur(14px) brightness(1.02);
-    border: 1px solid oklch(0.55 0.01 -2 / 0.35);
-    box-shadow: inset 0 0 0 1px oklch(0.85 0.005 -2 / 0.08);
+  .shell {
+    width: 100%;
+    max-width: 1180px;
+    margin-inline: auto;
+    padding-inline: 20px;
   }
 
-  .panel-strong {
-    background: oklch(0.22 0.005 -2 / 0.78);
-    backdrop-filter: saturate(150%) blur(18px) brightness(1.03);
-    -webkit-backdrop-filter: saturate(150%) blur(18px) brightness(1.03);
-    border: 1px solid oklch(0.5 0.01 -2 / 0.4);
-    box-shadow: inset 0 0 0 1px oklch(0.85 0.005 -2 / 0.06);
+  @media (min-width: 768px) {
+    .shell {
+      padding-inline: 32px;
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .shell {
+      padding-inline: 40px;
+    }
   }
 
   .hairline {
-    border-color: oklch(0.45 0.006 -2 / 0.4);
+    border: 1px solid var(--hairline);
   }
 
-  .touch-target {
-    min-width: 44px;
-    min-height: 44px;
+  .rule {
+    border-top: 1px solid var(--hairline);
+  }
+
+  .surface {
+    background-color: var(--surface);
+  }
+
+  .card {
+    background-color: #000;
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+  }
+
+  .card-hover {
+    transition:
+      border-color 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      background-color 220ms linear;
+  }
+
+  .card-hover:hover {
+    border-color: var(--hairline-strong);
+    background-color: #050505;
+  }
+
+  /* Faint spotlight that sits behind a 3D model. */
+  .spotlight::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      60% 55% at 50% 42%,
+      rgba(255, 255, 255, 0.075) 0%,
+      rgba(255, 255, 255, 0.025) 38%,
+      rgba(0, 0, 0, 0) 72%
+    );
+  }
+
+  .vignette::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      120% 100% at 50% 50%,
+      rgba(0, 0, 0, 0) 45%,
+      rgba(0, 0, 0, 0.75) 100%
+    );
+  }
+
+  .press {
+    transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: transform;
+  }
+  .press:active {
+    transform: scale(0.97);
+  }
+
+  .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--accent-live);
+  }
+
+  .code-chip {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.02em;
+    color: var(--text-secondary);
+    border: 1px solid var(--hairline);
+    border-radius: 999px;
+    padding: 3px 9px;
+    white-space: nowrap;
   }
 }
 
-/* ---------- Three.js canvas screen ---------- */
-#entigo-canvas {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
+/* ---------- Buttons ---------- */
+@layer utilities {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 40px;
+    padding-inline: 16px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    transition:
+      background-color 180ms linear,
+      border-color 180ms linear,
+      color 180ms linear,
+      transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn-primary {
+    background: #fff;
+    color: #000;
+    border: 1px solid #fff;
+  }
+  .btn-primary:hover {
+    background: #e6e6e6;
+    border-color: #e6e6e6;
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--foreground);
+    border: 1px solid var(--hairline-strong);
+  }
+  .btn-ghost:hover {
+    background: #111;
+    border-color: #4a4a4a;
+  }
+
+  .btn-quiet {
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid transparent;
+  }
+  .btn-quiet:hover {
+    color: #fff;
+  }
+
+  .btn-sm {
+    height: 32px;
+    padding-inline: 12px;
+    font-size: 0.8125rem;
+  }
+}
+
+/* ---------- Hairline grid with crosshair marks ---------- */
+@layer utilities {
+  .crosshair {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    pointer-events: none;
+    color: #2c2c2c;
+  }
+
+  .crosshair::before,
+  .crosshair::after {
+    content: "";
+    position: absolute;
+    background: currentColor;
+  }
+  .crosshair::before {
+    left: 5px;
+    top: 0;
+    width: 1px;
+    height: 11px;
+  }
+  .crosshair::after {
+    top: 5px;
+    left: 0;
+    width: 11px;
+    height: 1px;
+  }
+
+  .grid-lines {
+    background-image:
+      linear-gradient(to right, var(--hairline) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--hairline) 1px, transparent 1px);
+    background-size: 25.6px 25.6px;
+  }
+}
+
+/* ---------- Canvas / loading ---------- */
+.entigo-canvas {
   display: block;
-  width: 100vw;
-  height: 100vh;
-  background: radial-gradient(
-    circle at 50% 40%,
-    oklch(0.18 0.005 -2 / 0.9),
-    oklch(0.1 0.004 -2 / 0.96)
-  );
+  width: 100%;
+  height: 100%;
+  touch-action: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  #entigo-canvas {
-    background: oklch(0.16 0.004 -2 / 0.98);
+.canvas-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(
+      65% 60% at 50% 40%,
+      rgba(255, 255, 255, 0.05) 0%,
+      rgba(0, 0, 0, 0) 70%
+    ),
+    #000;
+}
+
+@keyframes entigo-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
   }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.skeleton-pulse {
+  animation: entigo-pulse 1.6s ease-in-out infinite;
+}
+
+/* A part callout's leader line draws itself in rather than fading. */
+.callout-stroke {
+  stroke-dasharray: 30;
+  stroke-dashoffset: 30;
+  animation: callout-draw 440ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes callout-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes entigo-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-track {
+  animation: entigo-marquee 42s linear infinite;
 }

@@ -1,0 +1,73 @@
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
+import "lenis/dist/lenis.css";
+import { useEffect } from "react";
+
+gsap.registerPlugin(ScrollTrigger);
+
+let instance: Lenis | null = null;
+
+export function getLenis(): Lenis | null {
+  return instance;
+}
+
+/** Jump to the top without animation — used when a route changes. */
+export function resetScroll(): void {
+  if (instance) {
+    instance.scrollTo(0, { immediate: true });
+  } else if (typeof window !== "undefined") {
+    window.scrollTo(0, 0);
+  }
+  ScrollTrigger.refresh();
+}
+
+/**
+ * Lenis drives scrolling and GSAP's ticker drives Lenis, so there is exactly
+ * one clock. ScrollTrigger is updated from Lenis's scroll event rather than the
+ * native one, which is what keeps scrubbed animations in step with the
+ * smoothed position.
+ *
+ * With `prefers-reduced-motion` the whole layer steps aside and the page uses
+ * the browser's own scrolling.
+ */
+export function SmoothScroll({ enabled }: { enabled: boolean }) {
+  useEffect(() => {
+    if (!enabled) {
+      ScrollTrigger.refresh();
+      return;
+    }
+
+    const lenis = new Lenis({
+      duration: 1.05,
+      easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+      wheelMultiplier: 1,
+      touchMultiplier: 1.6,
+      autoRaf: false,
+    });
+    instance = lenis;
+
+    const onScroll = () => ScrollTrigger.update();
+    lenis.on("scroll", onScroll);
+
+    const raf = (time: number) => {
+      // gsap.ticker reports seconds; Lenis wants milliseconds.
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(raf);
+    gsap.ticker.lagSmoothing(0);
+
+    ScrollTrigger.refresh();
+
+    return () => {
+      gsap.ticker.remove(raf);
+      lenis.off("scroll", onScroll);
+      lenis.destroy();
+      instance = null;
+      ScrollTrigger.refresh();
+    };
+  }, [enabled]);
+
+  return null;
+}

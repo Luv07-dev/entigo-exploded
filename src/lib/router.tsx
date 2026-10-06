@@ -1,45 +1,81 @@
-import { lazy, Suspense } from "react";
-import { BrowserRouter, Route, Routes } from "react-router";
-import { Toaster } from "@/components/ui/sonner";
-import { RequireAuth } from "@/components/RequireAuth";
-import { RootErrorBoundary } from "@/components/RootErrorBoundary";
-import { ToolbarErrorBoundary } from "@/components/ToolbarErrorBoundary";
-import { VlyToolbar } from "../../vly-toolbar-readonly";
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient } from "convex/react";
+import { AnimatePresence } from "motion/react";
+import { Suspense, useEffect } from "react";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router";
+import { Toaster } from "@/components/ui/sonner";
+import { RootErrorBoundary } from "@/components/RootErrorBoundary";
+import { ToolbarErrorBoundary } from "@/components/ToolbarErrorBoundary";
+import { PageTransition } from "@/components/PageTransition";
+import { SiteLayout } from "@/components/SiteLayout";
 import { RouteSyncer } from "@/lib/route-syncer";
 import { RouteLoading } from "@/lib/route-loading";
+import { SmoothScroll, resetScroll } from "@/lib/smooth-scroll";
+import { useReducedMotion } from "@/lib/motion";
+import { VlyToolbar } from "../../vly-toolbar-readonly";
 
 import "@/index.css";
 
-const convex = new ConvexReactClient(
-  import.meta.env.VITE_CONVEX_URL as string,
-);
+const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
 
-const Landing = lazy(() => import("@/pages/Landing"));
-const Explorer = lazy(() => import("@/pages/Explorer"));
-const Library = lazy(() => import("@/pages/Library"));
-const MyDevices = lazy(() => import("@/pages/MyDevices"));
-const About = lazy(() => import("@/pages/About"));
-const AuthPage = lazy(() => import("@/pages/Auth"));
-const NotFound = lazy(() => import("@/pages/NotFound"));
+import Landing from "@/pages/Landing";
+import Library from "@/pages/Library";
+import Explorer from "@/pages/Explorer";
+import MyDevices from "@/pages/MyDevices";
+import About from "@/pages/About";
+import AuthPage from "@/pages/Auth";
+import NotFound from "@/pages/NotFound";
+
+function RouteChangeEffects() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    resetScroll();
+  }, [pathname]);
+  return null;
+}
 
 function AppRoutes() {
+  const location = useLocation();
+  const reduced = useReducedMotion();
+
   return (
-    <Suspense fallback={<RouteLoading />}>
-      <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/library" element={<Library />} />
-        <Route path="/explorer/:deviceId" element={<Explorer />} />
-        <Route path="/my-devices" element={<MyDevices />} />
-        <Route path="/about" element={<About />} />
-        <Route
-          path="/auth"
-          element={<AuthPage redirectAfterAuth="/library" />}
-        />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </Suspense>
+    <>
+      <SmoothScroll enabled={!reduced} />
+      <RouteChangeEffects />
+      <AnimatePresence mode="wait">
+        <Routes location={location} key={location.pathname}>
+          <Route
+            element={
+              <PageTransition>
+                <SiteLayout />
+              </PageTransition>
+            }
+          >
+            <Route path="/" element={<Landing />} />
+            <Route path="/library" element={<Library />} />
+            <Route path="/explorer/:deviceId" element={<Explorer />} />
+            <Route path="/my-devices" element={<MyDevices />} />
+            <Route path="/about" element={<About />} />
+          </Route>
+          <Route
+            path="/auth"
+            element={
+              <PageTransition>
+                <AuthPage redirectAfterAuth="/library" />
+              </PageTransition>
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <PageTransition>
+                <NotFound />
+              </PageTransition>
+            }
+          />
+        </Routes>
+      </AnimatePresence>
+    </>
   );
 }
 
@@ -52,7 +88,9 @@ export function EntigoRouter() {
       <ConvexAuthProvider client={convex}>
         <BrowserRouter>
           <RouteSyncer />
-          <AppRoutes />
+          <Suspense fallback={<RouteLoading />}>
+            <AppRoutes />
+          </Suspense>
         </BrowserRouter>
         <Toaster />
       </ConvexAuthProvider>

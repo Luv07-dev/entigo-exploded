@@ -1,0 +1,179 @@
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import { DeviceModel, type ExplodeTarget } from "./DeviceModel";
+import { ViewerCanvas } from "./ViewerCanvas";
+import { HOME_DIRECTION, deviceFraming, fitDistance, type DeviceFraming } from "./framing";
+import type { Device } from "@/lib/devices";
+import { SPRING, clamp, createSpringState, lerp, stepSpring } from "@/lib/motion";
+
+const HERO_FOV = 34;
+/** A little tighter than a pure fit, so the drive reads as the subject. */
+const HERO_MARGIN = 1.06;
+
+interface DragOrbit {
+  azimuth: number;
+  polar: number;
+  spin: number;
+  autoSpin: number;
+  dragging: boolean;
+  moved: number;
+}
+
+/**
+ * The hero camera is not a stock orbit control: it needs to idle-rotate, take a
+ * drag with momentum, and dolly backwards as the model explodes. Written by
+ * hand so all three are one spring-driven system.
+ */
+function HeroCamera({
+  explode,
+  framing,
+  reduced,
+  interactedRef,
+}: {
+  explode: ExplodeTarget;
+  framing: DeviceFraming;
+  reduced: boolean;
+  interactedRef: { current: boolean };
+}) {
+  const camera = useThree((state) => state.camera);
+  const gl = useThree((state) => state.gl);
+  const size = useThree((state) => state.size);
+  const aspect = size.width / Math.max(1, size.height);
+  const dolly = useMemo(() => createSpringState(framing.assembled), []);
+
+  const orbit = useRef<DragOrbit>({
+    azimuth: 0.72,
+    polar: 1.17,
+    spin: 0,
+    autoSpin: 0.14,
+    dragging: false,
+    moved: 0,
+  });
+
+  useEffect(() => {
+    if (reduced) orbit.current.autoSpin = 0;
+  }, [reduced]);
+
+  useEffect(() => {
+    const el = gl.domElement;
+    const pointer = { x: 0, y: 0, id: -1 };
+
+    const onDown = (event: PointerEvent) => {
+      orbit.current.dragging = true;
+      orbit.current.moved = 0;
+      // A fresh gesture: whatever happens next decides whether it was a drag.
+      interactedRef.current = false;
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      pointer.id = event.pointerId;
+      el.setPointerCapture?.(event.pointerId);
+    };
+
+    const onMove = (event: PointerEvent) => {
+      if (!orbit.current.dragging) return;
+      const dx = event.clientX - pointer.x;
+      const dy = event.clientY - pointer.y;
+      pointer.x = event.clientX;
+      pointer.y = event.clientY;
+      orbit.current.moved += Math.abs(dx) + Math.abs(dy);
+      orbit.current.azimuth -= dx * 0.0062;
+      orbit.current.polar = clamp(orbit.current.polar + dy * 0.005, 0.34, Math.PI - 0.34);
+      // Whichever way the hand went last is the way it keeps going.
+      orbit.current.spin = -dx * 0.0016;
+      if (orbit.current.moved > 6) interactedRef.current = true;
+    };
+
+    const onUp = (event: PointerEvent) => {
+      orbit.current.dragging = false;
+      el.releasePointerCapture?.(event.pointerId);
+    };
+
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointercancel", onUp);
+    return () => {
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointercancel", onUp);
+    };
+  }, [gl, interactedRef]);
+
+  useFrame((_state, delta) => {
+    const dt = Math.min(delta, 1 / 20);
+    const { current } = orbit;
+
+    // Momentum, then the idle rotation, then the drag picks it back up.
+    if (!current.dragging) {
+      current.azimuth += current.spin;
+      current.spin *= 0.94;
+      if (Math.abs(current.spin) < 0.0002) current.spin = 0;
+      current.azimuth += current.autoSpin * dt;
+    }
+
+    // Frame the assembled drive, then widen to the exploded sphere as it opens
+    // so the outermost parts stay in shot through the whole scrub.
+    const near = fitDistance(framing.assembled, HERO_FOV, aspect, HERO_MARGIN);
+    const far = fitDistance(framing.exploded, HERO_FOV, aspect, HERO_MARGIN);
+    dolly.target = lerp(near, far, clamp(explode.current));
+    stepSpring(dolly, dolly.target, dt, SPRING.camera);
+
+    const distance = dolly.value;
+    const sinPolar = Math.sin(current.polar);
+    camera.position.set(
+      distance * sinPolar * Math.sin(current.azimuth),
+      distance * Math.cos(current.polar),
+      distance * sinPolar * Math.cos(current.azimuth),
+    );
+    camera.lookAt(0, 0, 0);
+  });
+
+  return null;
+}
+
+export interface HeroStageProps {
+  device: Device;
+  explode: ExplodeTarget;
+  reduced: boolean;
+  className?: string;
+  onSelectPart?: (id: string) => void;
+}
+
+export function HeroStage({ device, explode, reduced, className, onSelectPart }: HeroStageProps) {
+  const framing = useMemo(() => deviceFraming(device), [device]);
+  const interacted = useRef(false);
+  const start = HOME_DIRECTION.clone().multiplyScalar(
+    fitDistance(framing.assembled, HERO_FOV, 1, HERO_MARGIN),
+  );
+
+  return (
+    <ViewerCanvas
+      className={className ?? "canvas-frame"}
+      cameraPosition={[start.x, start.y, start.z]}
+      fov={HERO_FOV}
+      loadingLabel="Assembling the drive"
+      reflect
+    >
+      <HeroCamera
+        explode={explode}
+        framing={framing}
+        reduced={reduced}
+        interactedRef={interacted}
+      />
+      <DeviceModel
+        device={device}
+        target={explode}
+        interactive
+        onSelectPart={(id) => {
+          // A drag that ends on a part should rotate, not select it.
+          if (interacted.current) {
+            interacted.current = false;
+            return;
+          }
+          onSelectPart?.(id);
+        }}
+      />
+    </ViewerCanvas>
+  );
+}
