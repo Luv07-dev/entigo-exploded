@@ -11,11 +11,7 @@ interface GlyphProps {
   className?: string;
 }
 
-/**
- * Line-art silhouettes for categories that have no model yet. Drawn rather
- * than rendered: they sit behind "coming soon" cards and must read as an
- * outline, not as a thing that failed to load.
- */
+/** Line-art silhouettes for categories that have no model yet. Drawn rather than rendered: they sit behind "coming soon" cards and must read as an outline, not as a thing that failed to load. */
 export function DeviceGlyph({ category, className }: GlyphProps) {
   const common = {
     fill: "none",
@@ -50,11 +46,15 @@ export function DeviceGlyph({ category, className }: GlyphProps) {
         </g>
       ) : category === "mouse" ? (
         <g>
-          <path d="M60 14c14 0 22 11 22 26v14c0 8-8 14-22 14s-22-6-22-14V40c0-15 8-26 22-26z" {...common} />
-          <path d="M60 14v22" {...detail} />
-          <path d="M52 26h16" {...detail} />
-          <path d="M38 52h44" {...detail} />
+          <path
+            d="M60 10c12 2 20 9 21 22 1 13-7 22-21 24-19 2-30-9-30-24 0-13 8-20 20-22z"
+            {...common}
+          />
+          <path d="M60 12v22" {...detail} />
+          <path d="M48 30h24" {...detail} />
+          <path d="M34 52h52" {...detail} />
           <path d="M60 44v24" {...detail} />
+          <path d="M60 12c7 4 11 11 11 18" {...detail} />
         </g>
       ) : category === "headset" ? (
         <g>

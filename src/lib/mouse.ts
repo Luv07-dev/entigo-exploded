@@ -154,7 +154,7 @@ const ROLE: Record<string, PartCopy> = {
     summary:
       "A small downward-facing optical sensor that images the surface and infers motion.",
     detail:
-      "A black package with a tiny lens or light guide over its window, and a side-firing LED or laser beside it that illuminates the surface. The sensor itself does the looking; the emitter is what makes the surface bright enough to read. A pin-1 dot over the window is how you orient the package.",
+      "A black package with a tiny lens or light guide over its window, and a side-firing LED beside it that illuminates the surface. The sensor itself does the looking; the emitter is what makes the surface bright enough to read. A pin-1 dot over the window is how you orient the package.",
     connectsTo:
       "Soldered to the PCB with its window through the sensor opening in the top shell, and its side emitter beside the sensor pointing at the mat.",
   },
@@ -190,7 +190,7 @@ export const MOUSE_VARIANTS: MouseConfig[] = [
     maker: "Entigo",
     label: "Wired office mouse",
     colour: "matte grey",
-    bodyTint: "#9aa0a6",
+    bodyTint: "#7d8287",
     pcbTint: "#1b5c3b",
     shellMaterial: "plasticBody",
     cableMaterial: "plasticShell",
@@ -216,56 +216,56 @@ export const MOUSE_WORDMARK: ChipMark = {
 
 export function buildMouse(config: MouseConfig): Device {
   const boardVariant = `mouse-${config.id}`;
-  const length = 122;
-  const width = 66;
+
+  const length = 112;
+  const maxWidth = 60;
   const height = 38;
-  const shellWall = 1.6;
-  const corner = 7;
+  const shellWall = 1.8;
 
   const bodyCentre = 0;
   const boardHalfLength = length / 2 - shellWall;
   const boardThickness = 1.1;
-  const boardWidth = 32;
+  const boardWidth = 38;
 
-  const sensorX = length / 2 - 22;
+  const sensorX = -length / 2 + 26;
   const sensorZ = 0;
-  const switchLeftZ = -12;
-  const switchRightZ = 12;
-  const wheelX = -length / 2 + 40;
+  const switchLeftZ = -boardWidth / 2 + 5;
+  const switchRightZ = boardWidth / 2 - 5;
+  const wheelX = -length / 2 + 34;
   const wheelZ = 0;
 
   const buttonPlateGap = 2.2;
-  const buttonSlotWidth = 20;
+  const buttonSlotWidth = 22;
 
   const parts: Part[] = [
     // Teardown order 1: feet
     {
       id: "feet",
       name: ROLE.feet.name,
-      spec: "PTFE · 4 × 8 × 0.5 mm pads",
+      spec: `PTFE · 4 × 8 × 0.5 mm pads`,
       material: "plasticShell",
       materialUse: ROLE.feet.materialUse,
       summary: ROLE.feet.summary,
       detail: ROLE.feet.detail,
       connectsTo: ROLE.feet.connectsTo,
-      position: [0, -height / 2 - 0.3, 0],
-      explode: [0, -14, 0],
+      position: [0, -height / 2 - 0.2, 0],
+      explode: [0, -height / 2 - 8, 0],
       teardownOrder: 1,
-      shape: { kind: "box", size: [length - 8, 0.55, width - 16] },
+      shape: { kind: "box", size: [length - 6, 0.55, maxWidth - 14] },
       features: ["raised edge", "adhesive layer", "hidden screws below"],
     },
     // Teardown order 2: screws
     {
       id: "screws",
       name: ROLE.screws.name,
-      spec: "M1.4 × 4 · 1.6 mm head",
+      spec: "M1.4 × 4 · 1.4 mm head",
       material: "metalShell",
       materialUse: ROLE.screws.materialUse,
       summary: ROLE.screws.summary,
       detail: ROLE.screws.detail,
       connectsTo: ROLE.screws.connectsTo,
-      position: [length / 4 - 2, -height / 2 + 0.2, width / 2 - 8],
-      explode: [length / 4 - 2, -10, width / 2 - 8],
+      position: [length / 4 - 4, -height / 2 + 0.2, maxWidth / 2 - 8],
+      explode: [length / 4 - 4, -height / 2 - 8, maxWidth / 2 - 8],
       teardownOrder: 2,
       shape: { kind: "cylinder", radius: 1, height: 2.4, axis: "z" },
     },
@@ -273,7 +273,7 @@ export function buildMouse(config: MouseConfig): Device {
     {
       id: "bottom-shell",
       name: ROLE.bottomShell.name,
-      spec: `${config.colour} · ${length} × ${height / 2} × ${width} mm`,
+      spec: `${config.colour} · ${length} × ${height / 2} × ${maxWidth} mm`,
       material: config.shellMaterial,
       tint: config.bodyTint,
       materialUse: ROLE.bottomShell.materialUse,
@@ -285,10 +285,10 @@ export function buildMouse(config: MouseConfig): Device {
       teardownOrder: 3,
       shape: {
         kind: "tray",
-        size: [length, width],
+        size: [length, maxWidth],
         height: height / 2,
         wall: shellWall,
-        corner,
+        corner: 8,
         open: "up",
         seatWidth: boardWidth + 4,
         ribs: true,
@@ -309,7 +309,7 @@ export function buildMouse(config: MouseConfig): Device {
       detail: ROLE.cableClamp.detail,
       connectsTo: ROLE.cableClamp.connectsTo,
       position: [-length / 2 + 14, -height / 4 + 2, 0],
-      explode: [-length / 2 + 6, -height / 2 - 4, 20],
+      explode: [-length / 2 + 6, -height / 2 - 4, 0],
       teardownOrder: 4,
       shape: { kind: "box", size: [12, 4, 6], chamfer: 0.6 },
     },
@@ -353,7 +353,7 @@ export function buildMouse(config: MouseConfig): Device {
             id: "led",
             role: "led",
             x: sensorX + 10,
-            z: sensorZ + 9,
+            z: sensorZ + 8,
             length: 2,
             width: 1.2,
             side: "front",
@@ -462,7 +462,7 @@ export function buildMouse(config: MouseConfig): Device {
         ],
       },
     },
-    // Teardown order 6: left switch
+    // Teardown order 6: switches
     {
       id: "left-switch",
       name: ROLE.leftSwitch.name,
@@ -473,11 +473,10 @@ export function buildMouse(config: MouseConfig): Device {
       detail: ROLE.leftSwitch.detail,
       connectsTo: ROLE.leftSwitch.connectsTo,
       position: [-length / 4, -height / 4 + 2, switchLeftZ],
-      explode: [-length / 4, -height / 2 - 8, switchLeftZ - 22],
+      explode: [-length / 4, -height / 2 - 8, switchLeftZ - 8],
       teardownOrder: 6,
       shape: { kind: "chip", size: [5.5, 4.5, 5], legs: "none", dot: true, pins: 3 },
     },
-    // Teardown order 6: right switch (mirror)
     {
       id: "right-switch",
       name: ROLE.rightSwitch.name,
@@ -488,7 +487,7 @@ export function buildMouse(config: MouseConfig): Device {
       detail: ROLE.rightSwitch.detail,
       connectsTo: ROLE.rightSwitch.connectsTo,
       position: [-length / 4, -height / 4 + 2, switchRightZ],
-      explode: [-length / 4, -height / 2 - 8, switchRightZ + 22],
+      explode: [-length / 4, -height / 2 - 8, switchRightZ + 8],
       teardownOrder: 6,
       shape: { kind: "chip", size: [5.5, 4.5, 5], legs: "none", dot: true, pins: 3 },
     },
@@ -507,14 +506,14 @@ export function buildMouse(config: MouseConfig): Device {
       teardownOrder: 7,
       shape: {
         kind: "chip",
-        size: [10, 6, 8],
+        size: [24, 6, 8],
         legs: "none",
         dot: true,
         pins: 0,
         mark: MOUSE_WORDMARK,
       },
     },
-    // Teardown order 8: left button plate
+    // Teardown order 8: button plates
     {
       id: "left-plate",
       name: ROLE.leftPlate.name,
@@ -526,7 +525,7 @@ export function buildMouse(config: MouseConfig): Device {
       detail: ROLE.leftPlate.detail,
       connectsTo: ROLE.leftPlate.connectsTo,
       position: [-length / 4, height / 4 - 1.8, switchLeftZ],
-      explode: [-length / 4, height / 2 + 8, switchLeftZ - 22],
+      explode: [-length / 4, height / 2 + 8, switchLeftZ - 8],
       teardownOrder: 8,
       shape: {
         kind: "box",
@@ -534,7 +533,6 @@ export function buildMouse(config: MouseConfig): Device {
         chamfer: 0.8,
       },
     },
-    // Teardown order 8: right button plate (mirror)
     {
       id: "right-plate",
       name: ROLE.rightPlate.name,
@@ -546,7 +544,7 @@ export function buildMouse(config: MouseConfig): Device {
       detail: ROLE.rightPlate.detail,
       connectsTo: ROLE.rightPlate.connectsTo,
       position: [-length / 4, height / 4 - 1.8, switchRightZ],
-      explode: [-length / 4, height / 2 + 8, switchRightZ + 22],
+      explode: [-length / 4, height / 2 + 8, switchRightZ + 8],
       teardownOrder: 8,
       shape: {
         kind: "box",
@@ -558,7 +556,7 @@ export function buildMouse(config: MouseConfig): Device {
     {
       id: "top-shell",
       name: ROLE.topShell.name,
-      spec: `${config.colour} · ${length} × ${height / 2} × ${width} mm`,
+      spec: `${config.colour} · ${length} × ${height / 2} × ${maxWidth} mm`,
       material: config.shellMaterial,
       tint: config.bodyTint,
       materialUse: ROLE.topShell.materialUse,
@@ -570,10 +568,10 @@ export function buildMouse(config: MouseConfig): Device {
       teardownOrder: 9,
       shape: {
         kind: "tray",
-        size: [length, width],
+        size: [length, maxWidth],
         height: height / 2,
         wall: shellWall,
-        corner,
+        corner: 8,
         open: "down",
         seatWidth: boardWidth + 4,
         ribs: true,
@@ -593,7 +591,7 @@ export function buildMouse(config: MouseConfig): Device {
       detail: ROLE.sensor.detail,
       connectsTo: ROLE.sensor.connectsTo,
       position: [sensorX, -height / 4 + boardThickness + 0.5, sensorZ],
-      explode: [sensorX, -height / 2 - 10, sensorZ - 22],
+      explode: [sensorX, -height / 2 - 10, sensorZ - 8],
       teardownOrder: 9,
       shape: {
         kind: "chip",
@@ -651,7 +649,7 @@ export function buildMouse(config: MouseConfig): Device {
       { label: "parts", value: `${parts.length}` },
       { label: "board", value: "2-layer FR-4" },
     ],
-    envelope: [length, height, width],
+    envelope: [length, height, maxWidth],
     parts,
     usbIds: [
       { vendorId: "046d", productId: "c539", label: "Entigo Wired Office Mouse" },

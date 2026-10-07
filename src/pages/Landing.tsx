@@ -25,35 +25,29 @@ interface Stage {
   body: string;
 }
 
-// The staged copy that sits under the hero model. The only numbering on the
-// page belongs to the teardown list further down, so these carry a label.
 const STAGES: Stage[] = [
   {
     label: "Assembled",
-    title: "A drive, closed.",
-    body: "Two moulded halves, four snap clips, and a steel shell holding the plug square. Nothing inside is visible yet.",
+    title: "A mouse, closed.",
+    body: "Two moulded halves, four hidden screws under the feet, and a fixed cord clipped inside. Nothing inside is visible yet.",
   },
   {
-    label: "Shell and cap",
-    title: "The outside is only walls.",
-    body: "The cap keeps dust off. The shell is folded from one sheet of steel — it is also the ground connection.",
+    label: "Shell and buttons",
+    title: "The outside is a hand, not a box.",
+    body: "The top shell is a lofted curve — low at the front, a hump under the palm, a soft tail at the back. The two buttons are separate plates under it, not sculpted into the shell.",
   },
   {
-    label: "Board and chips",
-    title: "One chip stores, one chip thinks.",
-    body: "Flash keeps your files as trapped charge. The controller answers USB, spreads writes and corrects errors.",
+    label: "Board and sensor",
+    title: "One small board does most of it.",
+    body: "A PCB the length of the body, two microswitches, a slotted scroll encoder, and a downward-facing optical sensor looking out through a window in the shell.",
   },
   {
     label: "Everything",
-    title: "Fourteen parts, all in your pocket.",
-    body: "A crystal pacing the clock, a handful of passives, an LED reporting activity. That is the whole drive.",
+    title: "Fifteen parts, under a hand.",
+    body: "PTFE feet, shell screws, the cable clamp, the cable and USB-A plug. That is the whole mouse.",
   },
 ];
 
-/**
- * Progress through the pinned hero, shaped into four stages so the drive does
- * not explode evenly. Each stage holds, then travels.
- */
 function shapeExplode(progress: number): number {
   if (progress < 0.24) return 0;
   if (progress < 0.5) return smoothstep(0.24, 0.5, progress) * 0.26;
@@ -88,7 +82,6 @@ function Hero({
       copyRefs.current.forEach((el, i) => {
         if (!el) return;
         const local = (progress - i * per) / per;
-        // Hold in the middle of each stage, fade in and out at the edges.
         const opacity = clamp01(local / 0.22) * clamp01((1 - local) / 0.22);
         el.style.opacity = String(opacity);
         el.style.transform = `translate3d(0, ${(1 - opacity) * 12}px, 0)`;
@@ -147,22 +140,22 @@ function Hero({
                 </div>
 
                 <h1 className="display-1 headline-fade mt-6">
-                  Open any device.
+                  Open any peripheral.
                   <br />
                   See every part.
                 </h1>
 
                 <p className="lead mt-6 max-w-md">
                   Entigo pulls peripherals apart in 3D and explains what each piece
-                  does. Start with a USB flash drive.
+                  does. Start with a wired office mouse.
                 </p>
 
                 <div className="mt-9 flex flex-wrap items-center gap-3">
-                  <Link to="/library" className="btn btn-primary">
-                    Explore the library
+                  <Link to={`/explorer/${device.id}`} className="btn btn-primary">
+                    Open the mouse
                   </Link>
-                  <Link to="/my-devices" className="btn btn-ghost">
-                    Scan my device
+                  <Link to="/library" className="btn btn-ghost">
+                    Browse the library
                   </Link>
                 </div>
               </div>
@@ -289,7 +282,7 @@ function InsideSection({ device }: { device: Device }) {
     <Section id="inside">
       <SectionHeader
         label="What is inside"
-        title="14 parts, in teardown order."
+        title={`${parts.length} parts, in teardown order.`}
         body="Listed in the order you would actually take them off. Open any one to have the camera fly to it and read what it is made of."
         aside={
           <div className="card p-5">
@@ -349,11 +342,6 @@ function InsideSection({ device }: { device: Device }) {
   );
 }
 
-/**
- * How the models are made, as one left-aligned column, with the model itself
- * held sticky on the right while the column moves past it. The four cards that
- * used to sit here are now one paragraph and one line of numbers.
- */
 function HowItWorks({ device, reduced }: { device: Device; reduced: boolean }) {
   // One number explodes the whole device; here it is simply held open.
   const explode = useRef(0.34);
@@ -365,8 +353,9 @@ function HowItWorks({ device, reduced }: { device: Device; reduced: boolean }) {
           <SectionLabel>How the models are made</SectionLabel>
           <h2 className="display-2 headline-fade mt-5">Real dimensions.</h2>
           <p className="lead mt-6 max-w-lg">
-            A USB-A plug is 12.0 × 4.5 × 12.0 mm. A TSOP-48 flash package is
-            15 × 11 mm. Every part uses the size of the real component.
+            A USB-A plug is 12.0 × 4.5 × 12.0 mm. A mouse PCB is about 108 × 1.1 mm. A
+            microswitch is about 5.5 × 4.5 × 5 mm. Every part uses the size of the real
+            component.
           </p>
           <p className="body-quiet mt-6 max-w-lg">
             There are no model files. Each part is generated at load time from
@@ -377,8 +366,8 @@ function HowItWorks({ device, reduced }: { device: Device; reduced: boolean }) {
             className="mono mt-10 flex flex-wrap gap-x-6 gap-y-2 text-[11px] uppercase tracking-widest"
             style={{ color: "var(--text-tertiary)" }}
           >
-            <span>plate 1.0 mm FR-4</span>
-            <span>nand 15 × 11 × 1.2 mm</span>
+            <span>plate 1.1 mm FR-4</span>
+            <span>microswitch 5.5 × 4.5 mm</span>
             <span>tolerance ±0.2 mm</span>
           </div>
         </div>
@@ -401,11 +390,7 @@ function HowItWorks({ device, reduced }: { device: Device; reduced: boolean }) {
   );
 }
 
-/**
- * One entry on the library shelf: the category, whether it is built, and the
- * outline. Only the finished one is a link, so only it gets the cursor-lit
- * border.
- */
+/** One entry on the library shelf: the category, whether it is built, and the outline. Only the finished one is a link, so only it gets the cursor-lit border. */
 function CategoryTile({ category }: { category: DeviceCategoryInfo }) {
   const spotlight = useSpotlight<HTMLAnchorElement>();
   const device = DEVICE_LIBRARY.devices.find((d) => d.category === category.id);
@@ -556,10 +541,10 @@ function FinalCTA() {
         className="glow glow-soft glow-drift inset-0 -z-10 m-auto h-[280px] w-[320px] sm:w-[620px]"
       />
       <div className="relative flex flex-col items-center text-center">
-        <h2 className="display-2 headline-fade">Pick a device. Pull it apart.</h2>
+        <h2 className="display-2 headline-fade">Pick a peripheral. Pull it apart.</h2>
         <div className="mt-10">
-          <Link to="/explorer/pendrive" className="btn btn-primary">
-            Open the pendrive
+          <Link to="/explorer/wired-office-grey" className="btn btn-primary">
+            Open the mouse
           </Link>
         </div>
       </div>
@@ -574,7 +559,7 @@ function FinalCTA() {
 export default function Landing() {
   const reduced = useReducedMotion();
   const wide = useMediaQuery("(min-width: 768px)");
-  const device = getDevice("pendrive");
+  const device = getDevice("wired-office-grey");
 
   if (!device) return null;
 
