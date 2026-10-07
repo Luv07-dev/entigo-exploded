@@ -1,7 +1,9 @@
 import { useCallback, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { motion } from "motion/react";
 import { Crosshair, SectionLabel } from "@/components/Section";
+import { ModelPicker } from "@/components/ModelPicker";
+import { LocalScan } from "@/components/LocalScan";
 import {
   ConnectedDevicesPanel,
   RequestButton,
@@ -14,7 +16,6 @@ import {
   DEVICE_LIBRARY,
   USB_NORMALISE,
   formatBytes,
-  getDevice,
   matchDevice,
   nominalCapacity,
   type Device,
@@ -372,58 +373,6 @@ function StatePanel({ state }: { state: ScanState }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Manual picker                                                             */
-/* -------------------------------------------------------------------------- */
-
-function ModelPicker() {
-  const navigate = useNavigate();
-  const pendrive = getDevice("pendrive");
-  const [choice, setChoice] = useState("");
-
-  if (!pendrive) return null;
-
-  return (
-    <div className="flex flex-col gap-3">
-      <label className="label-mono" htmlFor="model-picker">
-        Pick your pendrive model
-      </label>
-      <select
-        id="model-picker"
-        value={choice}
-        onChange={(event) => setChoice(event.target.value)}
-        className="mono w-full rounded-lg bg-black px-3 py-2.5 text-xs text-white"
-        style={{ border: "1px solid var(--hairline-strong)" }}
-      >
-        <option value="">Choose a drive…</option>
-        <optgroup label="Typical designs">
-          {pendrive.usbIds.map((id) => (
-            <option key={`${id.vendorId}:${id.productId}`} value={id.label}>
-              {id.label} · 0x{id.vendorId}:0x{id.productId}
-            </option>
-          ))}
-        </optgroup>
-        <optgroup label="By capacity">
-          {["8 GB", "16 GB", "32 GB", "64 GB", "128 GB", "256 GB"].map((label) => (
-            <option key={label} value={label}>
-              {label} flash drive
-            </option>
-          ))}
-        </optgroup>
-      </select>
-
-      <button
-        type="button"
-        disabled={!choice}
-        className="btn btn-primary btn-sm disabled:opacity-40"
-        onClick={() => navigate(`/explorer/${pendrive.id}`)}
-      >
-        Open the exploded model
-      </button>
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
 /*  Page                                                                      */
 /* -------------------------------------------------------------------------- */
 
@@ -583,6 +532,8 @@ export default function MyDevices() {
                 <ModelPicker />
               </div>
             </div>
+
+            <LocalScan />
           </div>
 
           <div className="flex flex-col gap-4 lg:col-span-7">
