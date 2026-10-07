@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { Link } from "react-router";
 import { motion } from "motion/react";
-import { Crosshair, SectionLabel } from "@/components/Section";
+import { SectionLabel } from "@/components/Section";
 import { ModelPicker } from "@/components/ModelPicker";
 import { LocalScan } from "@/components/LocalScan";
 import {
@@ -461,9 +461,8 @@ export default function MyDevices() {
 
   return (
     <main>
-      <section className="relative" style={{ borderBottom: "1px solid var(--hairline)" }}>
-        <Crosshair className="left-4 top-4 hidden md:block" />
-        <Crosshair className="right-4 top-4 hidden md:block" />
+      <section className="relative">
+        <div aria-hidden className="rule-fade" style={{ top: "auto", bottom: 0 }} />
         <div className="shell py-14 md:py-20">
           <div className="flex items-center gap-2.5">
             <span className="live-dot" />
@@ -472,10 +471,10 @@ export default function MyDevices() {
 
           <div className="mt-6 grid gap-8 md:grid-cols-12">
             <div className="md:col-span-7">
-              <h1 className="display-2">
+              <h1 className="display-2 headline-fade">
                 See your own device,
                 <br />
-                <span style={{ color: "var(--text-tertiary)" }}>as far as it can go.</span>
+                as far as it can go.
               </h1>
             </div>
             <div className="md:col-span-5 md:pt-2">

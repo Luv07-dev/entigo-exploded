@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { HeroStage } from "@/three/HeroStage";
-import { Crosshair, Section, SectionHeader, SectionLabel } from "@/components/Section";
+import { Section, SectionHeader, SectionLabel } from "@/components/Section";
 import { DeviceGlyph } from "@/components/DeviceGlyph";
 import { useSpotlight } from "@/components/Spotlight";
 import {
@@ -11,6 +11,7 @@ import {
   getDevice,
   getPartsInTeardownOrder,
   type Device,
+  type DeviceCategoryInfo,
 } from "@/lib/devices";
 import { clamp01, smoothstep, useMediaQuery, useReducedMotion } from "@/lib/motion";
 
@@ -19,33 +20,30 @@ import { clamp01, smoothstep, useMediaQuery, useReducedMotion } from "@/lib/moti
 /* -------------------------------------------------------------------------- */
 
 interface Stage {
-  index: string;
   label: string;
   title: string;
   body: string;
 }
 
+// The staged copy that sits under the hero model. The only numbering on the
+// page belongs to the teardown list further down, so these carry a label.
 const STAGES: Stage[] = [
   {
-    index: "01",
     label: "Assembled",
     title: "A drive, closed.",
     body: "Two moulded halves, four snap clips, and a steel shell holding the plug square. Nothing inside is visible yet.",
   },
   {
-    index: "02",
     label: "Shell and cap",
     title: "The outside is only walls.",
     body: "The cap keeps dust off. The shell is folded from one sheet of steel — it is also the ground connection.",
   },
   {
-    index: "03",
     label: "Board and chips",
     title: "One chip stores, one chip thinks.",
     body: "Flash keeps your files as trapped charge. The controller answers USB, spreads writes and corrects errors.",
   },
   {
-    index: "04",
     label: "Everything",
     title: "Fourteen parts, all in your pocket.",
     body: "A crystal pacing the clock, a handful of passives, an LED reporting activity. That is the whole drive.",
@@ -138,11 +136,6 @@ function Hero({
         style={{ height: wide && !reduced ? "calc(100vh - var(--nav-height))" : undefined }}
       >
         <div className="relative flex h-full flex-col overflow-hidden">
-          <Crosshair className="left-4 top-4 hidden md:block" />
-          <Crosshair className="right-4 top-4 hidden md:block" />
-          <Crosshair className="bottom-4 left-4 hidden md:block" />
-          <Crosshair className="bottom-4 right-4 hidden md:block" />
-
           <div className="shell relative z-20 flex flex-1 flex-col justify-center py-10 md:py-0">
             <div className="grid gap-8 md:grid-cols-12 md:gap-6">
               <div className="md:col-span-6 lg:col-span-5">
@@ -153,15 +146,15 @@ function Hero({
                   </span>
                 </div>
 
-                <h1 className="display-1 mt-6">
-                  Every part,
+                <h1 className="display-1 headline-fade mt-6">
+                  Open any device.
                   <br />
-                  <span style={{ color: "var(--text-tertiary)" }}>with a reason.</span>
+                  See every part.
                 </h1>
 
                 <p className="lead mt-6 max-w-md">
-                  Entigo pulls computer peripherals apart in 3D so you can see what
-                  each piece actually does. Start with a USB flash drive.
+                  Entigo pulls peripherals apart in 3D and explains what each piece
+                  does. Start with a USB flash drive.
                 </p>
 
                 <div className="mt-9 flex flex-wrap items-center gap-3">
@@ -181,7 +174,7 @@ function Hero({
             <div className="relative h-[132px] max-w-md md:h-[120px]">
               {STAGES.map((stage, i) => (
                 <div
-                  key={stage.index}
+                  key={stage.label}
                   ref={(el) => {
                     copyRefs.current[i] = el;
                   }}
@@ -191,12 +184,7 @@ function Hero({
                     transform: "translate3d(0,0,0)",
                   }}
                 >
-                  <div className="flex items-center gap-3">
-                    <span className="mono text-xs" style={{ color: "var(--text-tertiary)" }}>
-                      {stage.index}
-                    </span>
-                    <span className="label-mono">{stage.label}</span>
-                  </div>
+                  <span className="label-mono">{stage.label}</span>
                   <p className="display-3 mt-3">{stage.title}</p>
                   <p className="body-quiet mt-2 max-w-sm">{stage.body}</p>
                 </div>
@@ -205,12 +193,7 @@ function Hero({
               {/* Static fallback for mobile and reduced motion. */}
               {(reduced || !wide) && (
                 <div className="absolute inset-0">
-                  <div className="flex items-center gap-3">
-                    <span className="mono text-xs" style={{ color: "var(--text-tertiary)" }}>
-                      {STAGES[reduced ? 3 : staticStage].index}
-                    </span>
-                    <span className="label-mono">{STAGES[reduced ? 3 : staticStage].label}</span>
-                  </div>
+                  <span className="label-mono">{STAGES[reduced ? 3 : staticStage].label}</span>
                   <p className="display-3 mt-3">{STAGES[reduced ? 3 : staticStage].title}</p>
                   <p className="body-quiet mt-2 max-w-sm">
                     {STAGES[reduced ? 3 : staticStage].body}
@@ -235,11 +218,11 @@ function Hero({
           {/* The model. Full-bleed below the copy on phones, bleeding off the
               right edge from md up so it overlaps nothing. */}
           <div className="relative h-[44vh] w-full md:absolute md:inset-y-0 md:right-0 md:h-full md:w-[58%]">
-            {/* Glow 1 of three: the light the drive is standing in. Centred to
-                the column, never wider than the column on a phone. */}
+            {/* Glow 1 of three: the light the drive is standing in. 720px
+                across on a desktop, never wider than the column on a phone. */}
             <div
               aria-hidden
-              className="glow glow-drift inset-0 m-auto h-[360px] w-[360px] md:h-[700px] md:w-[700px]"
+              className="glow glow-drift inset-0 m-auto h-[420px] w-[420px] md:h-[720px] md:w-[720px]"
             />
             <HeroStage
               device={device}
@@ -268,10 +251,9 @@ function Hero({
 function PartMarquee({ device }: { device: Device }) {
   const names = getPartsInTeardownOrder(device).map((part) => part.name);
   return (
-    <div
-      className="relative overflow-hidden py-4"
-      style={{ borderTop: "1px solid var(--hairline)", borderBottom: "1px solid var(--hairline)" }}
-    >
+    <div className="relative overflow-hidden py-4">
+      <div aria-hidden className="rule-fade" />
+      <div aria-hidden className="rule-fade" style={{ top: "auto", bottom: 0 }} />
       <div className="marquee-track flex w-max gap-8">
         {[0, 1].map((pass) => (
           <div key={pass} className="flex shrink-0 gap-8">
@@ -307,13 +289,7 @@ function InsideSection({ device }: { device: Device }) {
     <Section id="inside">
       <SectionHeader
         label="What is inside"
-        title={
-          <>
-            Fourteen parts you have never
-            <br />
-            <span style={{ color: "var(--text-tertiary)" }}>looked at.</span>
-          </>
-        }
+        title="14 parts, in teardown order."
         body="Listed in the order you would actually take them off. Open any one to have the camera fly to it and read what it is made of."
         aside={
           <div className="card p-5">
@@ -373,62 +349,125 @@ function InsideSection({ device }: { device: Device }) {
   );
 }
 
-const STEPS = [
-  {
-    index: "01",
-    title: "Measured, not invented",
-    body: "Every dimension comes from a real part you can buy: a USB Type-A plug is 12.0 × 4.5 × 12.0 mm, a TSOP-48 flash package is 15 × 11 mm. Nothing is scaled to look nice.",
-  },
-  {
-    index: "02",
-    title: "Built from code",
-    body: "There are no model files. Each part is generated from primitives at load time, which keeps the whole library a few kilobytes and makes every part replaceable by a GLB later.",
-  },
-  {
-    index: "03",
-    title: "One number explodes it",
-    body: "A part sits at its rest position plus its explode direction, scaled by a single value from 0 to 1. That one number is driven by the scroll, the slider and your finger.",
-  },
-  {
-    index: "04",
-    title: "Explained plainly",
-    body: "Each part lists its material, what it touches, and what it does in one sentence — written for someone who has never opened a device before.",
-  },
-];
+/**
+ * How the models are made, as one left-aligned column, with the model itself
+ * held sticky on the right while the column moves past it. The four cards that
+ * used to sit here are now one paragraph and one line of numbers.
+ */
+function HowItWorks({ device, reduced }: { device: Device; reduced: boolean }) {
+  // One number explodes the whole device; here it is simply held open.
+  const explode = useRef(0.34);
 
-function HowItWorks() {
   return (
     <Section id="how">
-      <SectionHeader
-        label="How the models are made"
-        title="A drawing, not a render."
-        body="Entigo is closer to an engineering drawing than to a product film. The goal is for you to finish a page and know what the part does."
-      />
-
-      <div className="mt-14 grid gap-x-10 gap-y-12 md:mt-20 md:grid-cols-2">
-        {STEPS.map((step) => (
-          <div key={step.index} className="relative pt-6" style={{ borderTop: "1px solid var(--hairline)" }}>
-            <Crosshair className="-top-[5px] -left-[5px]" />
-            <span className="mono text-xs" style={{ color: "var(--text-tertiary)" }}>
-              {step.index}
-            </span>
-            <h3 className="display-3 mt-4">{step.title}</h3>
-            <p className="body-quiet mt-3 max-w-md">{step.body}</p>
+      <div className="grid gap-10 md:grid-cols-12 md:gap-12">
+        <div className="md:col-span-6">
+          <SectionLabel>How the models are made</SectionLabel>
+          <h2 className="display-2 headline-fade mt-5">Real dimensions.</h2>
+          <p className="lead mt-6 max-w-lg">
+            A USB-A plug is 12.0 × 4.5 × 12.0 mm. A TSOP-48 flash package is
+            15 × 11 mm. Every part uses the size of the real component.
+          </p>
+          <p className="body-quiet mt-6 max-w-lg">
+            There are no model files. Each part is generated at load time from
+            those measurements, so the whole library is a few kilobytes and any
+            part can be swapped for a scanned one later.
+          </p>
+          <div
+            className="mono mt-10 flex flex-wrap gap-x-6 gap-y-2 text-[11px] uppercase tracking-widest"
+            style={{ color: "var(--text-tertiary)" }}
+          >
+            <span>plate 1.0 mm FR-4</span>
+            <span>nand 15 × 11 × 1.2 mm</span>
+            <span>tolerance ±0.2 mm</span>
           </div>
-        ))}
+        </div>
+
+        <div className="md:col-span-5 md:col-start-8">
+          <div className="md:sticky md:top-[calc(var(--nav-height)+40px)]">
+            <div className="relative h-[300px] w-full md:h-[440px]">
+              <HeroStage
+                device={device}
+                explode={explode}
+                reduced={reduced}
+                className="canvas-frame canvas-frame-plain relative h-full w-full"
+              />
+            </div>
+            <p className="label-mono mt-5">Exploded · drag to rotate</p>
+          </div>
+        </div>
       </div>
     </Section>
   );
 }
 
+/**
+ * One entry on the library shelf: the category, whether it is built, and the
+ * outline. Only the finished one is a link, so only it gets the cursor-lit
+ * border.
+ */
+function CategoryTile({ category }: { category: DeviceCategoryInfo }) {
+  const spotlight = useSpotlight<HTMLAnchorElement>();
+  const device = DEVICE_LIBRARY.devices.find((d) => d.category === category.id);
+  const live = device?.status === "live";
+
+  const content = (
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <span className="label-mono">{category.partCount}</span>
+        {live ? (
+          <span className="flex items-center gap-2">
+            <span className="live-dot" />
+            <span className="label-mono" style={{ color: "var(--text-secondary)" }}>
+              Live
+            </span>
+          </span>
+        ) : (
+          <span className="label-mono">Planned</span>
+        )}
+      </div>
+
+      <div className="mt-7 flex h-24 items-center md:h-28 lg:h-32">
+        <DeviceGlyph
+          category={category.id}
+          className={`h-full w-full ${live ? "opacity-100" : "opacity-80"}`}
+        />
+      </div>
+
+      <h3 className="mt-7 text-base font-medium tracking-tight text-white">
+        {category.label}
+      </h3>
+      <p className="body-quiet mt-2">{category.blurb}</p>
+    </>
+  );
+
+  if (live && device) {
+    return (
+      <Link
+        to={`/explorer/${device.id}`}
+        ref={spotlight.ref}
+        onPointerMove={spotlight.onPointerMove}
+        className="card card-hover spotlight-border relative flex w-[236px] shrink-0 snap-start flex-col p-6 md:w-auto md:min-w-[150px] md:flex-1 md:p-7"
+      >
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <div className="card relative flex w-[236px] shrink-0 snap-start flex-col p-6 md:w-auto md:min-w-[150px] md:flex-1 md:p-7">
+      {content}
+    </div>
+  );
+}
+
 function CategoriesSection() {
   return (
-    // Glow 2 of three: a light leak over this section's top rule.
-    <Section id="categories" leak>
+    <Section id="categories">
       <SectionHeader
         label="The library"
-        title="One device today, six planned."
-        body="The viewer, the part list and the teardown guide are all device-agnostic. Adding a category is a data change, not a rewrite."
+        title="One live. Five next."
+        body="The viewer, the part list and the teardown guide are all device-agnostic. Adding a category is a data change."
         aside={
           <div className="flex md:justify-end">
             <Link to="/library" className="btn btn-ghost">
@@ -438,54 +477,12 @@ function CategoriesSection() {
         }
       />
 
-      <div className="mt-14 grid gap-px md:mt-20 md:grid-cols-3" style={{ background: "var(--hairline)" }}>
-        {CATEGORIES.map((category) => {
-          const device = DEVICE_LIBRARY.devices.find((d) => d.category === category.id);
-          const live = device?.status === "live";
-          const content = (
-            <>
-              <div className="flex items-center justify-between gap-4">
-                <span className="label-mono">{category.partCount}</span>
-                {live ? (
-                  <span className="flex items-center gap-2">
-                    <span className="live-dot" />
-                    <span className="label-mono" style={{ color: "var(--text-secondary)" }}>
-                      Live
-                    </span>
-                  </span>
-                ) : (
-                  <span className="label-mono">Planned</span>
-                )}
-              </div>
-
-              <div className="mt-8 flex h-24 items-center">
-                <DeviceGlyph
-                  category={category.id}
-                  className={`h-full w-full ${live ? "opacity-100" : "opacity-70"}`}
-                />
-              </div>
-
-              <h3 className="mt-8 text-base font-medium tracking-tight text-white">
-                {category.label}
-              </h3>
-              <p className="body-quiet mt-2">{category.blurb}</p>
-            </>
-          );
-
-          return live && device ? (
-            <Link
-              key={category.id}
-              to={`/explorer/${device.id}`}
-              className="card-hover group flex flex-col bg-black p-6 md:p-7"
-            >
-              {content}
-            </Link>
-          ) : (
-            <div key={category.id} className="flex flex-col bg-black p-6 md:p-7">
-              {content}
-            </div>
-          );
-        })}
+      {/* One wide strip you scroll along, rather than three equal cards in a
+          grid: the shelf reads as a library and the outlines get the room. */}
+      <div className="-mx-5 mt-12 flex snap-x gap-4 overflow-x-auto px-5 pb-3 md:mx-0 md:mt-16 md:gap-5 md:px-0">
+        {CATEGORIES.map((category) => (
+          <CategoryTile key={category.id} category={category} />
+        ))}
       </div>
     </Section>
   );
@@ -495,15 +492,12 @@ function DeviceSection() {
   const spotlight = useSpotlight<HTMLDivElement>();
 
   return (
-    <Section id="devices">
+    // Glow 2 of three: a light leak along this section's top edge.
+    <Section id="devices" leak>
       <div className="grid gap-10 md:grid-cols-12 md:gap-10">
         <div className="md:col-span-6">
           <SectionLabel>The inside view</SectionLabel>
-          <h2 className="display-2 mt-5">
-            Point it at a device
-            <br />
-            <span style={{ color: "var(--text-tertiary)" }}>you already own.</span>
-          </h2>
+          <h2 className="display-2 headline-fade mt-5">Scan your device.</h2>
           <p className="lead mt-6 max-w-lg">
             Entigo asks the browser for the device you plug in, matches the vendor
             and product identifiers against the library, and opens the matching
@@ -529,7 +523,7 @@ function DeviceSection() {
               },
               {
                 title: "Pendrives are blocked",
-                body: "A flash drive uses a protected USB class, so browsers refuse direct access. This is a browser rule, not a limitation of Entigo.",
+                body: "A flash drive uses a protected USB class, so browsers refuse direct access. The rule comes from the browser, so no web app can bypass it.",
               },
               {
                 title: "The fallback is honest",
@@ -541,13 +535,8 @@ function DeviceSection() {
                 className="p-5 md:p-6"
                 style={index > 0 ? { borderTop: "1px solid var(--hairline)" } : undefined}
               >
-                <div className="flex items-baseline gap-3">
-                  <span className="mono tnum text-xs" style={{ color: "var(--text-tertiary)" }}>
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <h3 className="text-sm font-medium tracking-tight text-white">{row.title}</h3>
-                </div>
-                <p className="body-quiet mt-2 pl-8">{row.body}</p>
+                <h3 className="text-sm font-medium tracking-tight text-white">{row.title}</h3>
+                <p className="body-quiet mt-2">{row.body}</p>
               </div>
             ))}
           </div>
@@ -557,32 +546,20 @@ function DeviceSection() {
   );
 }
 
+// The closing block: one centred line and one button, and the last of the
+// three glows — 5% white, behind its own content so it never touches the type.
 function FinalCTA() {
   return (
-    <Section id="start" marks={false}>
-      {/* Glow 3 of three: behind the closing call to action. Behind its own
-          content, so it lights the section without ever touching the text. */}
+    <Section id="start">
       <div
         aria-hidden
-        className="glow glow-drift inset-0 -z-10 m-auto h-[300px] w-[320px] sm:w-[520px]"
+        className="glow glow-soft glow-drift inset-0 -z-10 m-auto h-[280px] w-[320px] sm:w-[620px]"
       />
-      <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">
-        <div>
-          <h2 className="display-2">
-            Pick a device.
-            <br />
-            Pull it apart.
-          </h2>
-          <p className="lead mt-5 max-w-md">
-            No sign-up, no download. The whole model runs in the browser.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
+      <div className="relative flex flex-col items-center text-center">
+        <h2 className="display-2 headline-fade">Pick a device. Pull it apart.</h2>
+        <div className="mt-10">
           <Link to="/explorer/pendrive" className="btn btn-primary">
             Open the pendrive
-          </Link>
-          <Link to="/library" className="btn btn-ghost">
-            Explore the library
           </Link>
         </div>
       </div>
@@ -606,7 +583,7 @@ export default function Landing() {
       <Hero device={device} reduced={reduced} wide={wide} />
       <PartMarquee device={device} />
       <InsideSection device={device} />
-      <HowItWorks />
+      <HowItWorks device={device} reduced={reduced} />
       <CategoriesSection />
       <DeviceSection />
       <FinalCTA />

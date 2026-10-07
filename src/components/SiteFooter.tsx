@@ -3,8 +3,17 @@ import { EntigoLogo } from "./EntigoLogo";
 import { DEVICE_LIBRARY } from "@/lib/devices";
 
 export function SiteFooter() {
+  // Counted by category, not by model: seven drives exist, but one family does.
+  const liveCategories = DEVICE_LIBRARY.categories.filter((category) =>
+    DEVICE_LIBRARY.devices.some(
+      (device) => device.category === category.id && device.status === "live",
+    ),
+  ).length;
+  const plannedCategories = DEVICE_LIBRARY.categories.length - liveCategories;
+
   return (
-    <footer className="relative" style={{ borderTop: "1px solid var(--hairline)" }}>
+    <footer className="relative">
+      <div aria-hidden className="rule-fade" />
       <div className="shell grid gap-10 py-14 md:grid-cols-12">
         <div className="md:col-span-5">
           <div className="text-white">
@@ -42,8 +51,7 @@ export function SiteFooter() {
           <p className="label-mono">Model set</p>
           <div className="mono mt-4 space-y-2.5 text-xs" style={{ color: "var(--text-tertiary)" }}>
             <p>
-              {DEVICE_LIBRARY.devices.filter((d) => d.status === "live").length} live ·{" "}
-              {DEVICE_LIBRARY.devices.filter((d) => d.status === "coming-soon").length} planned
+              {liveCategories} live · {plannedCategories} planned
             </p>
             <p>Revision {DEVICE_LIBRARY.updated}</p>
             <p>Procedural geometry · no model files</p>

@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { motion } from "motion/react";
 import { CardStage } from "@/three/CardStage";
-import { Crosshair } from "@/components/Section";
 import { DeviceGlyph } from "@/components/DeviceGlyph";
 import { useSpotlight } from "@/components/Spotlight";
 import {
@@ -159,9 +158,8 @@ export default function Library() {
   return (
     <main className="relative">
       {/* Header */}
-      <section className="relative" style={{ borderBottom: "1px solid var(--hairline)" }}>
-        <Crosshair className="left-4 top-4 hidden md:block" />
-        <Crosshair className="right-4 top-4 hidden md:block" />
+      <section className="relative">
+        <div aria-hidden className="rule-fade" style={{ top: "auto", bottom: 0 }} />
         <div className="shell py-14 md:py-20">
           <div className="flex items-center gap-2.5">
             <span className="live-dot" />
@@ -172,10 +170,10 @@ export default function Library() {
 
           <div className="mt-6 grid gap-8 md:grid-cols-12">
             <div className="md:col-span-7">
-              <h1 className="display-2">
+              <h1 className="display-2 headline-fade">
                 The device library.
                 <br />
-                <span style={{ color: "var(--text-tertiary)" }}>Pull one open.</span>
+                Pull one open.
               </h1>
             </div>
             <div className="md:col-span-5 md:pt-2">
@@ -244,10 +242,8 @@ export default function Library() {
           </div>
         )}
 
-        <div
-          className="mt-14 flex flex-col items-start justify-between gap-6 pt-8 md:flex-row md:items-center"
-          style={{ borderTop: "1px solid var(--hairline)" }}
-        >
+        <div className="relative mt-14 flex flex-col items-start justify-between gap-6 pt-8 md:flex-row md:items-center">
+          <div aria-hidden className="rule-fade" />
           <p className="body-quiet max-w-xl">
             Missing the thing in your pocket? Tell Entigo which device you have and
             it goes on the list.

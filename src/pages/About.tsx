@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Crosshair, Section, SectionHeader, SectionLabel } from "@/components/Section";
+import { Section, SectionHeader, SectionLabel } from "@/components/Section";
 import { DeviceGlyph } from "@/components/DeviceGlyph";
 import { CATEGORIES, DEVICE_LIBRARY } from "@/lib/devices";
 
@@ -65,19 +65,18 @@ export default function About() {
   return (
     <main>
       {/* Header */}
-      <section className="relative" style={{ borderBottom: "1px solid var(--hairline)" }}>
-        <Crosshair className="left-4 top-4 hidden md:block" />
-        <Crosshair className="right-4 top-4 hidden md:block" />
+      <section className="relative">
+        <div aria-hidden className="rule-fade" style={{ top: "auto", bottom: 0 }} />
         <div className="shell py-14 md:py-24">
           <div className="flex items-center gap-2.5">
             <span className="live-dot" />
             <span className="label-mono">About Entigo</span>
           </div>
 
-          <h1 className="display-2 mt-6 max-w-3xl">
+          <h1 className="display-2 headline-fade mt-6 max-w-3xl">
             Exploded hardware,
             <br />
-            <span style={{ color: "var(--text-tertiary)" }}>opened by hand.</span>
+            opened by hand.
           </h1>
 
           <div className="mt-8 grid gap-8 md:grid-cols-12">
@@ -234,10 +233,10 @@ export default function About() {
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
             <SectionLabel>Waiting their turn</SectionLabel>
-            <h2 className="display-2 mt-5">
+            <h2 className="display-2 headline-fade mt-5">
               Outlines today,
               <br />
-              <span style={{ color: "var(--text-tertiary)" }}>models later.</span>
+              models later.
             </h2>
             <p className="lead mt-6">
               These categories are drawn as wireframes because that is exactly

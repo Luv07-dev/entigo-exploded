@@ -4,11 +4,13 @@ import {
   Component,
   Suspense,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ErrorInfo,
   type ReactNode,
 } from "react";
+import { CanvasTexture, SRGBColorSpace } from "three";
 
 /* -------------------------------------------------------------------------- */
 /*  WebGL capability                                                          */
@@ -140,6 +142,10 @@ export function StudioLights() {
       />
       {/* Rim light: separates the dark casing from the black ground. */}
       <directionalLight position={[-7, 3, -6]} intensity={1.1} color="#bcd0ff" />
+      {/* The rim highlight: a narrow, almost grazing white light from high and
+          slightly behind, so the top edge of the casing catches one thin line
+          and the sides stay dark. */}
+      <directionalLight position={[-1.4, 9, -6.5]} intensity={1.5} color="#ffffff" />
       {/* Low fill so nothing reads as a silhouette. */}
       <hemisphereLight args={["#9fb4d8", "#07070a", 0.35]} />
     </>
@@ -151,24 +157,65 @@ export function StudioLights() {
 /* -------------------------------------------------------------------------- */
 
 /**
- * A soft contact shadow, and nothing else.
+ * The floor, drawn once into a canvas: a faint disc that fades all the way to
+ * black at its edge. A texture rather than a lit plane, because a lit plane has
+ * an edge you can see, and the point of this one is that you cannot.
+ */
+function useFloorTexture() {
+  return useMemo(() => {
+    const size = 512;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      const gradient = ctx.createRadialGradient(
+        size / 2,
+        size / 2,
+        0,
+        size / 2,
+        size / 2,
+        size / 2,
+      );
+      gradient.addColorStop(0, "rgba(255, 255, 255, 0.16)");
+      gradient.addColorStop(0.45, "rgba(255, 255, 255, 0.06)");
+      gradient.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, size, size);
+    }
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    return texture;
+  }, []);
+}
+
+/**
+ * A soft contact shadow, plus the faint circular floor that seats the model.
  *
  * There used to be a 46 x 46 reflective plane here, which read as a large grey
- * square with a hard edge once the camera was framed correctly. A shadow that
- * falls off into black lets the model sit in a lit void instead, which is also
- * why every stage can now afford a white glow behind it.
+ * square with a hard edge once the camera was framed correctly. A shadow and a
+ * disc that fades to black let the model sit in a lit void instead, which is
+ * also why every stage can afford a white glow behind it.
  */
 export function StudioGround() {
+  const floor = useFloorTexture();
+
   return (
-    <ContactShadows
-      position={[0, -0.6, 0]}
-      opacity={0.6}
-      scale={12}
-      blur={2.8}
-      far={5}
-      resolution={512}
-      color="#000000"
-    />
+    <>
+      <ContactShadows
+        position={[0, -0.62, 0]}
+        opacity={0.7}
+        scale={13}
+        blur={2.6}
+        far={5}
+        resolution={512}
+        color="#000000"
+      />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.63, 0]}>
+        <circleGeometry args={[4.4, 64]} />
+        <meshBasicMaterial map={floor} transparent depthWrite={false} toneMapped={false} />
+      </mesh>
+    </>
   );
 }
 

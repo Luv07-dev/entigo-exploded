@@ -300,6 +300,26 @@
     text-transform: uppercase;
     color: var(--text-tertiary);
   }
+
+  /*
+   * One smooth vertical fade for the large headlines: solid white for the top
+   * third, 55% white by the last line. `background-clip: text` keeps it inside
+   * the glyphs, so there is no plate behind the type — this is the headline,
+   * not a panel. Reserved for display-1 / display-2; small text stays flat.
+   */
+  .headline-fade {
+    background-image: linear-gradient(
+      180deg,
+      #ffffff 0%,
+      #ffffff 35%,
+      rgba(255, 255, 255, 0.55) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    letter-spacing: -0.04em;
+  }
 }
 
 /* ---------- Structure ---------- */
@@ -329,6 +349,25 @@
 
   .rule {
     border-top: 1px solid var(--hairline);
+  }
+
+  /*
+   * A section divider that fades out at both ends instead of stopping dead at
+   * the edge of the page: transparent, #2a2a2a in the middle, transparent.
+   */
+  .rule-fade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      rgba(42, 42, 42, 0) 0%,
+      #2a2a2a 50%,
+      rgba(42, 42, 42, 0) 100%
+    );
   }
 
   .surface {
@@ -380,48 +419,75 @@
   }
 
   /*
-   * White glows. There are meant to be three on the whole site and never two
-   * on screen at once, so each one is placed a full section apart. All of them
-   * sit at or below 7% white: the page is supposed to feel like a lit studio,
-   * not like it has been decorated.
+   * White glows, and only three of them on the whole site, each a full section
+   * apart so two are never on screen at once. No colour, ever: this is a lit
+   * studio, not a decorated page. 8% white at the centre, blurred 40px.
    */
   .glow {
     position: absolute;
     pointer-events: none;
     border-radius: 9999px;
+    opacity: var(--glow-opacity, 1);
     background: radial-gradient(
       circle,
-      rgba(255, 255, 255, 0.07) 0%,
-      rgba(255, 255, 255, 0.03) 42%,
+      rgba(255, 255, 255, 0.08) 0%,
+      rgba(255, 255, 255, 0.04) 44%,
       rgba(255, 255, 255, 0) 70%
     );
-    filter: blur(16px);
+    filter: blur(40px);
+  }
+
+  /* The closing glow is the faintest of the three: 5% white. */
+  .glow-soft {
+    --glow-opacity: 0.62;
   }
 
   .glow-drift {
     animation: entigo-drift 34s ease-in-out infinite alternate;
   }
 
-  /* A light leak over a section's top rule, sized to the section's top padding
-     so it can never creep onto a line of text. */
+  /*
+   * A light leak along a section's top edge: a 1px line lit from the middle,
+   * with a faint blurred bloom under it. Sized to the section's top padding so
+   * it can never creep onto a line of text.
+   */
   .light-leak {
     position: absolute;
     left: 0;
     right: 0;
     top: 0;
-    height: 80px;
+    height: 96px;
     pointer-events: none;
-    background: radial-gradient(
-      72% 100% at 50% 0%,
-      rgba(255, 255, 255, 0.055) 0%,
-      rgba(255, 255, 255, 0.015) 46%,
+  }
+  .light-leak::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.35) 50%,
       rgba(255, 255, 255, 0) 100%
     );
   }
-  @media (min-width: 768px) {
-    .light-leak {
-      height: 112px;
-    }
+  .light-leak::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 56px;
+    opacity: 0.06;
+    filter: blur(20px);
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 1) 50%,
+      rgba(255, 255, 255, 0) 100%
+    );
   }
 
   /*
@@ -465,11 +531,13 @@
     transform: scale(0.97);
   }
 
+  /* Live status. A small white dot — the monochrome rule holds everywhere the
+     accent is not carrying state inside the explorer. */
   .live-dot {
-    width: 6px;
-    height: 6px;
+    width: 5px;
+    height: 5px;
     border-radius: 999px;
-    background: var(--accent-live);
+    background: #ffffff;
   }
 
   .code-chip {
@@ -544,35 +612,8 @@
   }
 }
 
-/* ---------- Hairline grid with crosshair marks ---------- */
+/* ---------- Hairline grid ---------- */
 @layer utilities {
-  .crosshair {
-    position: absolute;
-    width: 11px;
-    height: 11px;
-    pointer-events: none;
-    color: #2c2c2c;
-  }
-
-  .crosshair::before,
-  .crosshair::after {
-    content: "";
-    position: absolute;
-    background: currentColor;
-  }
-  .crosshair::before {
-    left: 5px;
-    top: 0;
-    width: 1px;
-    height: 11px;
-  }
-  .crosshair::after {
-    top: 5px;
-    left: 0;
-    width: 11px;
-    height: 1px;
-  }
-
   .grid-lines {
     background-image:
       linear-gradient(to right, var(--hairline) 1px, transparent 1px),
@@ -602,10 +643,11 @@
     #000;
 }
 
-/* The hero draws its own, explicitly sized glow, so its frame stays flat and
-   the two do not stack into one brighter blob. */
+/* The hero draws its own, explicitly sized glow behind the canvas, so its frame
+   is transparent rather than a second black plate: the glow has to reach the
+   page, and the WebGL canvas is already cleared to fully transparent. */
 .canvas-frame-plain {
-  background: #000;
+  background: transparent;
 }
 
 @keyframes entigo-pulse {

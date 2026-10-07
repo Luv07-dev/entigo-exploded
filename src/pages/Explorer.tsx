@@ -3,7 +3,6 @@ import { Link, useParams, useSearchParams } from "react-router";
 import { AnimatePresence, motion, useSpring } from "motion/react";
 import { ExplorerStage } from "@/three/ExplorerStage";
 import { PartCallout } from "@/three/PartCallout";
-import { Crosshair } from "@/components/Section";
 import {
   getDevice,
   getPartsInTeardownOrder,
@@ -815,9 +814,6 @@ export default function Explorer() {
             onPointerMissed={() => setSelectedId(null)}
             renderCallout={(part) => <PartCallout part={part} />}
           />
-
-          <Crosshair className="left-3 top-3 hidden md:block" />
-          <Crosshair className="right-3 top-3 hidden md:block" />
 
           <div
             className="mono pointer-events-none absolute left-4 top-4 hidden text-[10px] uppercase tracking-widest md:block"

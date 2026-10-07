@@ -1,7 +1,10 @@
 import type { DeviceCategory } from "@/lib/devices";
 
-const STROKE = "#333333";
-const DETAIL = "#242424";
+// Outline-only drawings for categories that have no model yet. Heavier and
+// brighter than a hairline, because on the library shelf each one is the
+// largest thing in its tile and has to read at a glance.
+const STROKE = "#3f3f3f";
+const DETAIL = "#2b2b2b";
 
 interface GlyphProps {
   category: DeviceCategory;
@@ -17,14 +20,14 @@ export function DeviceGlyph({ category, className }: GlyphProps) {
   const common = {
     fill: "none",
     stroke: STROKE,
-    strokeWidth: 1,
+    strokeWidth: 1.6,
     strokeLinejoin: "round" as const,
     strokeLinecap: "round" as const,
   };
   const detail = {
     fill: "none",
     stroke: DETAIL,
-    strokeWidth: 1,
+    strokeWidth: 1.25,
     strokeLinejoin: "round" as const,
     strokeLinecap: "round" as const,
   };
