@@ -31,5 +31,22 @@ export function shapeHalfExtent(shape: PartShape): [number, number, number] {
       const r = shape.radius + shape.tube;
       return [r, r, r];
     }
+    case "tray":
+      // Plan footprint, height of this half along Y.
+      return [shape.size[0] / 2, shape.height / 2, shape.size[1] / 2];
+    case "tube":
+      return [shape.size[0] / 2, shape.size[1] / 2, shape.size[2] / 2];
+    case "board":
+      return [shape.length / 2, shape.thickness / 2, shape.width / 2];
+    case "chip": {
+      // Gull-wing leads stand proud of the package on both long edges and a
+      // ball-grid package shows a substrate rim: the envelope has to account for
+      // whichever it is, or the framing would crop the terminals.
+      const lead = shape.legs === "gullwing" ? 1.45 : shape.legs === "bga" ? 0.15 : 0;
+      const lid = shape.lens ? 0.3 : 0;
+      return [shape.size[0] / 2, shape.size[1] / 2 + lid, shape.size[2] / 2 + lead];
+    }
+    case "cluster":
+      return [shape.size[0] / 2, shape.size[1] / 2, shape.size[2] / 2];
   }
 }

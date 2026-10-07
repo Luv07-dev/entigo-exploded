@@ -18,12 +18,70 @@ export type DeviceCategory =
  * which is what makes adding a device a data-only change. A device that needs
  * finer detail registers a custom builder in `src/three/build-part.ts` and only
  * overrides the parts it cares about.
+ *
+ * The kinds describe *construction*, not just a primitive, because that is what
+ * the parts of a real peripheral are: a moulded casing is a pocket with a wall
+ * around it, not a plate; a plug is four folded walls, not a box. Every number
+ * is a millimetre measurement, and `shapeHalfExtent` reads them back so the
+ * camera framing and the device envelope can never disagree with the geometry.
  */
 export type PartShape =
-  | { kind: "box"; size: [number, number, number] }
-  | { kind: "cylinder"; radius: number; height: number; axis?: "x" | "y" | "z" }
+  | { kind: "box"; size: [number, number, number]; chamfer?: number }
+  | { kind: "plate"; size: [number, number]; thickness: number; corner: number }
+  | { kind: "cylinder"; radius: number; height: number; axis?: "x" | "y" | "z"; hole?: number }
   | { kind: "torus"; radius: number; tube: number }
-  | { kind: "plate"; size: [number, number]; thickness: number; corner: number };
+  /** A moulded casing half: a wall around the seam, closed at the far end. */
+  | {
+      kind: "tray";
+      /** Plan of the finished moulding: [length along X, width along Z]. */
+      size: [number, number];
+      /** Height of this half, wall included. */
+      height: number;
+      wall: number;
+      corner: number;
+      /** Which way the pocket opens — towards the other half. */
+      open: "up" | "down";
+    }
+  /** Folded steel or a moulded cover: four walls and one closed end. */
+  | {
+      kind: "tube";
+      size: [number, number, number];
+      wall: number;
+      open: "+x" | "-x";
+      /** The dents that catch a USB port's spring fingers. */
+      dimples?: boolean;
+      /** Gripping ridges inside a friction cap. */
+      ribs?: boolean;
+    }
+  /** A printed circuit board: wide tail, narrow contact tongue, footprints. */
+  | {
+      kind: "board";
+      length: number;
+      thickness: number;
+      width: number;
+      /** Length of the narrow front section that slides inside the plug shell. */
+      tongue: number;
+      tongueWidth: number;
+      /** Silkscreen outlines: [centre x, centre z, length, width] in board space. */
+      footprints?: Array<[number, number, number, number]>;
+    }
+  /** A chip package, with its terminals and its index mark. */
+  | {
+      kind: "chip";
+      size: [number, number, number];
+      legs?: "gullwing" | "bga" | "pads" | "none";
+      dot?: boolean;
+      /** A glowing lid, for an indicator rather than a memory package. */
+      lens?: boolean;
+    }
+  /** Several small passives loose in one place on a board. */
+  | {
+      kind: "cluster";
+      /** [spread along X, package height, spread along Z]. */
+      size: [number, number, number];
+      count: number;
+      body: "mlcc" | "resistor";
+    };
 
 export interface Part {
   id: string;
@@ -353,7 +411,8 @@ const PENDRIVE_PARTS: Part[] = [
     position: [-11, 0.9, -3.6],
     explode: [-20, -20, -14],
     teardownOrder: 12,
-    shape: { kind: "box", size: [1.6, 0.9, 0.8] },
+    // Four packages in one place: the box is the cluster, not one capacitor.
+    shape: { kind: "box", size: [6.4, 1.0, 3.2] },
   },
   {
     id: "resistors",
@@ -369,7 +428,7 @@ const PENDRIVE_PARTS: Part[] = [
     position: [-6.5, 0.75, -4.6],
     explode: [-6, -22, -16],
     teardownOrder: 13,
-    shape: { kind: "box", size: [1.0, 0.6, 2.0] },
+    shape: { kind: "box", size: [5.8, 0.64, 4.3] },
   },
   {
     id: "led",
