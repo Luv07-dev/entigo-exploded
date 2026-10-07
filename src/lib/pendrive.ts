@@ -293,9 +293,9 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
     colour: "matte black",
     bodyTint: "#14161a",
     pcbTint: "#101418",
-    tagline: "Almost no body at all. The plug is the drive.",
+    tagline: "A typical Ultra Fit: the plug is the drive.",
     description:
-      "A drive built to stay in a laptop and be forgotten. There is barely any shell — the board runs nearly the whole length and the casing exists only to stop it rattling.",
+      "A drive built to stay in a laptop and be forgotten. There is barely any shell — the board runs nearly the whole length and the casing exists only to stop it rattling. This is a typical Ultra Fit design for that model.",
     body: {
       kind: "flush",
       // Both Ultra Fits share this shell; only the board inside differs.
@@ -329,9 +329,9 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
     colour: "matte black",
     bodyTint: "#14161a",
     pcbTint: "#101418",
-    tagline: "Same stubby shell, a bigger die inside.",
+    tagline: "A typical Ultra Fit 128: same shell, a bigger die.",
     description:
-      "The 128 GB member of the family. Identical outside, and you would not know it apart in a pocket — but a denser package and a longer board are what bought the extra capacity.",
+      "The 128 GB member of the family. Identical outside, and you would not know it apart in a pocket — but a denser package and a longer board are what bought the extra capacity. Typical Ultra Fit layout for that model.",
     body: {
       kind: "flush",
       length: 32,
@@ -378,9 +378,9 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
     // Cheap boards are blue far more often than green: a different mask is the
     // cheapest way to make a board look like it cost less.
     pcbTint: "#1c3f78",
-    tagline: "The plain one. A shell, a board, two chips.",
+    tagline: "A typical conference drive: a shell, a board, two chips.",
     description:
-      "The drive you get free at a conference. Nothing here is designed for longevity: an honest single-package board, a cheap controller, and a shell that is two pieces of moulded plastic and a seam.",
+      "The drive you get free at a conference. Nothing here is designed for longevity: an honest single-package board, a cheap controller, and a shell that is two pieces of moulded plastic and a seam. This is a typical board you get free at a conference.",
     body: {
       kind: "plain",
       length: 40,
@@ -429,7 +429,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
     pcbTint: "#121a14",
     tagline: "One piece of steel, hinged so it cannot be lost.",
     description:
-      "A steel sleeve that swivels away from the plug instead of a cap you can drop. Heavier, better screened against noise, and built around a four-layer board with the maker's own controller on it.",
+      "A steel sleeve that swivels away from the plug instead of a cap you can drop. Heavier, better screened against noise, and built around a four-layer board with the maker's own controller on it. This is a typical Phison design, not a scan of one particular drive.",
     body: {
       kind: "swivel",
       length: 46,
@@ -477,9 +477,9 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
     colour: "brushed steel",
     bodyTint: "#aeb3ba",
     pcbTint: "#121a14",
-    tagline: "Two flash packages on a longer board.",
+    tagline: "A typical Phison 256: two packages, a longer board.",
     description:
-      "The same steel sleeve with the capacity doubled. Two flash packages sit side by side on a board that had to grow to carry them, which is why this one is visibly longer than its 64 GB sibling.",
+      "The same steel sleeve with the capacity doubled. Two flash packages sit side by side on a board that had to grow to carry them, which is why this one is visibly longer than its 64 GB sibling. Typical Phison layout, not a scan.",
     body: {
       kind: "swivel",
       length: 48,

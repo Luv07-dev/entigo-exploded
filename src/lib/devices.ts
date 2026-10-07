@@ -601,7 +601,7 @@ const PENDRIVE: Device = {
   status: "live",
   tagline: "A metal shell, one flash chip, one controller.",
   description:
-    "A 32 GB USB 3.0 thumb drive. Four contacts on a tongue, a piece of fibreglass, two chips, and a quartz crystal keeping time. Pull it apart below.",
+    "A 32 GB USB 3.0 thumb drive. Four contacts on a tongue, a piece of fibreglass, two chips, and a quartz crystal keeping time. Pull it apart below. This is a typical Kingston DataTraveler design for that model.",
   specs: [
     { label: "capacity", value: "32 GB" },
     { label: "interface", value: "USB 3.0" },
