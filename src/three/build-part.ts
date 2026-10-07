@@ -10,7 +10,9 @@ import {
   TorusGeometry,
   Vector3,
 } from "three";
+export { Shape } from "three";
 import { createMaterial, type MaterialId, type MaterialMaps } from "@/lib/materials";
+import { MOUSE_BUILDERS } from "./mouse-parts";
 import type { Device, Part, PartShape } from "@/lib/devices";
 import {
   PCB_FACE_HEIGHT,
@@ -23,7 +25,8 @@ import {
   variantSeed,
   type PcbPlacement,
 } from "@/lib/variant";
-import { planarUV, topFacingUV } from "./uv";
+export { planarUV } from "./uv";
+import { topFacingUV } from "./uv";
 import {
   brushedSteelRoughness,
   chipMarkMap,
@@ -36,7 +39,7 @@ import {
 /*  Geometry helpers                                                          */
 /* -------------------------------------------------------------------------- */
 
-/*
+/**
  * Everything in this file is built to millimetre dimensions that mean something:
  * a 12.0 × 4.5 × 12.0 USB plug, a 0.9 mm board, a TSOP-48 package. The shapes
  * therefore have to be *exact* — the framing bound and the device envelope read
@@ -90,7 +93,7 @@ export function roundedRectPoints(
   return points;
 }
 
-function shapeFromPoints(points: Array<[number, number]>, reverse = false): Shape {
+export function shapeFromPoints(points: Array<[number, number]>, reverse = false): Shape {
   const ordered = reverse ? [...points].reverse() : points;
   const shape = new Shape();
   shape.moveTo(ordered[0][0], ordered[0][1]);
@@ -416,7 +419,7 @@ function tubePieces(shape: Extract<PartShape, { kind: "tube" }>): Piece[] {
 }
 
 /** Extrude a profile drawn in the (z, y) plane along X, so the part's axis is X. */
-function extrudeAlongX(profile: Shape, length: number): BufferGeometry {
+export function extrudeAlongX(profile: Shape, length: number): BufferGeometry {
   const geometry = new ExtrudeGeometry(profile, {
     depth: length,
     bevelEnabled: false,
@@ -701,7 +704,7 @@ function clusterPieces(shape: Extract<PartShape, { kind: "cluster" }>): Piece[] 
   return pieces;
 }
 
-function piecesFor(shape: PartShape): Piece[] {
+export function piecesFor(shape: PartShape): Piece[] {
   switch (shape.kind) {
     case "box": {
       const [x, y, z] = shape.size;
@@ -733,14 +736,26 @@ function piecesFor(shape: PartShape): Piece[] {
   }
 }
 
-function mesh(geometry: BufferGeometry, material: string, tint?: string, maps?: MaterialMaps): Mesh {
+export function buildPartShape(shape: PartShape): Group {
+  const group = new Group();
+  for (const item of piecesFor(shape)) {
+    const id = item.material ?? "plasticBody";
+    const tint = undefined;
+    const build = mesh(item.geometry, id, tint, item.maps);
+    const [x, y, z] = item.position ?? [0, 0, 0];
+    group.add(at(build, x, y, z));
+  }
+  return group;
+}
+
+export function mesh(geometry: BufferGeometry, material: string, tint?: string, maps?: MaterialMaps): Mesh {
   const m = new Mesh(geometry, createMaterial(material as never, tint, maps));
   m.castShadow = true;
   m.receiveShadow = true;
   return m;
 }
 
-function at(m: Mesh, x: number, y: number, z: number): Mesh {
+export function at(m: Mesh, x: number, y: number, z: number): Mesh {
   m.position.set(x, y, z);
   return m;
 }
@@ -808,13 +823,14 @@ const PENDRIVE_BUILDERS: Record<string, () => Group> = {
  * parts and fall back to the generic shape for the rest. Adding a device means
  * adding data; adding a *custom* builder is an optional extra.
  */
-const DEVICE_BUILDERS: Record<string, Record<string, () => Group>> = {
+const DEVICE_BUILDERS: Record<string, Record<string, (part: Part) => Group>> = {
   pendrive: PENDRIVE_BUILDERS,
+  mouse: MOUSE_BUILDERS,
 };
 
 export function buildPart(part: Part, device: Device): Group {
   const custom = DEVICE_BUILDERS[device.id]?.[part.id];
-  const group = custom ? custom() : buildGenericPart(part);
+  const group = custom ? custom(part) : buildGenericPart(part);
   group.position.set(part.position[0], part.position[1], part.position[2]);
   group.name = part.id;
   return group;

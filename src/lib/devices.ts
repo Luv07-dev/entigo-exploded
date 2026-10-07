@@ -1,4 +1,5 @@
 import { PENDRIVE_DEVICES } from "./pendrive";
+import { buildMouse, MOUSE_VARIANTS } from "./mouse";
 import type { MaterialId } from "./materials";
 import type { ChipMark, PcbPlacement } from "./variant";
 
@@ -697,9 +698,11 @@ export const DEVICE_LIBRARY: DeviceLibrary = {
   version: 1,
   updated: "2026-10-06",
   categories: CATEGORIES,
-  // The Kingston DataTraveler is the hand-authored model; the other families
-  // are generated from their configs in pendrive.ts.
-  devices: [PENDRIVE, ...PENDRIVE_DEVICES, ...COMING_SOON],
+  // The Kingston DataTraveler is the hand-authored model; the pendrives are
+  // generated from their configs in pendrive.ts; the first mouse variant is
+  // generated from its config in mouse.ts. Later variants are added by adding
+  // configs to MOUSE_VARIANTS.
+  devices: [PENDRIVE, ...PENDRIVE_DEVICES, ...MOUSE_VARIANTS.map(buildMouse), ...COMING_SOON],
 };
 
 /* -------------------------------------------------------------------------- */
