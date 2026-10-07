@@ -1,6 +1,7 @@
 import {
   BoxGeometry,
   BufferGeometry,
+  BufferAttribute,
   CylinderGeometry,
   ExtrudeGeometry,
   Group,
@@ -25,15 +26,8 @@ import {
   variantSeed,
   type PcbPlacement,
 } from "@/lib/variant";
-export { planarUV } from "./uv";
-import { topFacingUV } from "./uv";
-import {
-  brushedSteelRoughness,
-  chipMarkMap,
-  matteNoiseNormal,
-  passiveMarkMap,
-  pcbMaps,
-} from "./textures";
+import { planarUV, topFacingUV } from "./uv";
+import { brushedSteelRoughness, chipMarkMap, matteNoiseNormal, passiveMarkMap, pcbMaps } from "./textures";
 
 /* -------------------------------------------------------------------------- */
 /*  Geometry helpers                                                          */
@@ -304,7 +298,7 @@ function trayPieces(shape: Extract<PartShape, { kind: "tray" }>): Piece[] {
   }
 
   // Screw posts: what a metal-bodied drive uses instead of clips, and the
-  // reason a swivel drive comes apart with a screwdriver rather than a blade.
+  // reason an swivel drive comes apart with a screwdriver rather than a blade.
   if (shape.bosses && shape.bosses > 0 && !upper) {
     const postHeight = Math.min(1.8, Math.max(0.6, seam - floor - 0.6));
     for (let i = 0; i < shape.bosses; i += 1) {

@@ -92,12 +92,13 @@ function mouseCylinder(
 
 export function buildMouseShellTop(part: Part): Group {
   const group = new Group();
-  const shape = part.shape as Extract<PartShape, { kind: "tray"; open: "down" }>;
-  const [length, width] = shape.size;
-  const height = shape.height;
-  const wall = Math.min(shape.wall, Math.min(length, width) / 2 - 0.6);
+  const trayShape = part.shape as any;
+  const length = trayShape.size?.[0] ?? 100;
+  const width = trayShape.size?.[1] ?? 60;
+  const height = trayShape.height ?? 20;
+  const wall = Math.min(trayShape.wall ?? 1.6, Math.min(length, width) / 2 - 0.6);
   const ringHeight = Math.max(0.4, height - wall);
-  const corner = Math.min(shape.corner, length / 2 - 0.2, width / 2 - 0.2);
+  const corner = Math.min(trayShape.corner ?? 7, length / 2 - 0.2, width / 2 - 0.2);
   const seam = -height / 2;
   const into = 1;
 
@@ -131,7 +132,6 @@ export function buildMouseShellTop(part: Part): Group {
         part.material,
         part.tint,
         undefined,
-        0.1,
       ),
     );
   });
@@ -264,12 +264,13 @@ export function buildMouseShellTop(part: Part): Group {
 
 export function buildMouseShellBottom(part: Part): Group {
   const group = new Group();
-  const shape = part.shape as Extract<PartShape, { kind: "tray"; open: "up" }>;
-  const [length, width] = shape.size;
-  const height = shape.height;
-  const wall = Math.min(shape.wall, Math.min(length, width) / 2 - 0.6);
+  const trayShape = part.shape as any;
+  const length = trayShape.size?.[0] ?? 100;
+  const width = trayShape.size?.[1] ?? 60;
+  const height = trayShape.height ?? 20;
+  const wall = Math.min(trayShape.wall ?? 1.6, Math.min(length, width) / 2 - 0.6);
   const ringHeight = Math.max(0.4, height - wall);
-  const corner = Math.min(shape.corner, length / 2 - 0.2, width / 2 - 0.2);
+  const corner = Math.min(trayShape.corner ?? 7, length / 2 - 0.2, width / 2 - 0.2);
   const seam = height / 2;
   const into = -1;
 
@@ -513,7 +514,7 @@ export function buildMousePcb(part: Part): Group {
   for (const [hx, hz] of screwHolePositions) {
     const holeShape = new Shape();
     holeShape.absarc(0, 0, 1.2, 0, Math.PI * 2, true);
-    holeShape.translate(hx, hz);
+    const hs = holeShape as any; hs.moveTo(hx, hz);
     boardShape.holes.push(holeShape);
   }
 
@@ -972,7 +973,7 @@ export const MOUSE_BUILDERS: Record<string, (part: Part) => Group> = {
     const partLength = shape.size?.[0] ?? 100;
     const partHeight = shape.size?.[1] ?? 40;
     const partWidth = shape.size?.[2] ?? 60;
-    const positions = [
+    const positions: Array<[number, number, number]> = [
       [-partLength / 4, partHeight / 2 + 0.3, -partWidth / 2 + 12],
       [partLength / 4, partHeight / 2 + 0.3, -partWidth / 2 + 12],
       [-partLength / 4, partHeight / 2 + 0.3, partWidth / 2 - 12],
