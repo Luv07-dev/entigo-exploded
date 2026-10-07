@@ -26,7 +26,8 @@ import {
   variantSeed,
   type PcbPlacement,
 } from "@/lib/variant";
-import { planarUV, topFacingUV } from "./uv";
+import { planarUV as planarUVFromUv, topFacingUV } from "./uv";
+export const planarUV = planarUVFromUv;
 import { brushedSteelRoughness, chipMarkMap, matteNoiseNormal, passiveMarkMap, pcbMaps } from "./textures";
 
 /* -------------------------------------------------------------------------- */
