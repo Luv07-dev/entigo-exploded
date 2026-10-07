@@ -15,7 +15,7 @@ const server = await createServer({
   appType: "custom",
   logLevel: "silent",
   optimizeDeps: { noDiscovery: true, include: [] },
-;
+});
 
 // Schema + devices
 const {
@@ -221,7 +221,6 @@ for (const device of live) {
     continue;
   }
   const shape = part.shape as any;
-  {
   const plan = pcbPlan({
     variant: shape.variant,
     length: shape.length,
@@ -231,8 +230,24 @@ for (const device of live) {
     tongueWidth: shape.tongueWidth,
     layers: shape.layers ?? 2,
     placements: shape.placements ?? [],
-  ;
+  });
 
+  const again = pcbPlan({
+    variant: shape.variant,
+    length: shape.length,
+    width: shape.width,
+    mask: shape.mask ?? "#000000",
+    fingers: shape.fingers ?? 4,
+    tongueWidth: shape.tongueWidth,
+    layers: shape.layers ?? 2,
+    placements: shape.placements ?? [],
+  });
+
+  check(
+    `${device.id}: plan is deterministic`,
+    JSON.stringify(plan) === JSON.stringify(again),
+    `${device.id}`,
+  );
 
   check(
     `${device.id}: vias in range`,
@@ -285,7 +300,7 @@ for (const device of live) {
 
   const signature = describePlan(plan);
   console.log(`${device.id.padEnd(14)} ${signature}`);
-  planRecords.push({ device: device.id, plan, again ;
+  planRecords.push({ device: device.id, plan, again });
 }
 
 check(
@@ -309,9 +324,10 @@ for (const device of live) {
   check(
     `${device.id}: shell is a hollow plugShell`,
     shell?.shape.kind === "plugShell",
-    shell?.shape.kind,
-  );    if (shell?.shape.kind === "plugShell") {
-      const s = shell.shape as any;
+    shell?.shape.kind,  );
+
+  if (shell?.shape.kind === "plugShell") {
+    const s = shell.shape as any;
     check(
       `${device.id}: shell outer 12.0 x 4.5 mm`,
       Math.abs(s.width - 12) < 0.01 && Math.abs(s.height - 4.5) < 0.01,
@@ -331,7 +347,7 @@ for (const device of live) {
     contacts?.shape.kind,
   );
   if (contacts?.shape.kind === "fingers") {
-    const c = contacts.shape [ count: number };
+    const c = contacts.shape as any;
     const expected = device.id === "alcor-16" ? 4 : 9;
     check(
       `${device.id}: contacts count ${expected}`,
@@ -351,7 +367,7 @@ const controllerMarks = live
     return p?.shape?.mark
       ? `${p.shape.mark.maker}/${p.shape.mark.part}/${p.shape.mark.date}`
       : null;
-  
+  })
   .filter(Boolean);
 
 check(
@@ -366,7 +382,7 @@ const nandMarks = live
     return p?.shape?.mark
       ? `${p.shape.mark.maker}/${p.shape.mark.part}/${p.shape.mark.date}`
       : null;
-  
+  })
   .filter(Boolean);
 
 check(
