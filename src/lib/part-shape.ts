@@ -1,4 +1,5 @@
 import type { PartShape } from "./devices";
+import { CONTACT_HALF_WIDTH, STIFFENER_BLEED } from "./variant";
 
 /**
  * Half the extent of a part's own geometry, in millimetres, along each axis.
@@ -36,6 +37,22 @@ export function shapeHalfExtent(shape: PartShape): [number, number, number] {
       return [shape.size[0] / 2, shape.height / 2, shape.size[1] / 2];
     case "tube":
       return [shape.size[0] / 2, shape.size[1] / 2, shape.size[2] / 2];
+    case "plugShell":
+      // Everything a real shell carries — lip, seam, dimples, rear tabs — is
+      // pressed inward from this outline, so the outline is the envelope.
+      return [shape.length / 2, shape.height / 2, shape.width / 2];
+    case "fingers": {
+      // Two things make this part wider than one pad: the second row of a
+      // USB 3.0 tongue is set back behind the first, and the amber stiffener
+      // runs past the pads at both ends.
+      const stagger = shape.count > 4 ? (shape.stagger ?? 1.6) : 0;
+      const bleed = shape.stiffener === false ? 0 : STIFFENER_BLEED;
+      return [
+        shape.length / 2 + Math.max(stagger, bleed),
+        shape.thickness / 2,
+        Math.max(shape.span / 2, CONTACT_HALF_WIDTH),
+      ];
+    }
     case "board":
       return [shape.length / 2, shape.thickness / 2, shape.width / 2];
     case "chip": {

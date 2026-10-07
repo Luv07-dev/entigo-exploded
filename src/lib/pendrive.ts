@@ -1,6 +1,7 @@
 import type { MaterialId } from "./materials";
 import { shapeHalfExtent } from "./part-shape";
 import type { Device, Part, PartShape } from "./devices";
+import { passiveGrid, variantSeed, type ChipMark, type PcbPlacement } from "./variant";
 
 /* -------------------------------------------------------------------------- */
 /*  Config                                                                    */
@@ -49,9 +50,27 @@ export interface PendriveConfig {
     material: MaterialId;
   };
 
-  plug: { length: number; height: number; width: number };
+  /**
+   * The plug. `contacts` is 9 for a USB 3.0 drive — four power and data
+   * contacts with a second row of five SuperSpeed contacts behind them — and 4
+   * for a USB 2.0 one. It is the difference you can see from the front.
+   */
+  plug: { length: number; height: number; width: number; contacts: 4 | 9 };
 
   pcb: { width: number; thickness: number };
+
+  /**
+   * Mount the flash on the back of the board. Denser packages often are: it
+   * clears the front for routing and lets a taller package sit in the deeper
+   * half of a slim shell.
+   */
+  flashOnBack?: boolean;
+
+  /**
+   * Translucent moulding. Cheap smoke-grey shells really are, and it is the only
+   * way to see the board without taking the drive apart.
+   */
+  clear?: boolean;
 
   chips: { controller: string; crystal: boolean };
 
@@ -177,7 +196,7 @@ const ROLE: Record<Role, PartCopy> = {
   pcb: {
     name: "PCB",
     materialUse: "FR-4 with solder mask",
-    summary: "Holds every chip and wires them to the four USB contacts.",
+    summary: "Holds every chip and wires them to the USB contacts.",
     detail:
       "Copper layers on a fibreglass core. The front narrows to fit inside the metal shell — that narrow end is the contact tongue. The white lines are silkscreen: part numbers for whoever has to repair it.",
     connectsTo: "Sits on the body rails. Front edge becomes the tongue.",
@@ -287,7 +306,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       corner: 6,
       material: "plasticShell",
     },
-    plug: { length: 12, height: 4.5, width: 12 },
+    plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
     pcb: { width: 12, thickness: 0.8 },
     chips: { controller: "QFN-24", crystal: true },
     passives: { caps: 4, resistors: 2 },
@@ -299,6 +318,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       writeProtect: false,
       swivel: false,
     },
+    flashOnBack: true,
     capacity: capacity(32, 2, "LGA-52", 1, 38),
   },
   {
@@ -321,7 +341,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       corner: 6,
       material: "plasticShell",
     },
-    plug: { length: 12, height: 4.5, width: 12 },
+    plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
     pcb: { width: 12, thickness: 0.8 },
     chips: { controller: "QFN-24", crystal: true },
     passives: { caps: 5, resistors: 2 },
@@ -333,6 +353,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       writeProtect: false,
       swivel: false,
     },
+    flashOnBack: true,
     capacity: capacity(128, 2, "BGA-100", 1, 40),
     copy: {
       nand: {
@@ -369,7 +390,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       corner: 3.6,
       material: "plasticBody",
     },
-    plug: { length: 12, height: 4.5, width: 12 },
+    plug: { length: 12, height: 4.5, width: 12, contacts: 4 },
     pcb: { width: 13, thickness: 0.9 },
     chips: { controller: "QFN-24", crystal: false },
     passives: { caps: 2, resistors: 1 },
@@ -381,6 +402,8 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       writeProtect: false,
       swivel: false,
     },
+    // Smoke grey, and you can see the board through it.
+    clear: true,
     capacity: capacity(16, 2, "TSOP-48", 1, 37),
     copy: {
       cap: {
@@ -416,7 +439,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       corner: 2,
       material: "metalShell",
     },
-    plug: { length: 12, height: 4.5, width: 12 },
+    plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
     pcb: { width: 14, thickness: 0.9 },
     chips: { controller: "QFN-32", crystal: true },
     passives: { caps: 6, resistors: 3 },
@@ -466,7 +489,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       corner: 2,
       material: "metalShell",
     },
-    plug: { length: 12, height: 4.5, width: 12 },
+    plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
     pcb: { width: 14, thickness: 0.9 },
     chips: { controller: "QFN-32", crystal: true },
     passives: { caps: 8, resistors: 4 },
@@ -595,6 +618,50 @@ const LEGS: Record<CapacitySpec["nandPackage"], "gullwing" | "bga"> = {
   "BGA-100": "bga",
 };
 
+/* -------------------------------------------------------------------------- */
+/*  Markings                                                                  */
+/* -------------------------------------------------------------------------- */
+
+/** The controller each family is actually built around, as it is stamped. */
+const CONTROLLER_CODE: Record<PendriveFamily, string> = {
+  kingston: "DT-USB3",
+  ultrafit: "SDC-2A",
+  alcor: "AU6989SN",
+  phison: "PS2251-09",
+};
+
+/** The flash each package type is sold as, and who makes it. */
+const NAND_CODE: Record<CapacitySpec["nandPackage"], { maker: string; part: string }> = {
+  "TSOP-48": { maker: "KIOXIA", part: "TC58NVG2S0H" },
+  "LGA-52": { maker: "MICRON", part: "MT29F64G08" },
+  "BGA-100": { maker: "SANDISK", part: "SDTNRGAMA" },
+};
+
+/**
+ * The laser marking on each package. Every real part carries the maker, the
+ * part number and a date code; the code here is derived from the variant id, so
+ * it is stable across renders and different for every drive in the library.
+ */
+function chipMarks(config: PendriveConfig): { controller: ChipMark; nand: ChipMark } {
+  const seed = variantSeed(config.id, "marking");
+  const date = `2${String(seed % 400).padStart(3, "0")}`;
+  const flash = NAND_CODE[config.capacity.nandPackage];
+  return {
+    controller: {
+      maker: config.maker.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8),
+      part: CONTROLLER_CODE[config.family],
+      date,
+      extra: config.chips.controller,
+    },
+    nand: {
+      maker: flash.maker,
+      part: flash.part,
+      date,
+      extra: `${config.capacity.gb}G-${config.capacity.layers}L`,
+    },
+  };
+}
+
 /** A millimetre measurement, written the way a spec sheet writes it. */
 function mm(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
@@ -612,6 +679,10 @@ function shapeSize(shape: PartShape): string {
       return `${mm(shape.size[0])} × ${shape.height.toFixed(1)} × ${mm(shape.size[1])}`;
     case "tube":
       return shape.size.map(mm).join(" × ");
+    case "plugShell":
+      return `${mm(shape.length)} × ${mm(shape.height)} × ${mm(shape.width)}`;
+    case "fingers":
+      return `${shape.count} × ${mm(shape.length)} × 1.7 mm`;
     case "board":
       return `${mm(shape.length)} × ${mm(shape.thickness)} × ${mm(shape.width)}`;
     case "cylinder":
@@ -650,11 +721,11 @@ function specFor(role: Role, config: PendriveConfig, shape: PartShape, index: nu
     case "lanyard-eye":
       return `Moulded · ${size}`;
     case "usb-shell":
-      return `Steel · ${size} mm, ${shape.kind === "tube" ? mm(shape.wall) : "0.3"} mm folded`;
+      return `Steel · ${size} mm, ${mm(SHELL_WALL)} mm folded`;
     case "pcb":
-      return `FR-4 · ${size} mm, ${cap.layers} layer`;
+      return `FR-4 · ${size} mm, ${cap.layers} layer, ${config.plug.contacts} contacts`;
     case "contact-plate":
-      return "4 pads · 6 × 1.7 mm, 2.6 mm pitch";
+      return `${config.plug.contacts} contacts · 6 × 1.7 mm, 2.6 mm pitch`;
     case "nand":
       return `${cap.nandPackage} · ${size} mm${index > 0 ? ` · package ${index + 1}` : ""}`;
     case "controller":
@@ -736,20 +807,108 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
   /** Board-local x, because silkscreen travels with the board it is printed on. */
   const boardX = (x: number) => x - dims.boardCentre;
 
-  const footprints: Array<[number, number, number, number]> = [
-    [boardX(controllerX), 0, 8.8, 8.8],
+  /*
+   * Where every component actually sits, in board millimetres, and which way up
+   * it is. This is the same list the geometry is positioned from, and it is what
+   * the board's own plan routes its copper between and prints its silkscreen
+   * around — so the drawing cannot drift away from the parts standing on it.
+   */
+  const flashSide: "front" | "back" = config.flashOnBack ? "back" : "front";
+  const nandPins =
+    cap.nandPackage === "TSOP-48" ? 48 : cap.nandPackage === "LGA-52" ? 52 : 100;
+
+  const placements: PcbPlacement[] = [
+    {
+      id: "controller",
+      role: "controller",
+      x: boardX(controllerX),
+      z: 0,
+      length: 7,
+      width: 7,
+      side: "front",
+      pins: config.chips.controller === "QFN-32" ? 32 : 24,
+      designator: "U1",
+    },
   ];
-  if (config.chips.crystal) footprints.push([boardX(crystalX), 0, 3.6, 3.9]);
-  for (let i = 0; i < cap.nandCount; i += 1) {
-    // As wide as the leads need, but never wider than the board it is printed
-    // on: silkscreen cannot hang off the edge of the fibreglass.
-    footprints.push([
-      boardX(nandCentreStart + i * gap),
-      0,
-      nandLength + 1.8,
-      Math.min(nandWidth + 3.6, pcb.width - 1.4),
-    ]);
+  if (config.chips.crystal) {
+    placements.push({
+      id: "crystal",
+      role: "crystal",
+      x: boardX(crystalX),
+      z: 0,
+      length: 3.2,
+      width: 2.5,
+      side: "front",
+      designator: "Y1",
+    });
   }
+  for (let i = 0; i < cap.nandCount; i += 1) {
+    placements.push({
+      id: i === 0 ? "nand" : `nand-${i + 1}`,
+      role: "nand",
+      x: boardX(nandCentreStart + i * gap),
+      z: 0,
+      length: nandLength,
+      width: nandWidth,
+      side: flashSide,
+      pins: nandPins,
+      designator: flashSide === "back" ? `U${4 + i}` : `U${2 + i}`,
+    });
+  }
+
+  /*
+   * The passives sit along the edge of the board beside the controller: there is
+   * no room left in the chip queue once the flash packages have taken their
+   * places. `passiveGrid` is the same function the cluster geometry is laid out
+   * with, so every package stands on its own pad under its own designator.
+   */
+  const capSpread = Math.min(5.4, Math.max(1.6, config.passives.caps * 1.2));
+  const resistorSpread = Math.min(4.8, Math.max(1.4, config.passives.resistors * 1.4));
+  const passivesZ = -(pcbHalf - 2);
+  const addPassives = (
+    role: "cap" | "resistor",
+    count: number,
+    spread: number,
+    clusterX: number,
+    prefix: string,
+    body: [number, number],
+  ) => {
+    passiveGrid(count, spread, 0.55, body[0], body[1]).forEach(([dx, dz], i) => {
+      placements.push({
+        id: `${role}-${i + 1}`,
+        role,
+        x: boardX(clusterX) + dx,
+        z: passivesZ + dz,
+        length: body[0],
+        width: body[1],
+        side: "front",
+        designator: `${prefix}${i + 1}`,
+      });
+    });
+  };
+  addPassives("cap", config.passives.caps, capSpread, controllerX - 1.6, "C", [0.9, 0.5]);
+  addPassives("resistor", config.passives.resistors, resistorSpread, controllerX + 3, "R", [1, 0.55]);
+
+  const lastFlashBack = nandCentreStart + (cap.nandCount - 1) * gap + nandLength / 2;
+  if (config.optional.led) {
+    placements.push({
+      id: "led",
+      role: "led",
+      x: boardX(lastFlashBack + 2.2),
+      z: 0,
+      length: 1.6,
+      width: 0.8,
+      side: "front",
+      designator: "D1",
+    });
+  }
+
+  const marks = chipMarks(config);
+  /** Front-mounted packages sit on the board; back ones hang below it. */
+  const nandY =
+    flashSide === "back"
+      ? -pcb.thickness / 2 - nandHeight / 2
+      : pcb.thickness / 2 + nandHeight / 2;
 
   const halfHeight = body.height / 2;
   /** Each half is a full half-height plus the overlap that closes the seam. */
@@ -770,8 +929,9 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
         wall: 0.8,
         open: "+x",
         ribs: true,
+        bumps: true,
       },
-      "plasticShell",
+      config.clear ? "plasticClear" : "plasticShell",
     );
   }
 
@@ -807,6 +967,13 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
    * seam, plus the board passing through it into the plug, is what makes the
    * model read as a single thing until the explode starts.
    */
+  /*
+   * A moulded half is not a lid. Each one carries the features that assemble
+   * it: the seat the board drops into, the ribs that press it down, the clips or
+   * the posts that hold the two halves together, the weld ridge that fuses them
+   * shut, and the opening the plug leaves through.
+   */
+  const shellMaterial: MaterialId = config.clear ? "plasticClear" : body.material;
   push(
     "body-upper",
     "body-upper",
@@ -819,8 +986,13 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
       wall: body.wall,
       corner: body.corner,
       open: "down",
+      seatWidth: pcb.width,
+      ribs: true,
+      clips: config.optional.swivel ? 0 : 4,
+      weld: true,
+      plugExit: { height: plug.height, width: plug.width },
     },
-    body.material,
+    shellMaterial,
   );
   push(
     "body-lower",
@@ -834,8 +1006,16 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
       wall: body.wall,
       corner: body.corner,
       open: "up",
+      seatWidth: pcb.width,
+      ribs: true,
+      clips: config.optional.swivel ? 0 : 4,
+      // A steel-bodied drive is screwed shut, not clipped: that is the whole
+      // reason it survives being carried on a keyring for years.
+      bosses: config.optional.swivel ? 4 : 0,
+      weld: true,
+      plugExit: { height: plug.height, width: plug.width },
     },
-    body.material,
+    shellMaterial,
   );
 
   if (config.optional.keyring) {
@@ -861,18 +1041,23 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
     );
   }
 
-  // The plug: four folded walls, open towards the body, pressed a millimetre and
-  // a half into the nose so it shares the moulding instead of butting it.
+  /*
+   * The plug: a stamped and folded steel tube, open at the front, pressed a
+   * millimetre and a half into the nose so it shares the moulding instead of
+   * butting it. It is hollow — look into the opening and you see the tongue and
+   * the gold contacts on it, which is the whole point of a plug.
+   */
   push(
     "usb-shell",
     "usb-shell",
     [dims.front + dims.shellLength / 2, 0, 0],
     [-24, 12, 0],
     {
-      kind: "tube",
-      size: [dims.shellLength, plug.height, plug.width],
+      kind: "plugShell",
+      length: dims.shellLength,
+      height: plug.height,
+      width: plug.width,
       wall: SHELL_WALL,
-      open: "+x",
       dimples: true,
     },
     "metalShell",
@@ -890,7 +1075,11 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
       width: pcb.width,
       tongue: dims.tongueLength,
       tongueWidth: plug.width - 0.7,
-      footprints,
+      variant: config.id,
+      mask: config.pcbTint,
+      fingers: plug.contacts,
+      layers: cap.layers,
+      placements,
     },
     "solderMask",
   );
@@ -900,7 +1089,16 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
     "contact-plate",
     [dims.boardFront + 4, pcb.thickness / 2 + 0.16, 0],
     [-20, 16, 0],
-    { kind: "box", size: [6, 0.4, plug.width - 0.6], chamfer: 0.04 },
+    {
+      kind: "fingers",
+      count: plug.contacts,
+      length: 6,
+      thickness: 0.32,
+      // Four contacts sit in the middle of the tongue; nine need the width of
+      // the tongue to hold the second row.
+      span: plug.contacts > 4 ? 11.4 : 9.6,
+      stagger: 1.6,
+    },
     "gold",
   );
 
@@ -908,13 +1106,15 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
     push(
       "nand",
       i === 0 ? "nand" : `nand-${i + 1}`,
-      [nandCentreStart + i * gap, pcb.thickness / 2 + nandHeight / 2, 0],
+      [nandCentreStart + i * gap, nandY, 0],
       [6, 20 + i * 3, 0],
       {
         kind: "chip",
         size: [nandLength, nandHeight, nandWidth],
         legs: LEGS[cap.nandPackage],
         dot: true,
+        pins: nandPins,
+        mark: marks.nand,
       },
       "epoxy",
       i,
@@ -926,7 +1126,14 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
     "controller",
     [controllerX, pcb.thickness / 2 + 0.55, 0],
     [-4, 22, 0],
-    { kind: "chip", size: [7, 1.1, 7], legs: "none", dot: true },
+    {
+      kind: "chip",
+      size: [7, 1.1, 7],
+      legs: "none",
+      dot: true,
+      pins: config.chips.controller === "QFN-32" ? 32 : 24,
+      mark: marks.controller,
+    },
     "epoxy",
   );
 
@@ -936,7 +1143,13 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
       "crystal",
       [crystalX, pcb.thickness / 2 + 0.4, 0],
       [-16, 18, 9],
-      { kind: "chip", size: [3.2, 0.8, 2.5], legs: "pads" },
+      {
+        kind: "chip",
+        size: [3.2, 0.8, 2.5],
+        legs: "pads",
+        // A drawn metal can is stamped, not laser-etched: light body, dark text.
+        mark: { maker: "12.000", part: "MHz", date: "", light: true },
+      },
       "crystalCan",
     );
   }
@@ -951,7 +1164,7 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
     [-18, -16, -11],
     {
       kind: "cluster",
-      size: [Math.min(5.4, Math.max(1.6, config.passives.caps * 1.2)), 0.55, 0.55],
+      size: [capSpread, 0.55, 0.55],
       count: config.passives.caps,
       body: "mlcc",
     },
@@ -964,7 +1177,7 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
     [-6, -18, -13],
     {
       kind: "cluster",
-      size: [Math.min(4.8, Math.max(1.4, config.passives.resistors * 1.4)), 0.6, 0.6],
+      size: [resistorSpread, 0.6, 0.6],
       count: config.passives.resistors,
       body: "resistor",
     },
@@ -974,7 +1187,6 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
   if (config.optional.led) {
     // Last in the queue: an activity LED sits at the tail of the board, clear of
     // the flash packages rather than underneath one.
-    const lastFlashBack = nandCentreStart + (cap.nandCount - 1) * gap + nandLength / 2;
     push(
       "led",
       "led",

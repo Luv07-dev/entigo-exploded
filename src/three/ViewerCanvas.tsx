@@ -1,4 +1,4 @@
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import {
   Component,
@@ -10,7 +10,14 @@ import {
   type ErrorInfo,
   type ReactNode,
 } from "react";
-import { CanvasTexture, SRGBColorSpace } from "three";
+import {
+  ACESFilmicToneMapping,
+  CanvasTexture,
+  Plane,
+  SRGBColorSpace,
+  Vector3,
+} from "three";
+import { MODEL_SCALE } from "./framing";
 
 /* -------------------------------------------------------------------------- */
 /*  WebGL capability                                                          */
@@ -323,6 +330,14 @@ export function ViewerCanvas({
           onPointerMissed={onPointerMissed}
           onCreated={({ gl }) => {
             gl.setClearAlpha(0);
+            // Filmic tone mapping and an sRGB output are what stop a brushed
+            // steel shell blowing out to pure white under the key light, and
+            // what keep the highlights on a solder mask round rather than flat.
+            gl.toneMapping = ACESFilmicToneMapping;
+            gl.toneMappingExposure = 1.05;
+            gl.outputColorSpace = SRGBColorSpace;
+            // Per-material clipping planes, used by the section cut.
+            gl.localClippingEnabled = true;
             setReady(true);
             onReady?.();
           }}
@@ -337,6 +352,38 @@ export function ViewerCanvas({
       </CanvasErrorBoundary>
     </div>
   );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Section cut                                                               */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A section cut through the model, driven by the Explorer's own slider.
+ *
+ * It is a renderer-level clipping plane rather than a list on a few materials,
+ * so one plane slices everything at once — casing, steel shell, board and the
+ * chips on it. What the cut exposes is the real interior of the assembly, not a
+ * stand-in for it: the same geometry, opened.
+ *
+ * `at` is the cut plane's position in model millimetres, or null for no cut.
+ */
+export function SectionCut({ at }: { at: number | null }) {
+  const gl = useThree((state) => state.gl);
+
+  useEffect(() => {
+    if (at === null) {
+      gl.clippingPlanes = [];
+      return;
+    }
+    // Keep everything with x below the cut: slide right and the drive opens up.
+    gl.clippingPlanes = [new Plane(new Vector3(-1, 0, 0), at * MODEL_SCALE)];
+    return () => {
+      gl.clippingPlanes = [];
+    };
+  }, [gl, at]);
+
+  return null;
 }
 
 export function ViewerFallback({

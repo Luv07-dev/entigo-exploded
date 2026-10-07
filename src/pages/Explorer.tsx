@@ -336,6 +336,23 @@ function PartDetails({
           {part.detail}
         </p>
 
+        {part.features && part.features.length > 0 && (
+          <div className="mt-4">
+            <span className="label-mono">Look for</span>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {part.features.map((feature) => (
+                <span
+                  key={feature}
+                  className="mono rounded-full px-2.5 py-1 text-[10px]"
+                  style={{ border: "1px solid var(--hairline-strong)", color: "var(--text-secondary)" }}
+                >
+                  {feature}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
         <dl className="mt-4">
           <DetailRow label="Material">{part.materialUse}</DetailRow>
           <DetailRow label="Connects to">{part.connectsTo}</DetailRow>
@@ -379,7 +396,15 @@ function PartDetails({
           </button>
         </div>
 
-        <p className="mono mt-5 text-[10px] leading-relaxed" style={{ color: "var(--text-tertiary)" }}>
+        <p
+          className="mono mt-5 rounded-md px-3 py-2 text-[10px] leading-relaxed"
+          style={{ border: "1px solid var(--hairline)", color: "var(--text-tertiary)" }}
+        >
+          typical design — the parts and board layout {device.name} usually
+          ships with, rebuilt from its own dimensions. Not a scan of your unit.
+        </p>
+
+        <p className="mono mt-3 text-[10px] leading-relaxed" style={{ color: "var(--text-tertiary)" }}>
           step {step} in the list · {total} parts in this model
         </p>
       </div>
@@ -524,6 +549,16 @@ function BottomSheet({
 /*  Page                                                                      */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Turns the slider's 0..1 into a cut position along the drive, in millimetres.
+ * It runs from just inside the tail to just inside the nose, so both ends of the
+ * slider do something: at either extreme most of the drive is still standing.
+ */
+function sectionAmount(device: Device, t: number): number {
+  const half = Math.max(6, device.envelope[0] / 2);
+  return half * (1 - 2 * t) * 0.92;
+}
+
 export default function Explorer() {
   const { deviceId } = useParams<{ deviceId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -533,6 +568,12 @@ export default function Explorer() {
   const explodeRef = useRef(0);
   const [mode, setMode] = useState<"normal" | "xray">("normal");
   const [isolate, setIsolate] = useState(false);
+  /*
+   * The section cut, as a position along the drive in millimetres, or null for
+   * an uncut model. It is the one control that shows what is inside without
+   * taking anything apart, so it is a toggle plus a slider rather than a mode.
+   */
+  const [section, setSection] = useState<number | null>(null);
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   const [removedIds, setRemovedIds] = useState<Set<string>>(new Set());
   const [teardown, setTeardown] = useState(false);
@@ -723,6 +764,29 @@ export default function Explorer() {
             Isolate
           </ToolButton>
           <ToolButton
+            active={section !== null}
+            onClick={() => setSection(section === null ? 0.42 : null)}
+            title="Slice through the shell and look inside"
+          >
+            Section
+          </ToolButton>
+          {section !== null && (
+            <div className="flex shrink-0 items-center gap-2 pl-1">
+              <input
+                type="range"
+                min={4}
+                max={96}
+                value={Math.round(section * 100)}
+                onChange={(event) => setSection(clamp01(Number(event.target.value) / 100))}
+                className="h-1 w-24 cursor-pointer accent-white"
+                aria-label="Section cut position"
+              />
+              <span className="mono tnum w-9 text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+                {String(Math.round(section * 100)).padStart(2, "0")}%
+              </span>
+            </div>
+          )}
+          <ToolButton
             disabled={hiddenCount === 0}
             onClick={() => setHiddenIds(new Set())}
             title="Bring back every hidden part"
@@ -757,6 +821,7 @@ export default function Explorer() {
               setExplodeValue(0);
               setMode("normal");
               setIsolate(false);
+              setSection(null);
               setHiddenIds(new Set());
               setRemovedIds(new Set());
               setTeardown(false);
@@ -809,6 +874,7 @@ export default function Explorer() {
             hiddenIds={hiddenIds}
             removedIds={removedIds}
             focusNonce={focusNonce}
+            section={section === null ? null : sectionAmount(device, section)}
             onHoverPart={setHoveredId}
             onSelectPart={(id) => focusPart(id)}
             onPointerMissed={() => setSelectedId(null)}

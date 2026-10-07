@@ -1,17 +1,22 @@
-import { MeshStandardMaterial, type MeshStandardMaterialParameters } from "three";
-
+import {
+  MeshPhysicalMaterial,
+  type MeshPhysicalMaterialParameters,
+  type Texture,
+} from "three";
 
 /**
  * A material is referenced by id from a device's part list. Keeping the visual
  * spec separate from the geometry means a new device only needs to reuse ids
  * that already exist here (or add one entry).
  *
- * The palette is deliberately restrained: mostly graphite, metal and glass, so
- * the model reads as a real object on a black ground. The two saturated
- * materials (solder mask green, gold contacts) are what real hardware looks
- * like, not decoration.
+ * Everything here is a MeshPhysicalMaterial, because the parts that matter are
+ * the ones physical shading is for: clearcoat on a solder mask, sheen on a
+ * moulded shell, anisotropy on brushed steel, transmission on a translucent cap.
+ * The palette itself is deliberately restrained — graphite, metal, ceramic and
+ * gold, the colours real hardware is — so the model reads as an object on a
+ * black ground rather than as a render.
  */
-export interface MaterialSpec extends MeshStandardMaterialParameters {
+export interface MaterialSpec extends MeshPhysicalMaterialParameters {
   /** Plain-language material name, used in the details panel. */
   label: string;
   /** Where the material came from, shown as a one-line spec. */
@@ -20,6 +25,8 @@ export interface MaterialSpec extends MeshStandardMaterialParameters {
 
 export type MaterialId =
   | "metalShell"
+  | "steelBrushed"
+  | "copper"
   | "gold"
   | "solderMask"
   | "silkscreen"
@@ -30,31 +37,65 @@ export type MaterialId =
   | "ledLens"
   | "plasticBody"
   | "plasticShell"
+  | "plasticClear"
   | "rubber";
+
+/** Maps generated for a part, attached at build time. */
+export interface MaterialMaps {
+  map?: Texture | null;
+  normalMap?: Texture | null;
+  roughnessMap?: Texture | null;
+  anisotropyMap?: Texture | null;
+  /** Multiplier for a shallow mould-texture normal map. */
+  normalScale?: number;
+}
 
 export const MATERIALS: Record<MaterialId, MaterialSpec> = {
   metalShell: {
     label: "Nickel-plated steel",
-    note: "0.3 mm stamped",
+    note: "0.3 mm stamped, brushed",
     color: "#b4b9c0",
     metalness: 1,
-    roughness: 0.28,
+    roughness: 0.35,
     envMapIntensity: 1.4,
+    anisotropy: 0.55,
+    anisotropyRotation: Math.PI / 2,
+  },
+  steelBrushed: {
+    label: "Brushed stainless",
+    note: "0.6 mm sheet",
+    color: "#a9aeb4",
+    metalness: 1,
+    roughness: 0.32,
+    envMapIntensity: 1.5,
+    anisotropy: 0.75,
+    anisotropyRotation: Math.PI / 2,
+  },
+  copper: {
+    label: "Rolled copper",
+    note: "35 µm finished, ENIG",
+    color: "#8c6239",
+    metalness: 1,
+    roughness: 0.42,
+    envMapIntensity: 1.1,
   },
   gold: {
     label: "Gold-flashed copper",
     note: "0.05 µm Au over Ni",
     color: "#c9a558",
     metalness: 1,
-    roughness: 0.24,
+    roughness: 0.25,
     envMapIntensity: 1.5,
   },
   solderMask: {
     label: "FR-4 fibreglass",
-    note: "green solder mask",
+    note: "liquid photo-imageable mask",
     color: "#1b5c3b",
-    metalness: 0.08,
+    metalness: 0.05,
     roughness: 0.62,
+    // A solder mask is a smooth, slightly glossy coating over raw fibreglass.
+    clearcoat: 0.45,
+    clearcoatRoughness: 0.32,
   },
   silkscreen: {
     label: "Epoxy silkscreen ink",
@@ -67,29 +108,36 @@ export const MATERIALS: Record<MaterialId, MaterialSpec> = {
     label: "Moulded epoxy",
     note: "transfer-moulded",
     color: "#131315",
-    metalness: 0.28,
-    roughness: 0.52,
+    metalness: 0.22,
+    roughness: 0.48,
+    clearcoat: 0.2,
+    clearcoatRoughness: 0.5,
   },
   crystalCan: {
     label: "Plated quartz can",
     note: "HC-49/S package",
     color: "#c6ccd2",
-    metalness: 0.9,
-    roughness: 0.3,
+    metalness: 0.95,
+    roughness: 0.28,
+    envMapIntensity: 1.4,
+    anisotropy: 0.3,
   },
   ceramic: {
     label: "Multilayer ceramic",
     note: "X5R dielectric",
     color: "#b5a48f",
     metalness: 0.05,
-    roughness: 0.68,
+    roughness: 0.62,
+    sheen: 0.25,
+    sheenRoughness: 0.6,
   },
   polyimide: {
     label: "Polyimide film",
     note: "amber, 25 µm",
     color: "#a8762f",
     metalness: 0.15,
-    roughness: 0.5,
+    roughness: 0.45,
+    clearcoat: 0.3,
   },
   ledLens: {
     label: "Epoxy lens",
@@ -98,22 +146,43 @@ export const MATERIALS: Record<MaterialId, MaterialSpec> = {
     emissive: "#3ce07d",
     emissiveIntensity: 2.4,
     metalness: 0.05,
-    roughness: 0.25,
+    roughness: 0.18,
+    transmission: 0.55,
+    thickness: 0.4,
+    ior: 1.5,
   },
   plasticBody: {
     label: "ABS/PC blend",
     note: "moulded, matte",
     color: "#2b2f34",
-    metalness: 0.18,
-    roughness: 0.46,
+    metalness: 0.1,
+    roughness: 0.52,
     envMapIntensity: 0.9,
+    // Injection-moulded plastic is not a CAD surface: a little sheen and a fine
+    // mould texture is what stops it reading as a solid colour fill.
+    sheen: 0.45,
+    sheenRoughness: 0.75,
   },
   plasticShell: {
     label: "Polycarbonate",
     note: "moulded, matte",
     color: "#1d2024",
-    metalness: 0.12,
-    roughness: 0.55,
+    metalness: 0.08,
+    roughness: 0.58,
+    sheen: 0.4,
+    sheenRoughness: 0.8,
+  },
+  plasticClear: {
+    label: "Translucent polycarbonate",
+    note: "moulded, 1.2 mm wall",
+    color: "#cfd6dd",
+    metalness: 0,
+    roughness: 0.22,
+    transmission: 0.62,
+    thickness: 1.2,
+    ior: 1.48,
+    clearcoat: 0.5,
+    clearcoatRoughness: 0.25,
   },
   rubber: {
     label: "TPE soft touch",
@@ -121,6 +190,8 @@ export const MATERIALS: Record<MaterialId, MaterialSpec> = {
     color: "#0e0f11",
     metalness: 0,
     roughness: 0.95,
+    sheen: 0.2,
+    sheenRoughness: 0.9,
   },
 };
 
@@ -128,12 +199,28 @@ export const MATERIALS: Record<MaterialId, MaterialSpec> = {
  * Build a fresh material instance. Each part gets its own copy so hover and
  * selection highlighting never bleeds between parts.
  *
- * `tint` overrides the pigment only. The material family — its roughness,
- * metalness and response to the studio lights — stays whatever the id says, so
- * the details panel can still describe it honestly, and two drives can share a
- * material without sharing a colour.
+ * `tint` overrides the pigment only: the material family — its roughness,
+ * metalness, clearcoat and response to the studio lights — stays whatever the
+ * id says, so the details panel can still describe it honestly and two drives
+ * can share a material without sharing a colour.
+ *
+ * `maps` carries the generated textures for this specific part. They are shared
+ * between materials (one board texture serves every board of that variant) and
+ * owned by the texture cache, so a material must never dispose them.
  */
-export function createMaterial(id: MaterialId, tint?: string): MeshStandardMaterial {
+export function createMaterial(id: MaterialId, tint?: string, maps?: MaterialMaps): MeshPhysicalMaterial {
   const { label: _label, note: _note, ...params } = MATERIALS[id];
-  return new MeshStandardMaterial(tint ? { ...params, color: tint } : { ...params });
+  const material = new MeshPhysicalMaterial({ ...params, ...(tint ? { color: tint } : {}) });
+  if (maps) {
+    if (maps.map) material.map = maps.map;
+    if (maps.roughnessMap) material.roughnessMap = maps.roughnessMap;
+    if (maps.normalMap) {
+      material.normalMap = maps.normalMap;
+      const scale = maps.normalScale ?? 0.55;
+      material.normalScale.set(scale, scale);
+    }
+    if (maps.anisotropyMap) material.anisotropyMap = maps.anisotropyMap;
+    if (maps.map || maps.normalMap || maps.roughnessMap) material.needsUpdate = true;
+  }
+  return material;
 }

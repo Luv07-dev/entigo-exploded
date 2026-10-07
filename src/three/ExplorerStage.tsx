@@ -3,7 +3,7 @@ import { OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
 import { Box3, Vector3, type PerspectiveCamera } from "three";
 import { DeviceModel, type ExplodeTarget, type ViewMode } from "./DeviceModel";
-import { ViewerCanvas } from "./ViewerCanvas";
+import { SectionCut, ViewerCanvas } from "./ViewerCanvas";
 import {
   FRAMING,
   HOME_DIRECTION,
@@ -183,6 +183,8 @@ export interface ExplorerStageProps {
   hiddenIds: ReadonlySet<string>;
   removedIds: ReadonlySet<string>;
   focusNonce: number;
+  /** Section cut position in model millimetres, or null for a whole model. */
+  section?: number | null;
   onHoverPart?: (id: string | null) => void;
   onSelectPart?: (id: string) => void;
   onPointerMissed?: () => void;
@@ -198,6 +200,7 @@ export function ExplorerStage({  device,
   hiddenIds,
   removedIds,
   focusNonce,
+  section = null,
   onHoverPart,
   onSelectPart,
   onPointerMissed,
@@ -222,6 +225,7 @@ export function ExplorerStage({  device,
         framing={framing}
         enabled
       />
+      <SectionCut at={section} />
       <DeviceModel
         device={device}
         target={explode}

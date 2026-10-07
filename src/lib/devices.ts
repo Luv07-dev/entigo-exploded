@@ -1,5 +1,6 @@
 import { PENDRIVE_DEVICES } from "./pendrive";
 import type { MaterialId } from "./materials";
+import type { ChipMark, PcbPlacement } from "./variant";
 
 /* -------------------------------------------------------------------------- */
 /*  Schema                                                                    */
@@ -41,6 +42,18 @@ export type PartShape =
       corner: number;
       /** Which way the pocket opens — towards the other half. */
       open: "up" | "down";
+      /** Width of the board the seat rails and ribs are cut for. */
+      seatWidth?: number;
+      /** Ridges that press the board down onto its seat. */
+      ribs?: boolean;
+      /** Snap-fit hooks, as a count: two to four along each wall. */
+      clips?: number;
+      /** Screw posts, as a count: two or four. */
+      bosses?: number;
+      /** The ultrasonic weld ridge that fuses this half to the other. */
+      weld?: boolean;
+      /** The opening the plug shell leaves through, cut to the shell's own size. */
+      plugExit?: { height: number; width: number };
     }
   /** Folded steel or a moulded cover: four walls and one closed end. */
   | {
@@ -52,6 +65,37 @@ export type PartShape =
       dimples?: boolean;
       /** Gripping ridges inside a friction cap. */
       ribs?: boolean;
+      /** The retention bump a cap clicks over on its way on. */
+      bumps?: boolean;
+    }
+  /**
+   * A USB Type-A plug shell: an extruded rounded-rectangle profile with a hole
+   * through it, so the tube is hollow and you can look into the opening and see
+   * the tongue, rather than a solid block where a plug should be.
+   */
+  | {
+      kind: "plugShell";
+      length: number;
+      height: number;
+      width: number;
+      wall: number;
+      /** The four pressed dents that catch a port's spring fingers. */
+      dimples?: boolean;
+    }
+  /**
+   * The gold contacts on the board's tongue: four for USB 2.0, or four plus a
+   * second row of five for USB 3.0, on USB's own 2.6 mm pitch.
+   */
+  | {
+      kind: "fingers";
+      count: number;
+      length: number;
+      thickness: number;
+      span: number;
+      /** How far a second row is set back from the first, in millimetres. */
+      stagger?: number;
+      /** The amber stiffener the pads are plated onto. */
+      stiffener?: boolean;
     }
   /** A printed circuit board: wide tail, narrow contact tongue, footprints. */
   | {
@@ -62,8 +106,19 @@ export type PartShape =
       /** Length of the narrow front section that slides inside the plug shell. */
       tongue: number;
       tongueWidth: number;
-      /** Silkscreen outlines: [centre x, centre z, length, width] in board space. */
-      footprints?: Array<[number, number, number, number]>;
+      /**
+       * Which drive this board belongs to. It seeds the whole surface — mask,
+       * copper, vias, silkscreen — so two boards are never the same drawing.
+       */
+      variant: string;
+      /** Solder mask colour: what actually tells cheap boards apart. */
+      mask?: string;
+      /** Contacts on the tongue: 4 for USB 2.0, 9 for USB 3.0. */
+      fingers?: number;
+      /** How many copper layers the board is made of. */
+      layers?: 2 | 4;
+      /** Where this board's components actually sit, in board millimetres. */
+      placements?: PcbPlacement[];
     }
   /** A chip package, with its terminals and its index mark. */
   | {
@@ -73,6 +128,10 @@ export type PartShape =
       dot?: boolean;
       /** A glowing lid, for an indicator rather than a memory package. */
       lens?: boolean;
+      /** The laser marking etched into the lid. */
+      mark?: ChipMark;
+      /** Terminal count, where the package has one to count. */
+      pins?: number;
     }
   /** Several small passives loose in one place on a board. */
   | {
@@ -103,6 +162,12 @@ export interface Part {
   detail: string;
   /** How it connects to the parts around it. */
   connectsTo: string;
+  /**
+   * The sub-features to look at once the camera is close on this part: the
+   * things you can actually see and touch, in the words a technician would use
+   * for them. Rendered as callout chips in the part panel.
+   */
+  features?: string[];
   /** Rest position in millimetres, device space (X = length, Y = up, Z = width). */
   position: [number, number, number];
   /** Offset at full explosion, in millimetres. */
@@ -235,7 +300,9 @@ const PENDRIVE_PARTS: Part[] = [
     position: [-22, 0, 0],
     explode: [-30, 3, 0],
     teardownOrder: 1,
-    shape: { kind: "box", size: [15, 6.4, 13.6] },
+    // Hollow, open towards the body, with the two ridges and the retention bump
+    // that grip the shell — and the reason a cap clicks on and then rots loose.
+    shape: { kind: "tube", size: [15, 6.4, 13.6], wall: 0.8, open: "+x", ribs: true, bumps: true },
   },
   {
     id: "casing-upper",
@@ -251,7 +318,19 @@ const PENDRIVE_PARTS: Part[] = [
     position: [6, 2.6, 0],
     explode: [3, 26, 0],
     teardownOrder: 2,
-    shape: { kind: "plate", size: [44, 18], thickness: 4.4, corner: 3.6 },
+    shape: {
+      kind: "tray",
+      size: [44, 18],
+      height: 5.2,
+      wall: 0.8,
+      corner: 3.6,
+      open: "down",
+      seatWidth: 13.5,
+      ribs: true,
+      clips: 4,
+      weld: true,
+      plugExit: { height: 4.5, width: 12 },
+    },
   },
   {
     id: "casing-lower",
@@ -267,7 +346,19 @@ const PENDRIVE_PARTS: Part[] = [
     position: [6, -2.6, 0],
     explode: [3, -26, 0],
     teardownOrder: 3,
-    shape: { kind: "plate", size: [44, 18], thickness: 4.4, corner: 3.6 },
+    shape: {
+      kind: "tray",
+      size: [44, 18],
+      height: 5.2,
+      wall: 0.8,
+      corner: 3.6,
+      open: "up",
+      seatWidth: 13.5,
+      ribs: true,
+      clips: 4,
+      weld: true,
+      plugExit: { height: 4.5, width: 12 },
+    },
   },
   {
     id: "keyring-loop",
@@ -296,10 +387,12 @@ const PENDRIVE_PARTS: Part[] = [
       "Stamped from one sheet and folded into a tube. The two small dimples on the top wall are what you feel as a click when the drive seats: they catch the port's spring fingers. The shell is also the ground connection.",
     connectsTo:
       "Pressed into the front opening of the casing. Slips over the contact tongue. Ties to PCB ground.",
+    features: ["flared lip", "retention dimples", "folded seam", "rear solder tabs"],
     position: [-22, 0, 0],
     explode: [-30, 14, 0],
     teardownOrder: 5,
-    shape: { kind: "box", size: [12, 4.5, 12] },
+    // Outer 12.0 × 4.5 mm, 0.3 mm wall, hollow, open at the front.
+    shape: { kind: "plugShell", length: 12, height: 4.5, width: 12, wall: 0.3, dimples: true },
   },
   {
     id: "write-protect",
@@ -328,26 +421,56 @@ const PENDRIVE_PARTS: Part[] = [
       "Two copper layers on a fibreglass core. The front narrows to 11.8 mm so it fits inside the metal shell — that narrow end is the contact tongue. The white lines are silkscreen: part numbers for whoever has to repair it.",
     connectsTo:
       "Stacks on the lower casing rails. Front edge becomes the tongue. Every component is soldered to its pads.",
+    features: ["gold fingers", "NAND pad", "crystal pad", "vias", "silkscreen", "test points"],
     position: [1, 0, 0],
     explode: [0, -8, 0],
     teardownOrder: 7,
-    shape: { kind: "box", size: [46, 0.9, 13.5] },
+    // Board-local millimetres: every component below is at its own rest position
+    // minus the board's own, so the plan draws around the parts that are there.
+    shape: {
+      kind: "board",
+      length: 46,
+      thickness: 0.9,
+      width: 13.5,
+      tongue: 11.5,
+      tongueWidth: 11.6,
+      variant: "kingston-dt",
+      mask: "#1b5c3b",
+      fingers: 9,
+      layers: 2,
+      placements: [
+        { id: "controller", role: "controller", x: 2, z: 0, length: 7, width: 7, side: "front", pins: 32, designator: "U1" },
+        { id: "nand", role: "nand", x: 15, z: 0, length: 15, width: 11, side: "front", pins: 48, designator: "U2" },
+        { id: "crystal", role: "crystal", x: -7, z: 4.2, length: 3.2, width: 2.5, side: "front", designator: "Y1" },
+        { id: "cap-1", role: "cap", x: -14.75, z: -4.95, length: 0.9, width: 0.5, side: "front", designator: "C1" },
+        { id: "cap-2", role: "cap", x: -9.25, z: -4.95, length: 0.9, width: 0.5, side: "front", designator: "C2" },
+        { id: "cap-3", role: "cap", x: -14.75, z: -2.25, length: 0.9, width: 0.5, side: "front", designator: "C3" },
+        { id: "cap-4", role: "cap", x: -9.25, z: -2.25, length: 0.9, width: 0.5, side: "front", designator: "C4" },
+        { id: "r-1", role: "resistor", x: -9.9, z: -6.475, length: 1, width: 0.55, side: "front", designator: "R1" },
+        { id: "r-2", role: "resistor", x: -5.1, z: -6.475, length: 1, width: 0.55, side: "front", designator: "R2" },
+        { id: "r-3", role: "resistor", x: -9.9, z: -2.725, length: 1, width: 0.55, side: "front", designator: "R3" },
+        { id: "led", role: "led", x: 21.5, z: 0, length: 1.6, width: 0.8, side: "front", designator: "D1" },
+      ],
+    },
   },
   {
     id: "contact-plate",
     name: "Contact plate",
-    spec: "4 pads · 6 × 1.7 mm, 2.6 mm pitch",
+    spec: "9 contacts · 6 × 1.7 mm, 2.6 mm pitch",
     material: "gold",
     materialUse: "Gold flash over nickel over copper",
-    summary: "The four surfaces that carry power and data into the drive.",
+    summary: "The nine surfaces that carry power and data into the drive.",
     detail:
-      "Four flat pads on the tongue, at the pitch USB specifies. They are gold-flashed because gold does not oxidise — a drive that lived in a pocket for ten years still makes contact. Under the pads is an amber polyimide stiffener so the tongue cannot flex.",
+      "Nine flat pads on the tongue, at the pitch USB specifies: four in the row nearest the tip and five more behind them, which is what makes this a USB 3.0 plug rather than a 2.0 one. They are gold-flashed because gold does not oxidise — a drive that lived in a pocket for ten years still makes contact. Under the pads is an amber polyimide stiffener so the tongue cannot flex.",
     connectsTo:
       "Plated onto the PCB tongue. Rubbed by the port's spring contacts when inserted.",
+    features: ["gold fingers", "chamfered lead-in", "second contact row", "polyimide stiffener"],
     position: [-22.6, 0.61, 0],
     explode: [-26, 20, 0],
     teardownOrder: 8,
-    shape: { kind: "box", size: [6, 0.4, 11.6] },
+    // Nine: four USB 2.0 contacts, and the second row of five behind them that
+    // is the only visible difference between a 2.0 and a 3.0 plug.
+    shape: { kind: "fingers", count: 9, length: 6, thickness: 0.36, span: 11.6, stagger: 1.6 },
   },
   {
     id: "nand",
@@ -360,10 +483,18 @@ const PENDRIVE_PARTS: Part[] = [
       "One die of flash cells, each holding a few dozen electrons to mean a 1. Nothing moves; the data is charge sitting in an insulated well. Floats are erased and rewritten as you save files. When the wells stop holding charge, the drive is dead.",
     connectsTo:
       "Soldered to the board by 48 legs. Talks to the controller over an 8-bit parallel bus.",
+    features: ["laser marking", "pin-1 dot", "gull-wing leads", "bevelled package"],
     position: [16, 1.05, 0],
     explode: [8, 24, 0],
     teardownOrder: 9,
-    shape: { kind: "box", size: [15, 1.2, 11] },
+    shape: {
+      kind: "chip",
+      size: [15, 1.2, 11],
+      legs: "gullwing",
+      dot: true,
+      pins: 48,
+      mark: { maker: "KIOXIA", part: "TC58NVG2S0H", date: "2411", extra: "32G·2L" },
+    },
   },
   {
     id: "controller",
@@ -376,10 +507,18 @@ const PENDRIVE_PARTS: Part[] = [
       "The smallest chip doing the most work. It answers USB requests, runs a wear-levelling map so writes spread evenly across the cells, and corrects bit errors. There is no firmware you can reflash: it is baked into masked ROM.",
     connectsTo:
       "Sits between the four USB contacts and the NAND. Reads the crystal for its clock and the LED for status.",
+    features: ["exposed pads", "pin-1 dot", "part marking", "ground pad"],
     position: [3, 1.0, 0],
     explode: [-2, 28, 0],
     teardownOrder: 10,
-    shape: { kind: "box", size: [7, 1.1, 7] },
+    shape: {
+      kind: "chip",
+      size: [7, 1.1, 7],
+      legs: "none",
+      dot: true,
+      pins: 32,
+      mark: { maker: "KINGSTON", part: "DT-USB3", date: "2411", extra: "QFN-32" },
+    },
   },
   {
     id: "crystal",
@@ -392,10 +531,17 @@ const PENDRIVE_PARTS: Part[] = [
       "A sliver of quartz cut to vibrate at exactly 12 MHz. A voltage across it makes it ring, and the controller divides that ring down into USB's 480 Mbps timing. Wrong clock, no connection. It sits flat because a tall can would simply not fit under the casing.",
     connectsTo:
       "Two pads beside the controller, plus two load capacitors to ground.",
+    features: ["stamped frequency", "drawn-can seam", "end pads"],
     position: [-6, 0.85, 4.2],
     explode: [-18, 22, 12],
     teardownOrder: 11,
-    shape: { kind: "box", size: [3.2, 0.8, 2.5] },
+    // Two end pads and a seam across the lid, stamped with the frequency.
+    shape: {
+      kind: "chip",
+      size: [3.2, 0.8, 2.5],
+      legs: "pads",
+      mark: { maker: "12.000", part: "MHz", date: "", light: true },
+    },
   },
   {
     id: "caps",
@@ -411,8 +557,8 @@ const PENDRIVE_PARTS: Part[] = [
     position: [-11, 0.9, -3.6],
     explode: [-20, -20, -14],
     teardownOrder: 12,
-    // Four packages in one place: the box is the cluster, not one capacitor.
-    shape: { kind: "box", size: [6.4, 1.0, 3.2] },
+    // Four packages in one place: the cluster is the footprint, not the part.
+    shape: { kind: "cluster", size: [6.4, 0.55, 3.2], count: 4, body: "mlcc" },
   },
   {
     id: "resistors",
@@ -428,7 +574,7 @@ const PENDRIVE_PARTS: Part[] = [
     position: [-6.5, 0.75, -4.6],
     explode: [-6, -22, -16],
     teardownOrder: 13,
-    shape: { kind: "box", size: [5.8, 0.64, 4.3] },
+    shape: { kind: "cluster", size: [5.8, 0.6, 4.3], count: 3, body: "resistor" },
   },
   {
     id: "led",
@@ -444,7 +590,7 @@ const PENDRIVE_PARTS: Part[] = [
     position: [22.5, 0.7, 0],
     explode: [20, 20, 10],
     teardownOrder: 14,
-    shape: { kind: "box", size: [1.6, 0.7, 0.8] },
+    shape: { kind: "chip", size: [1.6, 0.7, 0.8], legs: "none", lens: true },
   },
 ];
 
