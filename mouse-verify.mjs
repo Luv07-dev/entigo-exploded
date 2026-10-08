@@ -9,6 +9,7 @@
  */
 import { createServer } from "vite";
 import { Box3, Vector3 } from "three";
+import { readFileSync } from "node:fs";
 
 const server = await createServer({
   server: { middlewareMode: true, hmr: false },
@@ -29,6 +30,15 @@ const failures = [];
 function check(name, condition, detail = "") {
   if (condition) pass += 1;
   else failures.push(`${name}${detail ? ` — ${detail}` : ""}`);
+}
+
+/** A bad instance matrix renders a screw in the wrong place, silently. */
+function instanceMatricesFinite(mesh) {
+  const array = mesh.instanceMatrix.array;
+  for (let i = 0; i < array.length; i += 1) {
+    if (!Number.isFinite(array[i])) return false;
+  }
+  return true;
 }
 
 const mice = DEVICE_LIBRARY.devices.filter((d) => d.category === "mouse" && d.status === "live");
@@ -72,6 +82,7 @@ for (const device of mice) {
   const parts = getPartsInTeardownOrder(device);
   let triangles = 0;
   let meshes = 0;
+  let instanced = 0;
   let cutouts = 0;
 
   for (const part of parts) {
@@ -90,10 +101,22 @@ for (const device of mice) {
     check(`${device.id}/${part.id}: has geometry`, local.length > 0);
     meshes += local.length;
 
+    // Count what the GPU actually draws. An InstancedMesh uploads its geometry
+    // once and draws it once per instance — how the skates, the screws and the
+    // LED row share one shape — so the budget has to multiply by the instance
+    // count rather than credit the sharing as a saving.
     for (const m of local) {
-      if (m.geometry.index) triangles += m.geometry.index.count / 3;
-      else if (m.geometry.getAttribute("position")) {
-        triangles += m.geometry.getAttribute("position").count / 3;
+      const per = m.isInstancedMesh ? Math.max(1, m.count) : 1;
+      if (m.isInstancedMesh) instanced += 1;
+      const count = m.geometry.index
+        ? m.geometry.index.count / 3
+        : m.geometry.getAttribute("position")
+          ? m.geometry.getAttribute("position").count / 3
+          : 0;
+      triangles += count * per;
+      if (m.isInstancedMesh) {
+        check(`${device.id}/${part.id}: instanced draw is shared`, m.count > 1, `${m.count} instances`);
+        check(`${device.id}/${part.id}: instance matrices finite`, instanceMatricesFinite(m));
       }
     }
 
@@ -180,6 +203,9 @@ for (const device of mice) {
   }
 
   check(`${device.id}: under 150k triangles`, triangles < 150000, `${Math.round(triangles)}`);
+  // Repeated hardware must actually be instanced: one mesh per screw, skate
+  // and LED is what turns a mouse into three hundred draw calls.
+  check(`${device.id}: repeated hardware is instanced`, instanced >= 6, `${instanced} instanced meshes`);
 
   /* ---- the envelope is the assembled model, not a guess ---------------- */
   const assembled = new Box3();
@@ -249,9 +275,9 @@ for (const device of mice) {
     `first is ${parts[0].id}`,
   );
   allTriangles += triangles;
-  totals.push({ id: device.id, triangles: Math.round(triangles), meshes, cutouts, parts: parts.length });
+  totals.push({ id: device.id, triangles: Math.round(triangles), meshes, instanced, cutouts, parts: parts.length });
   console.log(
-    `${device.id.padEnd(20)} ${String(Math.round(triangles)).padStart(6)} tris · ${String(meshes).padStart(4)} meshes · ${String(parts.length).padStart(3)} parts`,
+    `${device.id.padEnd(20)} ${String(Math.round(triangles)).padStart(6)} tris · ${String(meshes).padStart(4)} meshes · ${String(instanced).padStart(3)} instanced · ${String(parts.length).padStart(3)} parts`,
   );
 }
 
@@ -308,6 +334,55 @@ check(
   "wireless mice carry a radio",
   ["ornix-air-220", "tavel-vertical-v2", "zyln-nova-w6"].every((id) => has(id, "radio")),
 );
+
+/* ------------------------------------------------------------------ */
+/*  Part info: name, material, dimensions, connection, plain function   */
+/* ------------------------------------------------------------------ */
+
+for (const device of mice) {
+  for (const part of device.parts) {
+    const tag = `${device.id}/${part.id}`;
+    check(`${tag}: names the part`, Boolean(part.name?.trim()));
+    check(`${tag}: names how the material is used`, Boolean(part.materialUse?.trim()));
+    check(`${tag}: one-sentence function`, Boolean(part.summary?.trim()));
+    check(`${tag}: says what it connects to`, Boolean(part.connectsTo?.trim()));
+    check(`${tag}: explains itself in plain words`, Boolean(part.detail?.trim()));
+    check(
+      `${tag}: carries a real dimension`,
+      /\d/.test(`${part.spec} ${part.detail}`),
+      `${part.spec}`,
+    );
+  }
+}
+
+const prose = mice.flatMap((d) => d.parts.map((p) => `${p.spec} ${p.detail} ${p.summary}`));
+check(
+  "a switch rating is quoted as typical",
+  prose.some((text) => /million clicks/i.test(text) && /typical/i.test(text)),
+);
+check(
+  "the sensor's DPI range is quoted",
+  prose.some((text) => /dpi/i.test(text) && /\d{3,}/.test(text)),
+);
+
+/* ------------------------------------------------------------------ */
+/*  The part panel labels the model a typical design                    */
+/* ------------------------------------------------------------------ */
+
+const explorerSource = readFileSync(new URL("./src/pages/Explorer.tsx", import.meta.url), "utf8");
+check(
+  "the part panel says typical design, not a scan",
+  explorerSource.includes("typical design") &&
+    explorerSource.toLowerCase().includes("not a scan"),
+);
+for (const device of mice) {
+  const text = `${device.tagline} ${device.description}`.toLowerCase();
+  check(
+    `${device.id}: copy describes a typical design`,
+    /typical[\w -]{0,40}design/.test(text),
+    text.slice(0, 90),
+  );
+}
 
 /* ------------------------------------------------------------------ */
 /*  Marks and colourways: no two mice share either                      */

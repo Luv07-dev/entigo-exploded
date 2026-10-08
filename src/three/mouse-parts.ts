@@ -1,4 +1,16 @@
-import { BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, Path, Shape } from "three";
+import {
+  BufferAttribute,
+  BufferGeometry,
+  DoubleSide,
+  Group,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  Path,
+  Quaternion,
+  Shape,
+  Vector3,
+} from "three";
 import {
   buildPartShape,
   cylinderGeometry,
@@ -45,6 +57,49 @@ function mesh(
   m.castShadow = true;
   m.receiveShadow = true;
   return m;
+}
+
+/** Where one copy of an instanced shape sits, in part-local millimetres. */
+interface Placement {
+  at: [number, number, number];
+  /** Turn about the vertical axis — enough for a screw slot or a bracket. */
+  rotationY?: number;
+}
+
+/**
+ * One geometry, drawn many times.
+ *
+ * The four screws under a shell, the pads of a skate and the row of LEDs along
+ * a light strip are the same shape in different places, and giving each one its
+ * own mesh is how a mouse ends up with three hundred of them. They share a
+ * single InstancedMesh instead: the same triangles, one draw call, one
+ * material. Everything above this — the part list, the explode cascade, hover,
+ * selection, X-ray, the section cut — is unchanged, because an instanced mesh
+ * is still a mesh as far as the viewer is concerned.
+ */
+function instanced(
+  geometry: BufferGeometry,
+  material: MaterialId,
+  transforms: Placement[],
+  tint?: string,
+  maps?: MaterialMaps,
+): InstancedMesh {
+  const result = new InstancedMesh(geometry, createMaterial(material, tint, maps), transforms.length);
+  const matrix = new Matrix4();
+  const position = new Vector3();
+  const spin = new Quaternion();
+  const one = new Vector3(1, 1, 1);
+  const up = new Vector3(0, 1, 0);
+  transforms.forEach((transform, index) => {
+    position.set(transform.at[0], transform.at[1], transform.at[2]);
+    spin.setFromAxisAngle(up, transform.rotationY ?? 0);
+    matrix.compose(position, spin, one);
+    result.setMatrixAt(index, matrix);
+  });
+  result.instanceMatrix.needsUpdate = true;
+  result.castShadow = true;
+  result.receiveShadow = true;
+  return result;
 }
 
 /** A slab at a position, in part-local millimetres. */
@@ -613,17 +668,16 @@ export function buildMouseFeet(part: Part, device: Device): Group {
     [-dims.L * 0.28, -(dims.W / 2 - 10)],
     [-dims.L * 0.28, dims.W / 2 - 10],
   ];
-  for (const [x, z] of spots) {
-    group.add(plate(padLength, 0.5, padWidth, [x, 0.1, z], "plasticShell", config.accentTint, 1.6));
-    // The raised edge is what catches on a flipped mat before anything else.
-    group.add(plate(padLength + 0.9, 0.18, padWidth + 0.9, [x, 0.4, z], "plasticShell", config.accentTint, 0.5));
-    // Adhesive under the pad, and the screw head it hides.
-    group.add(plate(padLength - 0.6, 0.1, padWidth - 0.6, [x, -0.2, z], "silkscreen", undefined, 1.2));
-    const head = cylinderGeometry(1.5, 0.5, 16);
-    const screw = mesh(head, "metalShell");
-    screw.position.set(x, -0.5, z);
-    group.add(screw);
-  }
+  // Four skates built from the same three layers: four draws, not sixteen.
+  const at = (y: number): Placement[] => spots.map(([x, z]) => ({ at: [x, y, z] }));
+  group.add(instanced(slabGeometry(padLength, 0.5, padWidth, 1.6), "plasticShell", at(0.1), config.accentTint));
+  // The raised edge is what catches on a flipped mat before anything else.
+  group.add(
+    instanced(slabGeometry(padLength + 0.9, 0.18, padWidth + 0.9, 0.5), "plasticShell", at(0.4), config.accentTint),
+  );
+  // Adhesive under the pad, and the screw head it hides.
+  group.add(instanced(slabGeometry(padLength - 0.6, 0.1, padWidth - 0.6, 1.2), "silkscreen", at(-0.2)));
+  group.add(instanced(cylinderGeometry(1.5, 0.5, 16), "metalShell", at(-0.5)));
   return group;
 }
 
@@ -632,25 +686,23 @@ export function buildMouseScrews(part: Part, device: Device): Group {
   const group = new Group();
   if (!config) return group;
   const dims = mouseLayout(config);
+  const shafts: Placement[] = [];
+  const heads: Placement[] = [];
+  const slots: Placement[] = [];
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       const x = sx * (dims.L / 2 - 13);
       const z = sz * (dims.W / 2 - 11);
       // Shaft down into the boss, head up against the underside of the shell.
-      const shaft = mesh(cylinderGeometry(0.7, 3.4, 12), "metalShell");
-      shaft.position.set(x, -0.6, z);
-      group.add(shaft);
-      const head = mesh(cylinderGeometry(1.5, 1, 18), "metalShell");
-      head.position.set(x, 1.5, z);
+      shafts.push({ at: [x, -0.6, z] });
+      heads.push({ at: [x, 1.5, z] });
       // A Phillips cross, so the head reads as a fastener and not a pin.
-      for (const angle of [0, Math.PI / 2]) {
-        const slot = plate(2.1, 0.24, 0.4, [0, 0.5, 0], "metalShell", undefined, 0.1);
-        slot.rotation.y = angle;
-        head.add(slot);
-      }
-      group.add(head);
+      for (const angle of [0, Math.PI / 2]) slots.push({ at: [x, 2, z], rotationY: angle });
     }
   }
+  group.add(instanced(cylinderGeometry(0.7, 3.4, 12), "metalShell", shafts));
+  group.add(instanced(cylinderGeometry(1.5, 1, 18), "metalShell", heads));
+  group.add(instanced(slabGeometry(2.1, 0.24, 0.4, 0.1), "metalShell", slots));
   return group;
 }
 
@@ -788,11 +840,11 @@ export function buildMousePcb(part: Part, device: Device): Group {
     );
   }
   // The row of test pads a factory probes before the board ever sees a shell.
+  const testPads: Placement[] = [];
   for (let i = 0; i < 6; i += 1) {
-    group.add(
-      plate(1.6, 0.12, 1.6, [-halfLength + 8 + i * 3.2, thickness / 2 + 0.06, -width / 2 + 3.4], "gold", undefined, 0.2),
-    );
+    testPads.push({ at: [-halfLength + 8 + i * 3.2, thickness / 2 + 0.06, -width / 2 + 3.4] });
   }
+  group.add(instanced(slabGeometry(1.6, 0.12, 1.6, 0.2), "gold", testPads));
   return group;
 }
 
@@ -870,13 +922,17 @@ export function buildMicroswitch(part: Part, device: Device): Group {
   }
 
   // Three solder legs, folded down the sides the way a real switch is mounted.
+  const legTops: Placement[] = [];
+  const legSides: Placement[] = [];
   for (let i = 0; i < 3; i += 1) {
     const x = (i - 1) * 1.9;
     for (const side of [-1, 1]) {
-      group.add(plate(0.7, 0.2, 1, [x, -2.3, side * 2.9], "metalShell", undefined, 0.1));
-      group.add(plate(0.7, 1.5, 0.2, [x, -1.6, side * 2.9], "metalShell", undefined, 0.1));
+      legTops.push({ at: [x, -2.3, side * 2.9] });
+      legSides.push({ at: [x, -1.6, side * 2.9] });
     }
   }
+  group.add(instanced(slabGeometry(0.7, 0.2, 1, 0.1), "metalShell", legTops));
+  group.add(instanced(slabGeometry(0.7, 1.5, 0.2, 0.1), "metalShell", legSides));
   return group;
 }
 
@@ -889,12 +945,12 @@ export function buildMiddleSwitch(part: Part, device: Device): Group {
   const actuator = mesh(cylinderGeometry(0.45, 0.9, 14), "plasticShell", "#0f1012");
   actuator.position.set(0, 2.0, 1.5);
   group.add(actuator);
+  const legs: Placement[] = [];
   for (let i = 0; i < 3; i += 1) {
     const x = (i - 1) * 1.4;
-    for (const side of [-1, 1]) {
-      group.add(plate(0.6, 0.2, 0.9, [x, -1.7, side * 2.2], "metalShell", undefined, 0.1));
-    }
+    for (const side of [-1, 1]) legs.push({ at: [x, -1.7, side * 2.2] });
   }
+  group.add(instanced(slabGeometry(0.6, 0.2, 0.9, 0.1), "metalShell", legs));
   return group;
 }
 
@@ -1023,6 +1079,8 @@ export function buildLedStrip(part: Part, device: Device): Group {
   const dims = mouseLayout(config);
   const stripY = -2.4;
 
+  const pipes: Placement[] = [];
+  const diffusers: Placement[] = [];
   // The strip itself runs the inside of the seam, front to tail.
   for (const side of [-1, 1]) {
     group.add(
@@ -1039,20 +1097,20 @@ export function buildLedStrip(part: Part, device: Device): Group {
     // Light pipes carry the glow up the side of the shell, and a diffuser
     // spreads each one so the light reads as a band rather than as dots.
     for (let i = -2; i <= 2; i += 1) {
-      const pipe = plate(3.4, 6.4, 1.1, [i * dims.L * 0.14, stripY + 3.4, side * (dims.halfW - 3)], "plasticClear", config.ledTint, 0.3);
-      group.add(pipe);
-      const diffuser = plate(4.4, 2.2, 0.5, [i * dims.L * 0.14, stripY + 6.6, side * (dims.halfW - 3)], "plasticClear", config.ledTint, 0.4);
-      group.add(diffuser);
+      pipes.push({ at: [i * dims.L * 0.14, stripY + 3.4, side * (dims.halfW - 3)] });
+      diffusers.push({ at: [i * dims.L * 0.14, stripY + 6.6, side * (dims.halfW - 3)] });
     }
   }
+  group.add(instanced(slabGeometry(3.4, 6.4, 1.1, 0.3), "plasticClear", pipes, config.ledTint));
+  group.add(instanced(slabGeometry(4.4, 2.2, 0.5, 0.4), "plasticClear", diffusers, config.ledTint));
   // Addressable LEDs along the strip: each one is its own zone.
+  const leds: Placement[] = [];
   for (let i = -5; i <= 5; i += 1) {
     for (const side of [-1, 1]) {
-      const led = mesh(roundedBoxGeometry([1.5, 0.7, 0.9], 0.15, 2), "ledLens", config.ledTint);
-      led.position.set(i * dims.L * 0.07, stripY, side * (dims.halfW - 3.4));
-      group.add(led);
+      leds.push({ at: [i * dims.L * 0.07, stripY, side * (dims.halfW - 3.4)] });
     }
   }
+  group.add(instanced(roundedBoxGeometry([1.5, 0.7, 0.9], 0.15, 2), "ledLens", leds, config.ledTint));
   // The strip wraps the nose between the light pipes, where the glow reads
   // under the buttons.
   group.add(
