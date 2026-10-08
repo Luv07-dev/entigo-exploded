@@ -598,12 +598,11 @@ function add(name, run) {
 
 add("assembled", () => {
   const order = [
-    "ornix-office-100",
-    "ornix-air-220",
-    "tavel-vertical-v2",
-    "grelt-ember-g4",
-    "nimb-feather-48",
-    "zyln-nova-w6",
+    "dusk-matte-100",
+    "luna-magic-white",
+    "orb-silver-edge",
+    "fnatic-orange-fbx",
+    "flick-midnight-fx",
   ];
   const columns = 3;
   const rows = 2;
@@ -651,11 +650,11 @@ add("assembled", () => {
   });
 
   writePng(`${OUT}/01-assembled-sheet.png`, sheetW, sheetH, sheet);
-  console.log(`assembled: six mice, sheet order ${order.join(", ")}`);
+  console.log(`assembled: ${order.length} mice, sheet order ${order.join(", ")}`);
 });
 
 add("exploded", () => {
-  const device = byId("zyln-nova-w6");
+  const device = byId("fnatic-orange-fbx");
   const triangles = collect(device, { explode: 1 });
   const camera = fitCamera(triangles, { azimuth: 0.62, elevation: 0.36, pad: 1.1, aspect: 1000 / 700 });
   writePng(`${OUT}/02-exploded-zyln-nova-w6.png`, 1000, 700, raster(triangles, { width: 1000, height: 700, camera, background: BG }));
@@ -664,8 +663,8 @@ add("exploded", () => {
 });
 
 add("pcb", () => {
-  const device = byId("grelt-ember-g4");
-  const keep = new Set(["pcb", "sensor", "left-switch", "right-switch", "middle-switch", "radio", "wordmark"]);
+  const device = byId("dusk-matte-100");
+  const keep = new Set(["pcb", "sensor", "left-switch", "right-switch", "middle-switch", "side-buttons", "wordmark"]);
   const triangles = collect(device, { keep: (part) => keep.has(part.id) });
   const camera = fitCamera(triangles, { azimuth: 0.9, elevation: 0.6, pad: 1.05, aspect: 900 / 620 });
   writePng(`${OUT}/03-pcb-sensor-switches.png`, 900, 620, raster(triangles, { width: 900, height: 620, camera, background: BG }));
@@ -673,7 +672,7 @@ add("pcb", () => {
 });
 
 add("wheel", () => {
-  const device = byId("zyln-nova-w6");
+  const device = byId("fnatic-orange-fbx");
   const keep = new Set(["wheel-assembly", "middle-switch"]);
   const triangles = collect(device, { keep: (part) => keep.has(part.id) });
   const camera = fitCamera(triangles, { azimuth: 1.0, elevation: 0.5, pad: 1.02, aspect: 800 / 620 });
@@ -682,7 +681,7 @@ add("wheel", () => {
 });
 
 add("xray", () => {
-  const device = byId("ornix-air-220");
+  const device = byId("luna-magic-white");
   const triangles = collect(device, { xray: true });
   const camera = fitCamera(triangles, { azimuth: 0.7, elevation: 0.44, pad: 1.16, aspect: 900 / 620 });
   writePng(`${OUT}/05-xray-ornix-air-220.png`, 900, 620, raster(triangles, { width: 900, height: 620, camera, background: BG }));
@@ -690,7 +689,7 @@ add("xray", () => {
 });
 
 add("section", () => {
-  const device = byId("ornix-office-100");
+  const device = byId("orb-silver-edge");
   const half = Math.max(6, device.envelope[0] / 2);
   for (const [label, t] of [["42", 0.42], ["50", 0.5]]) {
     for (const side of ["tail", "nose"]) {

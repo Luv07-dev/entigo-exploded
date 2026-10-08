@@ -288,51 +288,74 @@ check("total triangles under 900k for the category", allTriangles < 900000, `${M
 /* ------------------------------------------------------------------ */
 
 const byId = new Map(mice.map((d) => [d.id, d]));
-const has = (id, partId) => byId.get(id)?.parts.some((p) => p.id === partId) ?? false;
+const partsOf = (id) => byId.get(id)?.parts ?? [];
+const has = (id, partId) => partsOf(id).some((p) => p.id === partId);
+const specFor = (id, partId) => partsOf(id).find((p) => p.id === partId)?.spec ?? "";
+const dusk = byId.get("dusk-matte-100");
+const luna = byId.get("luna-magic-white");
+const orb = byId.get("orb-silver-edge");
+const fnatic = byId.get("fnatic-orange-fbx");
+const flick = byId.get("flick-midnight-fx");
+check("wired mouse has a cable and a plug", has("dusk-matte-100", "cable") && has("dusk-matte-100", "usb-plug"));
+check("wired mouse has no battery", !has("dusk-matte-100", "battery"));
+check("office mouse has two plates", has("dusk-matte-100", "left-plate") && has("dusk-matte-100", "right-plate"));
+check("office mouse has two side buttons", has("dusk-matte-100", "side-buttons"));
+check("office mouse has a side LED strip", has("dusk-matte-100", "led-strip"));
 
-check("wired mouse has a cable and a plug", has("ornix-office-100", "cable") && has("ornix-office-100", "usb-plug"));
-check("wired mouse has no battery", !has("ornix-office-100", "battery"));
-check("office mouse has two plates", has("ornix-office-100", "left-plate") && has("ornix-office-100", "right-plate"));
-
-check("wireless office mouse has an AA battery", has("ornix-air-220", "battery"));
-check("wireless office mouse has a cover", has("ornix-air-220", "battery-cover"));
-check("wireless office mouse stores its receiver", has("ornix-air-220", "receiver"));
-check("wireless office mouse has a power slider", has("ornix-air-220", "power-slider"));
-check("wireless office mouse has no cable", !has("ornix-air-220", "cable"));
-
-check("vertical mouse is wireless with USB-C", has("tavel-vertical-v2", "usb-c-port") && !has("tavel-vertical-v2", "cable"));
-check("vertical mouse has a LiPo pouch", has("tavel-vertical-v2", "battery"));
-check("vertical mouse has a thumb rest", has("tavel-vertical-v2", "thumb-rest"));
-check("vertical mouse has thumb buttons", has("tavel-vertical-v2", "side-buttons"));
-const vertical = byId.get("tavel-vertical-v2");
+check("wireless office mouse has an AA battery", has("luna-magic-white", "battery"));
+check("wireless office mouse has a cover", has("luna-magic-white", "battery-cover"));
+check("wireless office mouse stores its receiver", has("luna-magic-white", "receiver"));
+check("wireless office mouse has a power slider", has("luna-magic-white", "power-slider"));
+check("wireless office mouse has no cable", !has("luna-magic-white", "cable"));
 check(
-  "vertical mouse is taller than it is long",
-  vertical.envelope[1] > vertical.envelope[0] * 0.8,
-  `${vertical.envelope.join(" × ")}`,
+  "wireless office mouse is described as sleek/slim/compact",
+  luna.description.toLowerCase().includes("slim") ||
+    luna.description.toLowerCase().includes("compact"),
+  luna.description.slice(0, 90),
 );
 
-check("budget gaming mouse has an RGB strip", has("grelt-ember-g4", "led-strip"));
-check("budget gaming mouse has a weight tray", has("grelt-ember-g4", "weight-tray"));
-check("budget gaming mouse has a DPI button", has("grelt-ember-g4", "dpi-button"));
-check("budget gaming mouse is braided", byId.get("grelt-ember-g4").parts.some((p) => p.id === "cable" && p.material === "nylonBraid"));
+check("slim mouse is wireless with an AA cell", has("orb-silver-edge", "battery") && !has("orb-silver-edge", "cable"));
+check("slim mouse is wider than it is tall", orb.envelope[2] > orb.envelope[1]);
+check("slim mouse has no side buttons", !has("orb-silver-edge", "side-buttons"));
 
-check("esports mouse has no lighting", !has("nimb-feather-48", "led-strip"));
-check("esports mouse switches are optical", has("nimb-feather-48", "left-switch") && byId.get("nimb-feather-48").parts.find((p) => p.id === "left-switch").spec.includes("Optical"));
-const honeycombRow = totals.find((t) => t.id === "nimb-feather-48");
-const solidRow = totals.find((t) => t.id === "ornix-office-100");
 check(
-  "esports shell is perforated (cutouts really emitted)",
-  honeycombRow.cutouts < solidRow.cutouts * 0.9,
-  `${honeycombRow.cutouts} vs ${solidRow.cutouts} quads on the crown`,
+  "orange esports mouse is wired with a braided jacket",
+  has("fnatic-orange-fbx", "cable") &&
+    specFor("fnatic-orange-fbx", "cable").includes("braided"),
+  specFor("fnatic-orange-fbx", "cable"),
+);
+check("orange esports mouse has two side buttons", has("fnatic-orange-fbx", "side-buttons"));
+check("orange esports mouse has a DPI button", has("fnatic-orange-fbx", "dpi-button"));
+check(
+  "orange esports mouse switches are optical",
+  has("fnatic-orange-fbx", "left-switch") &&
+    specFor("fnatic-orange-fbx", "left-switch").includes("Optical"),
+);
+check(
+  "orange esports mouse shell footprint is 120 mm long",
+  fnatic.specs.some((s) => s.label === "body" && s.value.startsWith("120")),
+  fnatic.specs.find((s) => s.label === "body")?.value,
 );
 
-check("wireless gaming mouse has a dock receiver", byId.get("zyln-nova-w6").parts.some((p) => p.id === "receiver" && p.spec.includes("dongle")));
-check("wireless gaming mouse charges over USB-C", has("zyln-nova-w6", "usb-c-port"));
-check("wireless gaming mouse has per-zone lighting", has("zyln-nova-w6", "led-strip"));
+check("black gaming mouse has an RGB strip", has("flick-midnight-fx", "led-strip"));
+check("black gaming mouse has a weight tray", has("flick-midnight-fx", "weight-tray"));
+check("black gaming mouse has a DPI button", has("flick-midnight-fx", "dpi-button"));
+check("black gaming mouse has two side buttons", has("flick-midnight-fx", "side-buttons"));
+check(
+  "black gaming mouse has a non-braided cable",
+  has("flick-midnight-fx", "cable") &&
+    !specFor("flick-midnight-fx", "cable").includes("braided"),
+  specFor("flick-midnight-fx", "cable"),
+);
+check(
+  "black gaming mouse is wider than the office mouse",
+  flick.envelope[2] > dusk.envelope[2],
+  `${flick.envelope[2]} vs ${dusk.envelope[2]}`,
+);
 check("all mice have a sensor and a wheel", mice.every((d) => has(d.id, "sensor") && has(d.id, "wheel-assembly")));
 check(
   "wireless mice carry a radio",
-  ["ornix-air-220", "tavel-vertical-v2", "zyln-nova-w6"].every((id) => has(id, "radio")),
+  ["luna-magic-white", "orb-silver-edge"].every((id) => has(id, "radio")),
 );
 
 /* ------------------------------------------------------------------ */
@@ -390,10 +413,16 @@ for (const device of mice) {
 
 check(
   "each variant has its own wordmark",
-  new Set(MOUSE_VARIANTS.map((c) => `${c.marks.word}${c.marks.code}`)).size === 6,
+  new Set(MOUSE_VARIANTS.map((c) => `${c.marks.word}${c.marks.code}`)).size === MOUSE_VARIANTS.length,
 );
-check("each variant has its own shell colour", new Set(MOUSE_VARIANTS.map((c) => c.bodyTint)).size === 6);
-check("each variant has its own board variant key", new Set(MOUSE_VARIANTS.map((c) => c.id)).size === 6);
+check(
+  "each variant has its own shell colour",
+  new Set(MOUSE_VARIANTS.map((c) => c.bodyTint)).size === MOUSE_VARIANTS.length,
+);
+check(
+  "each variant has its own board variant key",
+  new Set(MOUSE_VARIANTS.map((c) => c.id)).size === MOUSE_VARIANTS.length,
+);
 
 /* ------------------------------------------------------------------ */
 /*  Layout: the plates sit on the crown they are placed from            */

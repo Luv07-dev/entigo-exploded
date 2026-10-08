@@ -15,10 +15,27 @@ import { passiveGrid, type ChipMark, type PcbPlacement } from "./variant";
 export type MouseForm =
   | "symmetrical"
   | "compact"
+  | "gaming"
+  | "slim"
+  | "ergonomic"
+  | "rainbow"
+  | "underlit"
   | "vertical"
   | "angular"
-  | "esports"
-  | "gaming";
+  | "esports";
+
+export const MOUSE_FORMS: Array<{ value: MouseForm; label: string }> = [
+  { value: "symmetrical", label: "Symmetrical" },
+  { value: "compact", label: "Compact" },
+  { value: "gaming", label: "Gaming" },
+  { value: "slim", label: "Slim" },
+  { value: "ergonomic", label: "Ergonomic" },
+  { value: "rainbow", label: "Rainbow" },
+  { value: "underlit", label: "Underlit" },
+  { value: "vertical", label: "Vertical" },
+  { value: "angular", label: "Angular" },
+  { value: "esports", label: "Esports" },
+];
 
 export interface MouseConfig {
   id: string;
@@ -102,47 +119,47 @@ export interface MouseConfig {
 
 export const MOUSE_VARIANTS: MouseConfig[] = [
   {
-    id: "ornix-office-100",
-    maker: "Ornix",
-    label: "Office 100",
-    tagline: "A typical wired office mouse: two buttons, one wheel, one sensor.",
+    id: "dusk-matte-100",
+    maker: "Dusk",
+    label: "Matte 100",
+    tagline: "A typical matte office mouse: two buttons, one wheel, one sensor and a white side light strip.",
     description:
-      "A symmetrical wired office mouse, matte grey, with a fixed cable. Two button plates drive two microswitches, a scroll wheel sits between them, and an optical sensor with a side-firing LED looks down through the bottom shell's window. This is a typical Ornix Office 100 design for that model, rebuilt from its own dimensions.",
-    colour: "matte grey",
-    bodyTint: "#7d8287",
-    accentTint: "#4b5056",
-    gripTint: "#5c6167",
-    plateTint: "#878c92",
-    pcbTint: "#1b5c3b",
-    ledTint: "#dff7e9",
-    body: { form: "symmetrical", length: 118, width: 62, height: 40, wall: 1.6, taper: 0.5, dish: 2.4 },
+      "A matte dark grey wired office mouse with a smooth contoured body, a stereo cable and a thin white LED strip running along the upper side shell. Two side buttons sit below the strip, the left and right buttons meet at a diagonal seam, and a ridged scroll wheel sits between them. This is a typical Dusk Matte 100 design for that model.",
+    colour: "matte graphite",
+    bodyTint: "#242426",
+    accentTint: "#d8dde3",
+    gripTint: "#3a3c40",
+    plateTint: "#2c2e33",
+    pcbTint: "#1c3a34",
+    ledTint: "#f4f6f8",
+    body: { form: "symmetrical", length: 120, width: 64, height: 40, wall: 1.6, taper: 0.5, dish: 2.4 },
     wheel: { diameter: 22, width: 8 },
     sensor: { dpi: [800, 2400] },
     switches: { kind: "mechanical", rating: "20 million clicks (typical)" },
-    connection: { wired: true, label: "USB-A, fixed cable" },
-    sideButtons: 0,
+    connection: { wired: true, label: "USB-A, fixed stereo cable" },
+    sideButtons: 2,
     dpi: false,
-    marks: { word: "ORNIX", code: "OM-100" },
+    marks: { word: "DUSK", code: "DM-100" },
     usbIds: [
-      { vendorId: "1a2c", productId: "0100", label: "Ornix Office 100" },
-      { vendorId: "1a2c", productId: "0110", label: "Ornix Office 100 (rev B)" },
+      { vendorId: "2c44", productId: "0100", label: "Dusk Matte 100" },
+      { vendorId: "2c44", productId: "0101", label: "Dusk Matte 100 (rev B)" },
     ],
   },
   {
-    id: "ornix-air-220",
-    maker: "Ornix",
-    label: "Air 220",
-    tagline: "A typical compact wireless mouse: one AA cell and a stowed receiver.",
+    id: "luna-magic-white",
+    maker: "Luna",
+    label: "Magic White",
+    tagline: "A typical slim wireless mouse: a glossy cap, one AA cell and a power slider.",
     description:
-      "A compact wireless office mouse that runs from a single AA cell and hides its nano receiver in a compartment under the shell. A power slider on the underside cuts the radio between sessions, and the shell is shorter and flatter than the wired model's. This is a typical Ornix Air 220 design for that model.",
-    colour: "charcoal",
-    bodyTint: "#2c3034",
-    accentTint: "#6f747a",
-    gripTint: "#3a3f45",
-    plateTint: "#33383d",
-    pcbTint: "#1e3a6b",
-    ledTint: "#8ef0a8",
-    body: { form: "compact", length: 98, width: 58, height: 34, wall: 1.5, taper: 0.52, dish: 1.8 },
+      "A slim wireless mouse whose top shell is a glossy pearlescent white cap over a darker grey base. It runs from one AA cell, turns on with a small power slider on the underside, and glides on two long PTFE strips either side of a central recess. A sensor window sits near the front edge, slightly offset from centre. This is a typical Luna Magic White design for that model.",
+    colour: "pearl white",
+    bodyTint: "#e9edf0",
+    accentTint: "#9aa1a8",
+    gripTint: "#cfd4d8",
+    plateTint: "#e3e7ea",
+    pcbTint: "#2a2c30",
+    ledTint: "#e9fbff",
+    body: { form: "compact", length: 100, width: 60, height: 34, wall: 1.5, taper: 0.34, dish: 1.6 },
     wheel: { diameter: 20, width: 7.5 },
     sensor: { dpi: [1000, 2600] },
     switches: { kind: "mechanical", rating: "10 million clicks (typical)" },
@@ -151,125 +168,94 @@ export const MOUSE_VARIANTS: MouseConfig[] = [
     receiver: { kind: "nano" },
     sideButtons: 0,
     dpi: false,
-    marks: { word: "ORNIX", code: "AR-220" },
+    marks: { word: "LUNA", code: "MW-1" },
     usbIds: [
-      { vendorId: "1a2c", productId: "0220", label: "Ornix Air 220" },
-      { vendorId: "1a2c", productId: "0221", label: "Ornix Air 220 (silent)" },
+      { vendorId: "2c44", productId: "0220", label: "Luna Magic White" },
+      { vendorId: "2c44", productId: "0221", label: "Luna Magic White (silent)" },
     ],
   },
   {
-    id: "tavel-vertical-v2",
-    maker: "Tavel",
-    label: "Vertical V2",
-    tagline: "A typical vertical ergonomic mouse: the handshake grip, built as a column.",
+    id: "orb-silver-edge",
+    maker: "Orb",
+    label: "Silver Edge",
+    tagline: "A typical slim wireless mouse: a matte silver cap over a dark base with a faint bottom wordmark.",
     description:
-      "A vertical ergonomic mouse. The shell is a tall column rather than a low dome, so the hand sits at a handshake angle and the forearm stays neutral. It recharges over USB-C, carries a LiPo pouch, and puts two thumb buttons and a textured thumb rest on the side the hand falls against. This is a typical Tavel Vertical V2 design for that model.",
-    colour: "bone white",
-    bodyTint: "#cfc9ba",
-    accentTint: "#2f6459",
-    gripTint: "#8f8878",
-    plateTint: "#d8d3c5",
-    pcbTint: "#2a2a30",
-    ledTint: "#7fe3cd",
-    body: { form: "vertical", length: 86, width: 70, height: 74, wall: 1.8, taper: 0.18, dish: 3.4, sectionExp: 2.9 },
-    wheel: { diameter: 21, width: 8 },
-    sensor: { dpi: [800, 4000] },
-    switches: { kind: "mechanical", rating: "20 million clicks (typical)" },
-    connection: { wired: false, label: "2.4 GHz + USB-C charging" },
-    battery: { kind: "lipo", capacity: "500 mAh 3.7 V LiPo (typical)", tint: "#b9bec4" },
+      "A slim wireless mouse with a polished silver-grey cap over a darker grey base, a slightly visible underside mark near the rear curve and a longer straight cable leaving the nose. The body is elongated and gently rounded, with a low crown and a clean side profile. This is a typical Orb Silver Edge design for that model.",
+    colour: "silver grey",
+    bodyTint: "#c4c8cc",
+    accentTint: "#4a4e53",
+    gripTint: "#aeb2b6",
+    plateTint: "#d0d4d8",
+    pcbTint: "#16171a",
+    ledTint: "#e9fbff",
+    body: { form: "slim", length: 104, width: 58, height: 32, wall: 1.4, taper: 0.3, dish: 1.4, sectionExp: 6.2 },
+    wheel: { diameter: 20, width: 7 },
+    sensor: { dpi: [800, 2400] },
+    switches: { kind: "mechanical", rating: "10 million clicks (typical)" },
+    connection: { wired: false, label: "2.4 GHz, short dongle" },
+    battery: { kind: "aa", capacity: "AA 1.5 V, 10 months (typical)", tint: "#2f4f6f" },
     receiver: { kind: "nano" },
-    usbC: true,
+    sideButtons: 0,
+    dpi: false,
+    marks: { word: "ORB", code: "SE-1" },
+    usbIds: [
+      { vendorId: "2c44", productId: "0310", label: "Orb Silver Edge" },
+    ],
+  },
+  {
+    id: "fnatic-orange-fbx",
+    maker: "Fnatic",
+    label: "Orange FBX",
+    tagline: "A typical esports mouse: an orange shell with central branding and two side buttons.",
+    description:
+      "A wired esports mouse in glossy orange over a dark core, with a textured orange shell split into four grip panels and a dark central strip carrying the wordmark and a DPI indicator. Two side buttons sit above the side grip, a braided cable leaves the nose and a textured scroll wheel sits between the buttons. This is a typical Fnatic Orange FBX design for that model.",
+    colour: "orange and black",
+    bodyTint: "#ffa500",
+    accentTint: "#2b2d31",
+    gripTint: "#e08a00",
+    plateTint: "#2b2d31",
+    pcbTint: "#151619",
+    ledTint: "#ffe9b8",
+    body: { form: "esports", length: 120, width: 66, height: 40, wall: 1.6, taper: 0.5, dish: 1.8, sectionExp: 4.2 },
+    wheel: { diameter: 22, width: 8 },
+    sensor: { dpi: [400, 12000] },
+    switches: { kind: "optical", rating: "100 million clicks, optical (typical)" },
+    connection: { wired: true, braided: true, label: "USB-A, braided cable" },
     sideButtons: 2,
     dpi: true,
-    thumbRest: true,
-    marks: { word: "TAVEL", code: "VX-2" },
+    thumbRest: false,
+    marks: { word: "FNATIC", code: "FBX" },
     usbIds: [
-      { vendorId: "23a0", productId: "0be2", label: "Tavel Vertical V2" },
+      { vendorId: "2c44", productId: "0400", label: "Fnatic Orange FBX" },
     ],
   },
   {
-    id: "grelt-ember-g4",
-    maker: "Grelt",
-    label: "Ember G4",
-    tagline: "A typical budget gaming mouse: an angular shell with a light strip.",
+    id: "flick-midnight-fx",
+    maker: "Flick",
+    label: "Midnight FX",
+    tagline: "A typical gaming mouse: a matte dark shell with purple scroll lighting, orange underglow and a glow logo.",
     description:
-      "A budget wired gaming mouse. The shell is faceted rather than round, a braided cable leaves the nose, and an RGB strip runs the seam with light pipes carrying the glow up the sides. There is a DPI button behind the wheel and a weight tray in the base. This is a typical Grelt Ember G4 design for that model.",
-    colour: "ember brown",
-    bodyTint: "#3a302b",
-    accentTint: "#d2591f",
-    gripTint: "#4a3d35",
-    plateTint: "#443830",
-    pcbTint: "#241f2b",
-    ledTint: "#ff5a2a",
-    body: { form: "angular", length: 126, width: 68, height: 42, wall: 1.7, taper: 0.62, dish: 2.1, sectionExp: 5.6 },
+      "A wired gaming mouse with a matte black ergonomic shell, two elongated side buttons, a purple-glowing scroll wheel, an orange strip under the base and a glowing logo near the heel. A translucent cable leaves the tail and the wordmark is printed on the side shell. This is a typical Flick Midnight FX design for that model.",
+    colour: "matte black with RGB",
+    bodyTint: "#2b2b2b",
+    accentTint: "#7a4bff",
+    gripTint: "#3a3c40",
+    plateTint: "#222427",
+    pcbTint: "#0e0f12",
+    ledTint: "#ffd28a",
+    body: { form: "gaming", length: 126, width: 68, height: 42, wall: 1.7, taper: 0.58, dish: 2.2, sectionExp: 4.0 },
     wheel: { diameter: 24, width: 9 },
-    sensor: { dpi: [200, 12400] },
-    switches: { kind: "mechanical", rating: "50 million clicks (typical)" },
-    connection: { wired: true, braided: true, label: "USB-A, braided cable" },
+    sensor: { dpi: [100, 26000] },
+    switches: { kind: "mechanical", rating: "80 million clicks (typical)" },
+    connection: { wired: true, braided: false, label: "USB-A, translucent cable" },
     rgb: true,
     weightTray: true,
     sideButtons: 2,
     dpi: true,
-    marks: { word: "GRELT", code: "EG-4" },
+    thumbRest: false,
+    marks: { word: "FLICK", code: "MFX" },
     usbIds: [
-      { vendorId: "2c7e", productId: "0g04", label: "Grelt Ember G4" },
-    ],
-  },
-  {
-    id: "nimb-feather-48",
-    maker: "Nimb",
-    label: "Feather 48",
-    tagline: "A typical ultralight esports mouse: a honeycomb shell over the board.",
-    description:
-      "An ultralight wired esports mouse. The top shell is perforated with a honeycomb of real cutouts so the board shows through and the whole thing weighs 48 g. There is no RGB and no weight tray; the cable is thin and flexible, and the switches are optical so there is no leaf spring to wear. This is a typical Nimb Feather 48 design for that model.",
-    colour: "satin black",
-    bodyTint: "#15171a",
-    accentTint: "#2f7de1",
-    gripTint: "#1f2226",
-    plateTint: "#1b1e22",
-    pcbTint: "#141414",
-    ledTint: "#e9fbff",
-    body: { form: "esports", length: 118, width: 58, height: 37, wall: 1.3, taper: 0.46, dish: 1.6, sectionExp: 3.8 },
-    wheel: { diameter: 22, width: 7 },
-    sensor: { dpi: [400, 26000] },
-    switches: { kind: "optical", rating: "100 million clicks, optical (typical)" },
-    connection: { wired: true, label: "USB-A, flexible cable" },
-    perforated: { cell: 6.2, gap: 1.5 },
-    sideButtons: 2,
-    dpi: true,
-    marks: { word: "NIMB", code: "F48" },
-    usbIds: [
-      { vendorId: "34b1", productId: "0f48", label: "Nimb Feather 48" },
-    ],
-  },
-  {
-    id: "zyln-nova-w6",
-    maker: "Zyln",
-    label: "Nova W6",
-    tagline: "A typical wireless gaming mouse: two shell pieces and a charging dock.",
-    description:
-      "A wireless gaming mouse with a two-piece shell, a LiPo pouch and per-zone LED light pipes. It charges over USB-C and parks on a dock at the tail that also holds the 2.4 GHz receiver, so the dongle is never loose in a bag. This is a typical Zyln Nova W6 design for that model.",
-    colour: "graphite",
-    bodyTint: "#22262b",
-    accentTint: "#22d3ee",
-    gripTint: "#2c3138",
-    plateTint: "#282d33",
-    pcbTint: "#101418",
-    ledTint: "#22d3ee",
-    body: { form: "gaming", length: 128, width: 68, height: 43, wall: 1.7, taper: 0.58, dish: 2.2, sectionExp: 4.2 },
-    wheel: { diameter: 24, width: 9 },
-    sensor: { dpi: [100, 26000] },
-    switches: { kind: "mechanical", rating: "80 million clicks (typical)" },
-    connection: { wired: false, label: "2.4 GHz dock + USB-C" },
-    battery: { kind: "lipo", capacity: "700 mAh 3.7 V LiPo (typical)", tint: "#c0c5cb" },
-    receiver: { kind: "dock" },
-    usbC: true,
-    rgb: true,
-    sideButtons: 2,
-    dpi: true,
-    marks: { word: "ZYLN", code: "NW-6" },
-    usbIds: [
-      { vendorId: "3f22", productId: "0nw6", label: "Zyln Nova W6" },
+      { vendorId: "2c44", productId: "0500", label: "Flick Midnight FX" },
     ],
   },
 ];
@@ -284,7 +270,7 @@ export function mouseConfigFor(deviceId: string): MouseConfig | undefined {
  * lands here rather than opening nothing, and the UI says it is the closest
  * match rather than pretending the ids were recognised.
  */
-export const CLOSEST_MATCH_MOUSE = "ornix-office-100";
+export const CLOSEST_MATCH_MOUSE = "dusk-matte-100";
 
 /* -------------------------------------------------------------------------- */
 /*  Geometry the layout and the shell agree on                                */
@@ -1603,8 +1589,6 @@ export function buildMouse(config: MouseConfig): Device {
   };
 }
 
-export const MOUSE_DEVICES: Device[] = MOUSE_VARIANTS.map((config) => buildMouse(config));
-
-export function getMouseDevice(id: string): Device | undefined {
+export const MOUSE_DEVICES: Device[] = MOUSE_VARIANTS.map((config) => buildMouse(config));export function getMouseDevice(id: string): Device | undefined {
   return MOUSE_DEVICES.find((device) => device.id === id);
 }
