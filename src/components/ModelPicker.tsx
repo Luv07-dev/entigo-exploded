@@ -50,9 +50,15 @@ function liveDrives(): Device[] {
   return getLiveDevices().filter((device) => device.category === "pendrive");
 }
 
+/** The mice are picked by design, not by capacity: they have no capacity. */
+function liveMice(): Device[] {
+  return getLiveDevices().filter((device) => device.category === "mouse");
+}
+
 /**
- * Two headers, one list of models: the same drives reached by design or by
- * capacity, which is how people actually go looking for one.
+ * Three headers, one list of models: the drives by design, the drives by
+ * capacity (which is how people go looking for one), and the mice, which are
+ * picked by design because a mouse has no capacity to sort by.
  */
 function buildGroups(): PickerGroup[] {
   const drives = liveDrives();
@@ -72,8 +78,16 @@ function buildGroups(): PickerGroup[] {
       label: `${capacityOf(device) ?? "?"} flash drive`,
       meta: makerOf(device),
     }));
+  const mice: PickerOption[] = liveMice().map((device) => ({
+    id: device.id,
+    label: device.name,
+    meta: device.specs.find((spec) => spec.label === "connection")?.value,
+    chip: "mouse",
+  }));
+
   return [
     { label: "Typical designs", options: byDesign },
+    { label: "Mice", options: mice },
     { label: "By capacity", options: byCapacity },
   ];
 }
@@ -117,7 +131,10 @@ export function ModelPicker() {
   const transferTimer = useRef<number | undefined>(undefined);
 
   const selectedDevice = useMemo(
-    () => (selection ? liveDrives().find((device) => device.id === selection) ?? null : null),
+    () =>
+      selection
+        ? getLiveDevices().find((device) => device.id === selection) ?? null
+        : null,
     [selection],
   );
 
@@ -234,7 +251,7 @@ export function ModelPicker() {
   return (
     <div className="flex flex-col gap-3" ref={rootRef} onKeyDown={onKeyDown}>
       <span className="label-mono" id="picker-label">
-        Pick your pendrive model
+        Pick your model
       </span>
 
       <div className="relative">
@@ -249,7 +266,7 @@ export function ModelPicker() {
           style={{ border: "1px solid var(--hairline-strong)" }}
         >
           <span style={{ color: selectedDevice ? "#fff" : "var(--text-tertiary)" }}>
-            {selectedDevice ? selectedDevice.name : "Choose a drive…"}
+            {selectedDevice ? selectedDevice.name : "Choose a model…"}
           </span>
           <motion.span
             animate={{ rotate: open ? 180 : 0 }}
@@ -359,7 +376,7 @@ export function ModelPicker() {
         </AnimatePresence>
       </div>
 
-      {/* Preview: the chosen name lands here, and the drive assembles. */}
+      {/* Preview: the chosen name lands here, and the device assembles. */}
       <AnimatePresence initial={false}>
         {selectedDevice && selection && (
           <motion.div
@@ -430,7 +447,7 @@ export function ModelPicker() {
 /* -------------------------------------------------------------------------- */
 
 /**
- * A small stage where the chosen drive puts itself together. The explosion
+ * A small stage where the chosen device puts itself together. The explosion
  * starts fully open and the model's own spring walks it home, so the parts
  * cascade in outermost-last — the teardown, run backwards.
  */

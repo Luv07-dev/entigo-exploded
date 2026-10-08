@@ -1,5 +1,5 @@
 import { PENDRIVE_DEVICES } from "./pendrive";
-import { buildMouse, MOUSE_VARIANTS } from "./mouse";
+import { buildMouse, CLOSEST_MATCH_MOUSE, MOUSE_VARIANTS } from "./mouse";
 import type { MaterialId } from "./materials";
 import type { ChipMark, PcbPlacement } from "./variant";
 
@@ -245,8 +245,8 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
     id: "mouse",
     label: "Mouse",
     blurb:
-      "An optical sensor, two switches and a scroll encoder on one small board.",
-    partCount: "15 parts",
+      "An optical sensor, two switches and a scroll encoder on one small board — wired, wireless, upright or perforated.",
+    partCount: "24–31 parts",
   },
   {
     id: "headset",
@@ -653,16 +653,6 @@ const COMING_SOON: Device[] = [
     ],
   ),
   comingSoon(
-    "mouse",
-    "Mouse",
-    "mouse",
-    "Sensor, switches and a scroll encoder.",
-    [
-      { label: "parts", value: "15 planned" },
-      { label: "focus", value: "optical sensor" },
-    ],
-  ),
-  comingSoon(
     "headset",
     "Headset",
     "headset",
@@ -699,9 +689,8 @@ export const DEVICE_LIBRARY: DeviceLibrary = {
   updated: "2026-10-06",
   categories: CATEGORIES,
   // The Kingston DataTraveler is the hand-authored model; the pendrives are
-  // generated from their configs in pendrive.ts; the first mouse variant is
-  // generated from its config in mouse.ts. Later variants are added by adding
-  // configs to MOUSE_VARIANTS.
+  // generated from their configs in pendrive.ts, and the six mice from theirs
+  // in mouse.ts. A seventh mouse is a seventh config and nothing else.
   devices: [PENDRIVE, ...PENDRIVE_DEVICES, ...MOUSE_VARIANTS.map(buildMouse), ...COMING_SOON],
 };
 
@@ -734,20 +723,60 @@ export interface DeviceReadout {
   productId?: string;
   manufacturer?: string;
   productName?: string;
+  /**
+   * The HID usage that identifies what the device *is*, when the browser
+   * reports one: 01:02 is a mouse, 01:06 a keyboard. It is the one signal a
+   * cheap mouse with no name of its own still carries.
+   */
+  usagePage?: string;
+  usage?: string;
   /** Only available from the File System Access fallback. */
   label?: string;
   capacityBytes?: number;
   freeBytes?: number;
 }
 
+/** HID usage pages and usages a peripheral library cares about. */
+export const HID_USAGE = {
+  genericDesktop: "01",
+  mouse: "02",
+  keyboard: "06",
+} as const;
+
+/** What kind of device a readout describes, as far as it can be told. */
+export type DeviceKind = "mouse" | "keyboard" | "flash" | "unknown";
+
+export function kindOf(readout: DeviceReadout): DeviceKind {
+  const usagePage = (readout.usagePage ?? "").toLowerCase();
+  const usage = (readout.usage ?? "").toLowerCase();
+  if (usagePage === HID_USAGE.genericDesktop) {
+    if (usage === HID_USAGE.mouse) return "mouse";
+    if (usage === HID_USAGE.keyboard) return "keyboard";
+  }
+  const haystack = `${readout.manufacturer ?? ""} ${readout.productName ?? ""} ${readout.label ?? ""}`.toLowerCase();
+  if (/\bmouse\b|optical mouse|wireless mouse/.test(haystack)) return "mouse";
+  if (/keyboard/.test(haystack)) return "keyboard";
+  if (/flash|thumb|pen\s?drive|usb\s?(disk|drive|storage)/.test(haystack)) return "flash";
+  return "unknown";
+}
+
 export const USB_NORMALISE = (value: number | undefined): string | undefined =>
   value === undefined ? undefined : value.toString(16).padStart(4, "0").toLowerCase();
 
 /**
- * Match a raw readout against the local library. Vendor + product id is the
- * only reliable signal; names differ per OS and are only used as a fallback.
+ * Match a raw readout against the local library, and say how sure the match is.
+ *
+ * Vendor + product id is the only reliable signal. A HID usage says what the
+ * device is when nothing else does, which is what lets a mouse with no name of
+ * its own open the closest model instead of opening nothing.
  */
-export function matchDevice(readout: DeviceReadout): Device | null {
+export interface DeviceMatch {
+  device: Device;
+  /** True when the ids were not recognised and a class match was used instead. */
+  closest: boolean;
+}
+
+export function matchDeviceWithConfidence(readout: DeviceReadout): DeviceMatch | null {
   const vid = readout.vendorId?.toLowerCase();
   const pid = readout.productId?.toLowerCase();
 
@@ -757,13 +786,7 @@ export function matchDevice(readout: DeviceReadout): Device | null {
         (id) => id.vendorId.toLowerCase() === vid && id.productId.toLowerCase() === pid,
       ),
     );
-    if (byId) return byId;
-
-    // Same vendor, different product: still useful — we know the maker.
-    const byVendor = DEVICE_LIBRARY.devices.find((device) =>
-      device.usbIds.some((id) => id.vendorId.toLowerCase() === vid),
-    );
-    if (byVendor) return byVendor;
+    if (byId) return { device: byId, closest: false };
   }
 
   const haystack = `${readout.manufacturer ?? ""} ${readout.productName ?? ""} ${
@@ -773,16 +796,36 @@ export function matchDevice(readout: DeviceReadout): Device | null {
   if (haystack.trim()) {
     const byName = DEVICE_LIBRARY.devices.find((device) => {
       const words = device.name.toLowerCase().split(/\s+/).filter((w) => w.length > 3);
-      return words.some((word) => haystack.includes(word));
+      words.push(...device.usbIds.map((id) => id.label.toLowerCase()));
+      return words.some((word) => word.length > 3 && haystack.includes(word));
     });
-    if (byName) return byName;
+    if (byName) return { device: byName, closest: false };
+  }
 
-    if (/flash|thumb|pen\s?drive|usb\s?(disk|drive|storage)/.test(haystack)) {
-      return getDevice("pendrive");
-    }
+  const kind = kindOf(readout);
+  if (kind === "mouse") {
+    const closest = getDevice(CLOSEST_MATCH_MOUSE) ?? DEVICE_LIBRARY.devices.find((d) => d.category === "mouse") ?? null;
+    if (closest) return { device: closest, closest: true };
+  }
+  if (kind === "flash") {
+    const drive = getDevice("pendrive");
+    if (drive) return { device: drive, closest: false };
+  }
+
+  // Same vendor, different product: still useful — we know the maker.
+  if (vid) {
+    const byVendor = DEVICE_LIBRARY.devices.find((device) =>
+      device.usbIds.some((id) => id.vendorId.toLowerCase() === vid),
+    );
+    if (byVendor) return { device: byVendor, closest: true };
   }
 
   return null;
+}
+
+/** The matched model, for the callers that only want the device. */
+export function matchDevice(readout: DeviceReadout): Device | null {
+  return matchDeviceWithConfidence(readout)?.device ?? null;
 }
 
 export function formatBytes(bytes: number | undefined): string {

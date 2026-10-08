@@ -738,229 +738,18 @@ export function at(m: Mesh, x: number, y: number, z: number): Mesh {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Lofted shell                                                              */
-/* -------------------------------------------------------------------------- */
-
-export interface SectionProfile {
-  plan: Array<[number, number]>;
-  topInset: number;
-  sideInset: number;
-}
-
-/** Closed front-to-back height profile for a mouse body. */
-export function mouseHeightProfile(t: number): number {
-  const tt = Math.max(0, Math.min(1, t));
-  if (tt < 0.18) return 6 * tt * tt;
-  if (tt < 0.62) {
-    const u = (tt - 0.18) / 0.44;
-    return 2.4 + 20 * Math.sin(u * Math.PI * 0.5) * (1 + 0.18 * Math.sin(u * Math.PI * 2));
-  }
-  const v = (tt - 0.62) / 0.38;
-  return 22.4 * Math.pow(1 - v, 1.4) + 1.6 * v;
-}
-
-/** Build a lofted shell from a plan outline that changes with t, a height profile, and per-section superellipse tuning. */
-export function loftedShell(
-  planLength: number,
-  planWidth: number,
-  height: number,
-  wall: number,
-  sections = 24,
-  pointsPerSection = 32,
-  options?: {
-    topExp?: number;
-    sideExp?: number;
-    topInsetT?: (t: number) => number;
-    sideInsetT?: (t: number) => number;
-    thumbT?: number;
-    thumbInset?: number;
-    dish?: { tStart: number; tEnd: number; zCenter: number; zHalf: number; depth: number };
-  },
-): { outer: BufferGeometry; inner: BufferGeometry; rim: BufferGeometry } {
-  const topExp = options?.topExp ?? 0.55;
-  const sideExp = options?.sideExp ?? 1.15;
-  const planTopInset = options?.topInsetT ?? ((t) => 0.04);
-  const planSideInset = options?.sideInsetT ?? ((t) => {
-    const base = 0.06 + 0.06 * Math.max(0, Math.sin((t - 0.2) * Math.PI));
-    return base;
-  });
-  const thumbT = options?.thumbT ?? 0.68;
-  const thumbInset = options?.thumbInset ?? 2.6;
-  const dish = options?.dish;
-
-  const outerLoops: Array<{ t: number; u: number; points: Array<[number, number]>; y: number }> = [];
-  const innerLoops: Array<{ t: number; u: number; points: Array<[number, number]>; y: number }> = [];
-
-  for (let i = 0; i <= sections; i += 1) {
-    const t = i / sections;
-    const tLocal = t;
-
-    const planWidthHere = planWidth * (0.78 + 0.22 * Math.pow(Math.max(0, (t - 0.12) / 0.7), 1.25));
-    const cornerHere = Math.max(4.5, Math.min(9, planWidthHere * 0.22));
-
-    const planPoints = roundedPlanPoints(planLength, planWidthHere, cornerHere, pointsPerSection);
-
-    const topInsetHere = planTopInset(tLocal);
-    const sideInsetHere = planSideInset(tLocal);
-
-    const profile = mouseHeightProfile(tLocal);
-    const y = profile;
-
-    const topInsetProfile = topInsetHere * (planWidthHere / planWidth);
-    const sideInsetProfile = sideInsetHere;
-
-    const outerPoints: Array<[number, number]> = [];
-    const innerPoints: Array<[number, number]> = [];
-    for (let p = 0; p <= pointsPerSection; p += 1) {
-      const idx = p % pointsPerSection;
-      const [px, pz] = planPoints[idx];
-      const angle = Math.atan2(pz, px);
-      const an = Math.abs(angle);
-      const flatTowardTop = Math.max(0, Math.cos(an * 2));
-      const flatTowardSide = Math.max(0, Math.sin(an * 2));
-
-      const insetThis = topInsetProfile * flatTowardTop + sideInsetProfile * flatTowardSide;
-
-      const sx = px;
-      const sz = pz;
-
-      const outerX = sx;
-      const outerZ = sz;
-
-      const innerX = sx * (1 - insetThis / Math.max(0.0001, Math.hypot(sx, sz)));
-      const innerZ = sz * (1 - insetThis / Math.max(0.0001, Math.hypot(sx, sz)));
-
-      outerPoints.push([outerX, outerZ]);
-      innerPoints.push([innerX, innerZ]);
-    }
-
-    outerLoops.push({ t: tLocal, u: 0, points: outerPoints, y });
-    innerLoops.push({ t: tLocal, u: 0, points: innerPoints, y });
-  }
-
-  const outerGeo = loftLoops(outerLoops, wall, "outer");
-  const innerGeo = loftLoops(innerLoops, wall, "inner");
-
-  const rim = buildRim(outerLoops, innerLoops, wall);
-
-  return { outer: outerGeo, inner: innerGeo, rim };
-}
-
-function loftLoops(
-  loops: Array<{ t: number; u: number; points: Array<[number, number]>; y: number }>,
-  thickness: number,
-  which: "outer" | "inner",
-): BufferGeometry {
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const uvs: number[] = [];
-  const indices: number[] = [];
-
-  const count = loops.length;
-  const segs = loops[0].points.length;
-
-  for (let i = 0; i < count; i += 1) {
-    const loop = loops[i];
-    const prev = loops[Math.max(0, i - 1)];
-    const next = loops[Math.min(count - 1, i + 1)];
-
-    for (let p = 0; p < segs; p += 1) {
-      const a = loop.points[p];
-      const b = loop.points[(p + 1) % segs];
-      const edge = new Vector3(b[0] - a[0], 0, b[1] - a[1]);
-      const nextP = new Vector3(next.points[p][0], 0, next.points[p][1]);
-      const prevP = new Vector3(prev.points[p][0], 0, prev.points[p][1]);
-      const tangent = new Vector3().copy(nextP).sub(prevP);
-      const localNormal = new Vector3().crossVectors(edge, tangent).normalize();
-
-      if (which === "inner") localNormal.negate();
-
-      const x = a[0];
-      const z = a[1];
-      const y = loop.y;
-
-      positions.push(x, y + thickness / 2, z);
-      normals.push(localNormal.x, localNormal.y, localNormal.z);
-      uvs.push(loop.t * 4, (z / 60 + 0.5));
-    }
-  }
-
-  for (let i = 0; i < count - 1; i += 1) {
-    for (let p = 0; p < segs; p += 1) {
-      const a = i * segs + p;
-      const b = a + segs;
-      const c = (i + 1) * segs + p;
-      const d = c + segs;
-      indices.push(a, c, b);
-      indices.push(b, c, d);
-    }
-  }
-
-  const geo = new BufferGeometry();
-  geo.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
-  geo.setAttribute("normal", new BufferAttribute(new Float32Array(normals), 3));
-  geo.setAttribute("uv", new BufferAttribute(new Float32Array(uvs), 2));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  geo.computeBoundingBox();
-  geo.computeBoundingSphere();
-  return geo;
-}
-
-function buildRim(
-  outer: Array<{ t: number; u: number; points: Array<[number, number]>; y: number }>,
-  inner: Array<{ t: number; u: number; points: Array<[number, number]>; y: number }>,
-  thickness: number,
-): BufferGeometry {
-  const positions: number[] = [];
-  const indices: number[] = [];
-  const segs = outer[0].points.length;
-  const count = outer.length;
-
-  for (let i = 0; i < count; i += 1) {
-    for (let p = 0; p < segs; p += 1) {
-      const a = outer[i].points[p];
-      const b = inner[i].points[p];
-
-      positions.push(a[0], outer[i].y + thickness / 2, a[1]);
-      positions.push(b[0], inner[i].y - thickness / 2, b[1]);
-    }
-  }
-
-  for (let i = 0; i < count; i += 1) {
-    const ni = (i + 1) % count;
-    for (let p = 0; p < segs; p += 1) {
-      const np = (p + 1) % segs;
-      const a = i * segs + p;
-      const b = ni * segs + np;
-      const c = count * segs + i * segs + p;
-      const d = count * segs + ni * segs + np;
-      indices.push(a, c, b);
-      indices.push(b, c, d);
-    }
-  }
-
-  const geo = new BufferGeometry();
-  geo.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  geo.computeBoundingBox();
-  geo.computeBoundingSphere();
-  return geo;
-}
-
-/* -------------------------------------------------------------------------- */
 /*  Part dispatch                                                            */
 /* -------------------------------------------------------------------------- */
 
-const MOUSE_SECTION_POINTS = 32;
-
 export function buildPart(part: Part, device: Device): Group {
-  if (part.id === "top-shell" || part.id === "bottom-shell") {
-    return buildMouseShell(part);
-  }
-  if (MOUSE_BUILDERS[part.id]) {
-    return MOUSE_BUILDERS[part.id](part);
+  /*
+   * A part is dispatched by its id, but only within the category that owns the
+   * id: a `pcb` on a flash drive is a flash drive's board, and the mouse builder
+   * of the same name is never consulted for it.
+   */
+  if (device.category === "mouse") {
+    const builder = MOUSE_BUILDERS[part.id];
+    if (builder) return builder(part, device);
   }
   return buildPartShape(part.shape);
 }
@@ -968,7 +757,10 @@ export function buildPart(part: Part, device: Device): Group {
 export function partTopOffset(part: Part): number {
   if (part.id === "top-shell" || part.id === "bottom-shell") {
     const tray = part.shape as Extract<PartShape, { kind: "tray" }>;
-    return (tray.height ?? 0) / 2;
+    // A callout sits above the part it names, and the point it names is the
+    // seam: the upper half's crown is above that, the lower half's below it.
+    const half = (tray.height ?? 0) / 2;
+    return part.id === "bottom-shell" ? -half : half;
   }
   const half = (() => {
     const s = part.shape;
@@ -1000,60 +792,3 @@ export function partTopOffset(part: Part): number {
   return half;
 }
 
-function buildMouseShell(part: Part): Group {
-  const group = new Group();
-  const tray = part.shape as Extract<PartShape, { kind: "tray" }>;
-  const length = tray.size[0];
-  const width = tray.size[1];
-  const wall = Math.min(tray.wall ?? 1.8, Math.min(length, width) / 2 - 0.6);
-  const height = Math.max(tray.height, wall * 2 + 0.6);
-  const isTop = part.id === "top-shell";
-  const yBase = isTop ? 0 : 0;
-
-  const shell = loftedShell(
-    length,
-    width,
-    height,
-    wall,
-    24,
-    MOUSE_SECTION_POINTS,
-    {
-      topExp: 0.5,
-      sideExp: 1.15,
-      topInsetT: (t) => 0.04 + 0.03 * t,
-      sideInsetT: (t) => 0.06 + 0.06 * Math.max(0, Math.sin((t - 0.2) * Math.PI)),
-      dish: isTop
-        ? {
-            tStart: 0.18,
-            tEnd: 0.52,
-            zCenter: 0,
-            zHalf: width * 0.32,
-            depth: 2.6,
-          }
-        : undefined,
-    },
-  );
-
-  const shellMaterial = createMaterial(part.material, part.tint, undefined);
-  const mapOptions = { map: undefined, roughnessMap: undefined, normalMap: undefined, normalScale: undefined } as const;
-
-  const outerMesh = new Mesh(shell.outer, shellMaterial);
-  outerMesh.castShadow = true;
-  outerMesh.receiveShadow = true;
-  outerMesh.position.set(0, yBase + height / 2, 0);
-  group.add(outerMesh);
-
-  const innerMesh = new Mesh(shell.inner, shellMaterial);
-  innerMesh.castShadow = true;
-  innerMesh.receiveShadow = true;
-  innerMesh.position.set(0, yBase + height / 2, 0);
-  group.add(innerMesh);
-
-  const rimMesh = new Mesh(shell.rim, shellMaterial);
-  rimMesh.castShadow = true;
-  rimMesh.receiveShadow = true;
-  rimMesh.position.set(0, yBase + height / 2, 0);
-  group.add(rimMesh);
-
-  return group;
-}

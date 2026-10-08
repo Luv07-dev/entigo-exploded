@@ -16,7 +16,7 @@ import {
   DEVICE_LIBRARY,
   USB_NORMALISE,
   formatBytes,
-  matchDevice,
+  matchDeviceWithConfidence,
   nominalCapacity,
   type Device,
   type DeviceReadout,
@@ -45,7 +45,7 @@ type ScanState =
   | { kind: "scanning"; api: DeviceApi }
   | { kind: "unsupported"; api: DeviceApi }
   | { kind: "denied"; api: DeviceApi }
-  | { kind: "recognized"; device: Device; readout: DeviceReadout }
+  | { kind: "recognized"; device: Device; readout: DeviceReadout; closest?: boolean }
   | { kind: "unknown-device"; readout: DeviceReadout }
   | { kind: "folder"; label: string }
   | { kind: "error"; message: string };
@@ -266,9 +266,18 @@ function StatePanel({ state }: { state: ScanState }) {
     case "recognized":
       return shell(
         <>
-          <SectionLabel>Device recognised</SectionLabel>
+          <SectionLabel>
+            {state.closest ? "Closest match" : "Device recognised"}
+          </SectionLabel>
           <h2 className="display-3 mt-5">{state.device.name}</h2>
           <p className="body-quiet mt-3">{state.device.tagline}</p>
+          {state.closest && (
+            <p className="mono mt-3 text-[10px] leading-relaxed" style={{ color: "var(--text-tertiary)" }}>
+              No identifiers came back that we know, so this is the closest model
+              in the library for a device of this class — a typical design, not
+              your exact mouse.
+            </p>
+          )}
           {meta([
             ["VID", state.readout.vendorId ? `0x${state.readout.vendorId}` : undefined],
             ["PID", state.readout.productId ? `0x${state.readout.productId}` : undefined],
@@ -395,10 +404,10 @@ export default function MyDevices() {
         manufacturer: device.manufacturerName ?? undefined,
         productName: device.productName ?? undefined,
       };
-      const matched = matchDevice(readout);
+      const matched = matchDeviceWithConfidence(readout);
       setState(
         matched
-          ? { kind: "recognized", device: matched, readout }
+          ? { kind: "recognized", device: matched.device, readout, closest: matched.closest }
           : { kind: "unknown-device", readout },
       );
       // Whatever the user picked joins the list, matched or not.
@@ -422,15 +431,20 @@ export default function MyDevices() {
         setState({ kind: "idle" });
         return;
       }
+      const primary = device.collections?.[0];
       const readout: DeviceReadout = {
         vendorId: USB_NORMALISE(device.vendorId),
         productId: USB_NORMALISE(device.productId),
         productName: device.productName ?? undefined,
+        // A mouse with no name of its own still reports usage 01:02, and that is
+        // what lets it open the closest mouse in the library.
+        usagePage: primary?.usagePage === undefined ? undefined : primary.usagePage.toString(16).padStart(2, "0"),
+        usage: primary?.usage === undefined ? undefined : primary.usage.toString(16).padStart(2, "0"),
       };
-      const matched = matchDevice(readout);
+      const matched = matchDeviceWithConfidence(readout);
       setState(
         matched
-          ? { kind: "recognized", device: matched, readout }
+          ? { kind: "recognized", device: matched.device, readout, closest: matched.closest }
           : { kind: "unknown-device", readout },
       );
       // A HID chooser can grant several devices at once; they all belong in

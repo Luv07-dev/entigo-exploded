@@ -2,7 +2,12 @@ import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useNavigate } from "react-router";
 import { SectionLabel } from "@/components/Section";
-import { matchDevice, USB_NORMALISE, type Device, type DeviceReadout } from "@/lib/devices";
+import {
+  matchDeviceWithConfidence,
+  USB_NORMALISE,
+  type Device,
+  type DeviceReadout,
+} from "@/lib/devices";
 import { SPRING } from "@/lib/motion";
 
 /* -------------------------------------------------------------------------- */
@@ -20,6 +25,16 @@ export interface HidDeviceLike {
   vendorId?: number;
   productId?: number;
   productName?: string;
+  /**
+   * The HID report descriptors, which are how a mouse says it is a mouse when
+   * its name says nothing: usage page 01, usage 02 is a pointer.
+   */
+  collections?: Array<{ usagePage?: number; usage?: number }>;
+}
+
+/** A HID usage, written the way the descriptor prints it: two hex digits. */
+function usageHex(value: number | undefined): string | undefined {
+  return value === undefined ? undefined : value.toString(16).padStart(2, "0");
 }
 
 type PortEvent<T> = { device: T };
@@ -61,6 +76,8 @@ export interface ConnectedDevice {
   ids?: string;
   /** The library model this matches, when one exists. */
   match?: Device;
+  /** True when the ids were not recognised and the class was used instead. */
+  closest?: boolean;
 }
 
 function keyFor(transport: Transport, ids: string | undefined, name: string | undefined): string {
@@ -69,11 +86,14 @@ function keyFor(transport: Transport, ids: string | undefined, name: string | un
 
 /** Turns whatever a chooser or a connect event hands us into a row. */
 export function connectedFrom(transport: "USB" | "HID", raw: UsbDeviceLike | HidDeviceLike): ConnectedDevice {
+  const primary = "collections" in raw ? raw.collections?.[0] : undefined;
   const readout: DeviceReadout = {
     vendorId: USB_NORMALISE(raw.vendorId),
     productId: USB_NORMALISE(raw.productId),
     manufacturer: "manufacturerName" in raw ? raw.manufacturerName : undefined,
     productName: raw.productName,
+    usagePage: usageHex(primary?.usagePage),
+    usage: usageHex(primary?.usage),
   };
 
   const ids =
@@ -81,13 +101,16 @@ export function connectedFrom(transport: "USB" | "HID", raw: UsbDeviceLike | Hid
       ? `0x${readout.vendorId}:0x${readout.productId}`
       : undefined;
 
+  const match = matchDeviceWithConfidence(readout);
+
   return {
     key: keyFor(transport, ids, readout.productName),
     transport,
     name: readout.productName?.trim() || `${transport} device`,
     manufacturer: readout.manufacturer,
     ids,
-    match: matchDevice(readout) ?? undefined,
+    match: match?.device,
+    closest: match?.closest,
   };
 }
 
@@ -326,6 +349,7 @@ function DeviceRow({ device }: { device: ConnectedDevice }) {
 
       <div className="flex flex-wrap items-center gap-2 sm:justify-end">
         <span className="code-chip">{device.transport}</span>
+        {device.closest && <span className="code-chip">closest match</span>}
 
         {device.match ? (
           <button

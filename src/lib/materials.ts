@@ -38,7 +38,8 @@ export type MaterialId =
   | "plasticBody"
   | "plasticShell"
   | "plasticClear"
-  | "rubber";
+  | "rubber"
+  | "nylonBraid";
 
 /** Maps generated for a part, attached at build time. */
 export interface MaterialMaps {
@@ -192,6 +193,17 @@ export const MATERIALS: Record<MaterialId, MaterialSpec> = {
     roughness: 0.95,
     sheen: 0.2,
     sheenRoughness: 0.9,
+  },
+  nylonBraid: {
+    label: "Woven nylon braid",
+    note: "braided over the jacket",
+    color: "#262a2e",
+    metalness: 0.06,
+    roughness: 0.78,
+    // A braid is a woven sleeve, so it scatters light across the weave rather
+    // than along it: sheen is what separates it from plain black PVC.
+    sheen: 0.6,
+    sheenRoughness: 0.55,
   },
 };
 

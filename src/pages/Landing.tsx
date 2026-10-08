@@ -25,6 +25,12 @@ interface Stage {
   body: string;
 }
 
+/**
+ * The mouse the page opens with. The library ids are the config ids, so this is
+ * the same model the explorer, the library card and the scan fallback open.
+ */
+const FIRST_MOUSE = "ornix-office-100";
+
 const STAGES: Stage[] = [
   {
     label: "Assembled",
@@ -43,8 +49,8 @@ const STAGES: Stage[] = [
   },
   {
     label: "Everything",
-    title: "Fifteen parts, under a hand.",
-    body: "PTFE feet, shell screws, the cable clamp, the cable and USB-A plug. That is the whole mouse.",
+    title: "Seventeen parts, under a hand.",
+    body: "PTFE feet, four hidden screws, the cable clamp, the wordmark printed on the crown, the cable and its USB-A plug. That is the whole mouse.",
   },
 ];
 
@@ -543,7 +549,7 @@ function FinalCTA() {
       <div className="relative flex flex-col items-center text-center">
         <h2 className="display-2 headline-fade">Pick a peripheral. Pull it apart.</h2>
         <div className="mt-10">
-          <Link to="/explorer/wired-office-grey" className="btn btn-primary">
+          <Link to={`/explorer/${FIRST_MOUSE}`} className="btn btn-primary">
             Open the mouse
           </Link>
         </div>
@@ -559,7 +565,7 @@ function FinalCTA() {
 export default function Landing() {
   const reduced = useReducedMotion();
   const wide = useMediaQuery("(min-width: 768px)");
-  const device = getDevice("wired-office-grey");
+  const device = getDevice(FIRST_MOUSE);
 
   if (!device) return null;
 

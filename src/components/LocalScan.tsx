@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { motion } from "motion/react";
 import { SectionLabel } from "@/components/Section";
-import { matchDevice, type Device } from "@/lib/devices";
+import { matchDeviceWithConfidence } from "@/lib/devices";
 import { SPRING, useReducedMotion } from "@/lib/motion";
 
 /* -------------------------------------------------------------------------- */
@@ -236,12 +236,17 @@ function signalOf(ms: number) {
 }
 
 function LocalRow({ device, reduced }: { device: LocalDevice; reduced: boolean }) {
-  const matched = matchDevice({
+  // Class 3 is HID, and the usage page is how a pointer says what it is when
+  // nothing else about it is recognisable.
+  const hid = String(device.deviceClass ?? "") === "3";
+  const match = matchDeviceWithConfidence({
     vendorId: device.vendorId,
     productId: device.productId,
     manufacturer: device.manufacturer ?? undefined,
     productName: device.productName ?? undefined,
+    usagePage: hid ? "01" : undefined,
   });
+  const matched = match?.device ?? null;
 
   return (
     <motion.div
@@ -275,8 +280,9 @@ function LocalRow({ device, reduced }: { device: LocalDevice; reduced: boolean }
 
       <div className="flex flex-wrap items-center gap-2">
         {device.deviceClass != null && <span className="code-chip">{String(device.deviceClass)}</span>}
+        {match?.closest && <span className="code-chip">closest match</span>}
         {matched ? (
-          <Link to={`/explorer/${(matched as Device).id}`} className="btn btn-ghost btn-sm">
+          <Link to={`/explorer/${matched.id}`} className="btn btn-ghost btn-sm">
             Open model
           </Link>
         ) : (
