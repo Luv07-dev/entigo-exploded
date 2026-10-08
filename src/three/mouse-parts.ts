@@ -1,10 +1,10 @@
-import { BoxGeometry, BufferGeometry, ExtrudeGeometry, Group, Mesh, Shape } from "three";
-import { slabGeometry, shapeFromPoints, extrudeFlat, extrudeAlongX, roundedBoxGeometry, roundedRectPoints, loftedShell } from "./build-part";
+import { BoxGeometry, BufferGeometry, ExtrudeGeometry, Group, MeshStandardMaterial, Mesh, Shape, Vector2, Color, type MeshStandardMaterialParameters } from "three";
+import { slabGeometry, shapeFromPoints, extrudeFlat, extrudeAlongX, roundedBoxGeometry, roundedRectPoints, loftedShell, buildPartShape } from "./build-part";
 import { createMaterial, type MaterialId, type MaterialMaps } from "@/lib/materials";
 import { topFacingUV } from "./uv";
 import { brushedSteelRoughness, pcbMaps } from "./textures";
 import { pcbPlan, variantSeed } from "@/lib/variant";
-import type { Part, PartShape } from "@/lib/devices";
+import type { Device, Part, PartShape } from "@/lib/devices";
 import { PCB_TEXTURE_WIDTH, PCB_TEXTURE_HEIGHT, PCB_FACE_HEIGHT } from "@/lib/variant";
 
 /* -------------------------------------------------------------------------- */
@@ -16,20 +16,8 @@ function mouseMesh(
   material: MaterialId,
   tint?: string,
   maps?: MaterialMaps,
-): Mesh;
-function mouseMesh(
-  geometry: BufferGeometry,
-  material: MaterialId,
-  tint: string,
-  maps: MaterialMaps | undefined,
-): Mesh;
-function mouseMesh(
-  geometry: BufferGeometry,
-  material: MaterialId,
-  tint?: string,
-  maps?: MaterialMaps,
 ): Mesh {
-  const m = new Mesh(geometry, createMaterial(material, tint, maps));
+  const m = new Mesh(geometry, createMaterial(material, tint, maps)) as Mesh;
   m.castShadow = true;
   m.receiveShadow = true;
   return m;
@@ -99,7 +87,6 @@ export function buildMouseShellTop(part: Part): Group {
   );
 
   const matMap = shellMaterial(part);
-  const atY = fullHeight / 2;
 
   group.add(mouseMesh(shell.outer, part.material, part.tint, matMap));
   group.add(mouseMesh(shell.inner, part.material, part.tint, matMap));
@@ -131,7 +118,6 @@ export function buildMouseShellBottom(part: Part): Group {
   );
 
   const matMap = shellMaterial(part);
-  const atY = tray.height / 2;
 
   group.add(mouseMesh(shell.outer, part.material, part.tint, matMap));
   group.add(mouseMesh(shell.inner, part.material, part.tint, matMap));
@@ -187,7 +173,7 @@ export function buildMouseButtonPlate(part: Part, side: "left" | "right"): Group
 /*  switch footprints, sensor footprint, screw holes, board outline cutouts   */
 /* -------------------------------------------------------------------------- */
 
-export function buildMousePcb(part: Part): Group {
+export function buildMousePcb(part: Part, device: Device): Group {
   const group = new Group();
   const shape = part.shape as Extract<PartShape, { kind: "board" }>;
   const { length, thickness, width, tongue, tongueWidth, variant, mask, fingers, layers, placements } = shape;
@@ -222,19 +208,30 @@ export function buildMousePcb(part: Part): Group {
   const boardShape = shapeFromPoints(outline);
   const plate = extrudeFlat(boardShape, thickness);
   topFacingUV(plate, plan.scale, PCB_TEXTURE_WIDTH, PCB_TEXTURE_HEIGHT, 2);
+
+  const pcbRaw = pcbMaps(plan);
   group.add(
-    mouseMesh(
+    new Mesh(
       plate,
-      "solderMask",
-      mask,
-      pcbMaps(plan) ? {
-        map: pcbMaps(plan)!.map,
-        roughnessMap: pcbMaps(plan)!.roughnessMap,
-        normalMap: pcbMaps(plan)!.normalMap,
-        normalScale: 0.85,
-      } : undefined,
+      new MeshStandardMaterial({
+        color: new Color(mask ?? "#1b5c3b"),
+        roughness: 0.55,
+        metalness: 0.05,
+        map: pcbRaw?.map,
+        roughnessMap: pcbRaw?.roughnessMap,
+        normalMap: pcbRaw?.normalMap,
+        normalScale: pcbRaw ? new Vector2(0.85, 0.85) : undefined,
+      }),
     ),
   );
+
+  if (pcbRaw) {
+    const meshes = group.children.filter((child): child is Mesh => child instanceof Mesh);
+    const target = meshes[0];
+    if (target && target.material instanceof MeshStandardMaterial) {
+      (target.material as any).needsUpdate = true;
+    }
+  }
 
   for (const placement of placements ?? []) {
     group.add(
@@ -307,7 +304,7 @@ export function buildMousePcb(part: Part): Group {
 /*  Optical sensor: black package, pin-1 dot over sensor window, lens, LED   */
 /* -------------------------------------------------------------------------- */
 
-export function buildOpticalSensor(part: Part): Group {
+export function buildOpticalSensor(part: Part, device: Device): Group {
   const group = new Group();
   const sensorLength = 9;
   const sensorHeight = 2;
@@ -351,7 +348,7 @@ export function buildOpticalSensor(part: Part): Group {
 /*  Microswitch: plastic body, metal leaf-spring lever, actuator, legs        */
 /* -------------------------------------------------------------------------- */
 
-export function buildMicroswitch(part: Part): Group {
+export function buildMicroswitch(part: Part, device: Device): Group {
   const group = new Group();
   const bodyLength = 5.5;
   const bodyHeight = 4.5;
@@ -411,7 +408,7 @@ export function buildMicroswitch(part: Part): Group {
 /*  /receiver, detent spring, axle, bracket, middle-click switch               */
 /* -------------------------------------------------------------------------- */
 
-export function buildScrollWheelAssembly(part: Part): Group {
+export function buildScrollWheelAssembly(part: Part, device: Device): Group {
   const group = new Group();
   const wheelDiameter = 24;
   const wheelWidth = 8;
@@ -520,7 +517,7 @@ export function buildScrollWheelAssembly(part: Part): Group {
 /*  Cable: strain relief boot, conductor cross-section (X-ray), cable clamp   */
 /* -------------------------------------------------------------------------- */
 
-export function buildMouseCable(part: Part): Group {
+export function buildMouseCable(part: Part, device: Device): Group {
   const group = new Group();
   const cableLength = 40;
   const cableOuterRadius = 2.5;
@@ -570,7 +567,7 @@ export function buildMouseCable(part: Part): Group {
 /*  USB-A plug: hollow shell over plastic tongue                              */
 /* -------------------------------------------------------------------------- */
 
-export function buildUsbPlug(part: Part): Group {
+export function buildUsbPlug(part: Part, device: Device): Group {
   const group = new Group();
   const shellLength = 12;
   const shellHeight = 4.5;
@@ -694,13 +691,13 @@ export const MOUSE_BUILDERS: Record<string, (part: Part) => Group> = {
   "bottom-shell": buildMouseShellBottom,
   "left-plate": (part) => buildMouseButtonPlate(part, "left"),
   "right-plate": (part) => buildMouseButtonPlate(part, "right"),
-  pcb: buildMousePcb,
-  sensor: buildOpticalSensor,
-  "left-switch": buildMicroswitch,
-  "right-switch": buildMicroswitch,
-  "wheel-assembly": buildScrollWheelAssembly,
-  cable: buildMouseCable,
-  "usb-plug": buildUsbPlug,
+  pcb: (part) => buildMousePcb(part, {} as Device),
+  sensor: (part) => buildOpticalSensor(part, {} as Device),
+  "left-switch": (part) => buildMicroswitch(part, {} as Device),
+  "right-switch": (part) => buildMicroswitch(part, {} as Device),
+  "wheel-assembly": (part) => buildScrollWheelAssembly(part, {} as Device),
+  cable: (part) => buildMouseCable(part, {} as Device),
+  "usb-plug": (part) => buildUsbPlug(part, {} as Device),
   feet: (part) => {
     const group = new Group();
     const footLength = 10;
