@@ -216,15 +216,15 @@ export interface PcbPlanInput {
   /** Contacts: 4 for USB 2.0, 9 for USB 3.0. */
   count?: number;
   /** Gold-contact body length along the tongue. */
-  length?: number;
+  contactLength?: number;
   /** Gold-contact body thickness. */
-  thickness?: number;
+  contactThickness?: number;
   /** Gold-contact lateral span on the tongue. */
-  span?: number;
+  contactSpan?: number;
   /** Stagger between the two gold-contact rows. */
-  stagger?: number;
+  contactStagger?: number;
   /** Optional stiffener on the gold-contact body. */
-  stiffener?: boolean;
+  contactStiffener?: boolean;
 }
 
 /* -------------------------------------------------------------------------- */

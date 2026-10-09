@@ -641,7 +641,8 @@ function plugShellPieces(shape: Extract<PartShape, { kind: "plugShell" }>): Piec
   );
 
   // Four gold contact pads on the block, in a row at USB's own pitch.
-  if (shape.count ?? 4 >= 4) {
+  const contactCount = shape.count ?? 4;
+  if (contactCount >= 4) {
     for (let i = 0; i < 4; i += 1) {
       const z = -3.9 + i * 2.6;
       pieces.push(
@@ -904,8 +905,8 @@ export function buildPartShape(shape: PartShape): Group {
     const id = item.material ?? "plasticBody";
     const tint = undefined;
     const build = mesh(item.geometry, id, tint, item.maps);
-    const [x, y, z] = item.position ?? [0, 0, 0];
-    group.add(at(build, x, y, z));
+    const pos = item.position ?? [0, 0, 0];
+    group.add(at(build, pos[0], pos[1], pos[2]));
   }
   return group;
 }

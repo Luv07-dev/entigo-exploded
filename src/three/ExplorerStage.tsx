@@ -4,16 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { Box3, Vector3, type PerspectiveCamera } from "three";
 import { DeviceModel, type ExplodeTarget, type ViewMode } from "./DeviceModel";
 import { SectionCut, ViewerCanvas } from "./ViewerCanvas";
-import { Vector3 } from "three";
-import { MODEL_SCALE } from "./framing";
-import { Plane } from "three";
-import { useEffect } from "react";
-import { useThree } from "@react-three/fiber";
-import { clamp01 } from "@/lib/motion";
-import { useEffect as useEffect2 } from "react";
-import { useMemo as useMemo2 } from "react";
-import { useRef as useRef2 } from "react";
-import { useFrame as useFrame2 } from "@react-three/fiber";
+
 import {
   FRAMING,
   HOME_DIRECTION,

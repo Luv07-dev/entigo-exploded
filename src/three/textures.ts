@@ -170,10 +170,21 @@ function paintBoard(ctx: CanvasRenderingContext2D, plan: PcbPlan, channel: Chann
         // Chamfered gold lead-in visible at the front edge.
         ctx.fillStyle = ink.gold;
         ctx.beginPath();
+        ctx.moveTo(px(-plan.length / 2), py(-band * 0.5, side));          ctx.lineTo(px(-plan.length / 2 + 1.4), py(-band * 0.5, side));
+          ctx.lineTo(px(-plan.length / 2 + 0.7), py(band * 0.5, side));
+          ctx.lineTo(px(-plan.length / 2), py(band * 0.5, side));
+          ctx.closePath();
+          ctx.fill();
+      }
+      if (plan.tongueFormedByBoard) {
+        ctx.fillStyle = ink.mask;
+        ctx.beginPath();
         ctx.moveTo(px(-plan.length / 2), py(-band * 0.5, side));
-        ctx.lineTo(px(-plan.length / 2 + 1.4), py(-band * 0.5, side));
-        ctx.lineTo(px(-plan.length / 2 + 0.7), py(band * 0.5, side));
+        ctx.lineTo(px(-plan.length / 2 + 1.8), py(-band * 0.5, side));
         ctx.lineTo(px(-plan.length / 2), py(band * 0.5, side));
+        ctx.closePath();
+        ctx.fill();
+      }
         ctx.closePath();
         ctx.fill();
       }
@@ -277,7 +288,7 @@ export interface PcbMaps {
  */
 export function pcbMaps(plan: PcbPlan): PcbMaps | null {
   if (!canDraw()) return null;
-  const key = `pcb:${plan.variant}:${plan.fingers}:${plan.traces.length}:${plan.vias.length}:${plan.pads.length}:${plan.mask}`;
+  const key = `pcb:${plan.variant}:${plan.fingers}:${plan.traces.length}:${plan.vias.length}:${plan.pads.length}:${plan.mask}:${plan.silk.length}:${plan.ao.length}`;
   const cached = cache.get(`${key}:map`);
   if (cached) {
     return {
@@ -304,10 +315,11 @@ export function pcbMaps(plan: PcbPlan): PcbMaps | null {
     ctx.fillRect(0, 0, PCB_TEXTURE_WIDTH, PCB_TEXTURE_HEIGHT);
     paintBoard(ctx, plan, channel);
   }
-
   // Height → normal, by finite difference over the height canvas.
   const normalCanvas = makeCanvas(PCB_TEXTURE_WIDTH, PCB_TEXTURE_HEIGHT);
-  const normalCtx = normalCanvas.getContext("2d");
+  const normalCtx = normalCanvas.getContext("2d")!;
+
+
   if (!normalCtx) return null;
   const height = heightCtx.getImageData(0, 0, PCB_TEXTURE_WIDTH, PCB_TEXTURE_HEIGHT);
   const normal = normalCtx.createImageData(PCB_TEXTURE_WIDTH, PCB_TEXTURE_HEIGHT);
@@ -328,8 +340,133 @@ export function pcbMaps(plan: PcbPlan): PcbMaps | null {
       normal.data[index + 2] = Math.round((1 / length / 1) * 127 + 128);
       normal.data[index + 3] = 255;
     }
+    normalCtx.putImageData(normal, 0, 0);
   }
-  normalCtx.putImageData(normal, 0, 0);
+  return {
+    map: texture(colorCanvas, `${key}:map`, { srgb: true }),
+    roughnessMap: texture(roughCanvas, `${key}:rough`),
+    normalMap: texture(normalCanvas, `${key}:normal`),
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Packages                                                                   */
+/* -------------------------------------------------------------------------- */
+
+export type { ChipMark } from "@/lib/variant";
+
+/**
+ * The laser marking on a package: maker, part number, date code, and the tiny
+ * silkscreen dots that point at pin 1. The main texture is flat silkscreen on
+ * solder mask with that black fill under it, so the package stays readably
+ * dark unless the renderer wants it shiny.
+ */
+function chipMarkCanvas(mark: ChipMark, width: number, height: number): OffscreenCanvas {
+  const canvas = new OffscreenCanvas(width, height);
+  const ctx = canvas.getContext("2d")!;
+  // Mark background: dark enough that the maker code reads as the feature.
+  ctx.fillStyle = "#1a1d26";
+  ctx.fillRect(0, 0, width, height);
+
+  const makerSize = Math.max(12, Math.round((width / 100) * 60));
+  const partSize = Math.max(11, Math.round((width / 100) * 92));
+  const dateSize = Math.max(10, Math.round((width / 100) * 66));
+
+  const padX = 12;
+  const padY = height / 2;
+
+  ctx.fillStyle = "#cdced6";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+
+  ctx.font = `${makerSize}px ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
+  ctx.fillText(mark.maker, padX, padY - makerSize * 0.6);
+
+  ctx.font = `${partSize}px ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
+  ctx.fillText(mark.part, padX, padY);
+
+  if (mark.extra) {
+    ctx.font = `${makerSize}px ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
+    ctx.fillText(mark.extra, padX, padY + makerSize * 0.6);
+  }
+
+  const dateX = width - 12;
+  ctx.textAlign = "right";
+  ctx.font = `${dateSize}px ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
+  ctx.fillText(mark.date, dateX, padY);
+
+  // Pin-one dot, top-left.
+  ctx.fillStyle = mark.light ? "#1a1d26" : "#cdced6";
+  ctx.beginPath();
+  ctx.arc(10, 10, 3.2, 0, 2 * Math.PI);
+  ctx.fill();
+
+  return canvas;
+}
+
+
+  return {
+    map: texture(colorCanvas, `${key}:map`, { srgb: true }),
+    roughnessMap: texture(roughCanvas, `${key}:rough`),
+    normalMap: texture(normalCanvas, `${key}:normal`),
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Packages                                                                   */
+/* -------------------------------------------------------------------------- */
+
+export type { ChipMark } from "@/lib/variant";
+
+/**
+ * The laser marking on a package: maker, part number, date code, and the tiny
+ * silkscreen dots that point at pin 1. The main texture is flat silkscreen on
+ * solder mask with that black fill under it, so the package stays readably
+ * dark unless the renderer wants it shiny.
+ */
+function chipMarkCanvas(mark: ChipMark, width: number, height: number): OffscreenCanvas {
+  const canvas = new OffscreenCanvas(width, height);
+  const ctx = canvas.getContext("2d")!;
+  // Mark background: dark enough that the maker code reads as the feature.
+  ctx.fillStyle = "#1a1d26";
+  ctx.fillRect(0, 0, width, height);
+
+  const makerSize = Math.max(12, Math.round((width / 100) * 60));
+  const partSize = Math.max(11, Math.round((width / 100) * 92));
+  const dateSize = Math.max(10, Math.round((width / 100) * 66));
+
+  const padX = 12;
+  const padY = height / 2;
+
+  ctx.fillStyle = "#cdced6";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+
+  ctx.font = `${makerSize}px ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
+  ctx.fillText(mark.maker, padX, padY - makerSize * 0.6);
+
+  ctx.font = `${partSize}px ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
+  ctx.fillText(mark.part, padX, padY);
+
+  if (mark.extra) {
+    ctx.font = `${makerSize}px ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
+    ctx.fillText(mark.extra, padX, padY + makerSize * 0.6);
+  }
+
+  const dateX = width - 12;
+  ctx.textAlign = "right";
+  ctx.font = `${dateSize}px ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
+  ctx.fillText(mark.date, dateX, padY);
+
+  // Pin-one dot, top-left.
+  ctx.fillStyle = mark.light ? "#1a1d26" : "#cdced6";
+  ctx.beginPath();
+  ctx.arc(10, 10, 3.2, 0, 2 * Math.PI);
+  ctx.fill();
+
+  return canvas;
+}
+
 
   return {
     map: texture(colorCanvas, `${key}:map`, { srgb: true }),

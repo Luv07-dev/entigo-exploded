@@ -104,6 +104,8 @@ export type PartShape =
       wall: number;
       /** The four pressed dents that catch a port's spring fingers. */
       dimples?: boolean;
+      /** How many gold contacts sit on the block inside this shell. */
+      count?: number;
       /** If true, the shell is sliced lengthwise so the interior reads from the front. */
       section?: boolean;
     }
@@ -156,6 +158,9 @@ export type PartShape =
       /** Explicit pin-1 dot when the package's own shape wants one without the
           generic chip body index mark. */
       pinDot?: boolean;
+      /** A stamped marking on the chip lid, for parts that carry their own
+          identifier beyond the body marking. */
+      lidMark?: boolean;
       /** A glowing lid, for an indicator rather than a memory package. */
       lens?: boolean;
       /** The laser marking etched into the lid. */
