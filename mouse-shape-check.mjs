@@ -2,11 +2,11 @@
  * Silhouette check.
  *
  * Runs the real builders and projects the assembled geometry onto two coarse
- * grids — a side view and a top view — so the six shapes can be compared as
- * pictures rather than as numbers. It is also the check that the six are
- * genuinely different silhouettes: an office dome, a compact case, an upright
- * column, a faceted gaming wedge, a perforated shell and a long low wireless
- * one should not project to the same outline.
+ * grids — a side view and a top view — so the shapes can be compared as
+ * pictures rather than as numbers. It is also the check that the five are
+ * genuinely different silhouettes: a matte office dome, a compact pearlescent
+ * cap, a flat low-profile silver body, an esports wedge and a long gaming
+ * shell should not project to the same outline.
  *
  * Usage: bun mouse-shape-check.mjs [device-id ...]
  */

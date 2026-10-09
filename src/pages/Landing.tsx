@@ -29,7 +29,20 @@ interface Stage {
  * The mouse the page opens with. The library ids are the config ids, so this is
  * the same model the explorer, the library card and the scan fallback open.
  */
-const FIRST_MOUSE = "ornix-office-100";
+const FIRST_MOUSE = "dusk-matte-100";
+
+/**
+ * The hero needs a model to draw, and the page is the product: if the id above
+ * ever stops naming a live mouse, open the first one in the library rather than
+ * rendering nothing at all.
+ */
+function heroDevice(): Device {
+  const named = getDevice(FIRST_MOUSE);
+  if (named) return named;
+  const fallback = DEVICE_LIBRARY.devices.find((d) => d.category === "mouse" && d.status === "live");
+  if (!fallback) throw new Error("The device library has no live mouse to open.");
+  return fallback;
+}
 
 const STAGES: Stage[] = [
   {
@@ -565,9 +578,7 @@ function FinalCTA() {
 export default function Landing() {
   const reduced = useReducedMotion();
   const wide = useMediaQuery("(min-width: 768px)");
-  const device = getDevice(FIRST_MOUSE);
-
-  if (!device) return null;
+  const device = heroDevice();
 
   return (
     <main>

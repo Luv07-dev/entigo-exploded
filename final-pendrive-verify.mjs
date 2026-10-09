@@ -136,7 +136,8 @@ check(
 
 let totalTriangles = 0;
 let totalMeshes = 0;
-const deviceTriangles = new Map();
+/** Triangles per model, so the budget can be checked per model, not per sum. */
+const deviceTrianglesById = new Map();
 
 for (const device of live) {
   const parts = getPartsInTeardownOrder(device);
@@ -211,7 +212,6 @@ for (const device of live) {
     deviceMeshes < 700,
     `${deviceMeshes}`,
   );
-  totalTriangles += deviceTriangles;
   deviceTrianglesById.set(device.id, deviceTriangles);
   console.log(
     `${device.id.padEnd(14)} ${Math.round(deviceTriangles)} tris · ${deviceMeshes} meshes`,

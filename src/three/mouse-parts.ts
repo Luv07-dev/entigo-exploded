@@ -25,10 +25,13 @@ import { chipMarkMap, matteNoiseNormal, pcbMaps } from "./textures";
 import { planarUV, topFacingUV } from "./uv";
 import { PCB_TEXTURE_HEIGHT, PCB_TEXTURE_WIDTH, pcbPlan, variantSeed } from "@/lib/variant";
 import {
-  crownProfile,
+  COMPONENT_LIBRARY,
+  MOUSE_GAPS,
+  anchorToMm,
   mouseConfigFor,
   mouseLayout,
-  planWidthFactor,
+  planHalfWidth,
+  shellSurface,
   type MouseConfig,
   type MouseLayout,
 } from "@/lib/mouse";
@@ -168,11 +171,6 @@ function dishWindow(config: MouseConfig, t: number): number {
   return Math.max(0, 1 - d * d);
 }
 
-/** Half the plan width at `x`, in millimetres. */
-function planHalfWidth(config: MouseConfig, x: number, L: number): number {
-  const t = x / L + 0.5;
-  return (config.body.width / 2) * planWidthFactor(config, t);
-}
 
 /**
  * The height of the shell's outer surface above the seam at (x, z), in
@@ -182,14 +180,10 @@ function planHalfWidth(config: MouseConfig, x: number, L: number): number {
  * details all read it, so nothing can disagree about where the surface is.
  */
 function surfaceY(config: MouseConfig, halfH: number, x: number, z: number): number {
-  const L = config.body.length;
-  const t = x / L + 0.5;
-  const w = Math.max(0.001, planHalfWidth(config, x, L));
-  const s = Math.max(-1, Math.min(1, z / w));
-  const n = config.body.sectionExp ?? 3.4;
-  const body = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(s), n)), 1 / 2);
-  const dish = config.body.dish * dishWindow(config, t) * Math.max(0, 1 - Math.pow(Math.abs(s) / 0.66, 2));
-  return Math.max(0, halfH * crownProfile(config, t) * body - dish);
+  // One surface, defined in the config library: the shelf the crown would
+  // reach is normalised there so the assembled shell is exactly the height the
+  // variant declares, and every part reads the same function.
+  return shellSurface(config, x, z);
 }
 
 /** A rectangle of the surface to cut away, in the shell's own millimetres. */
@@ -308,7 +302,7 @@ function buildShellSkin(
     const t = i / nx;
     const x = (t - 0.5) * L;
     const s = -1 + (2 * j) / nz;
-    const w = planHalfWidth(config, x, L);
+    const w = planHalfWidth(config, x);
     const z = w * s;
     return [x, sign * surfaceY(config, halfH, x, z), z];
   };
@@ -317,7 +311,7 @@ function buildShellSkin(
     const t = i / nx;
     const x = (t - 0.5) * L;
     const s = -1 + (2 * j) / nz;
-    const w = Math.max(wall + 0.4, planHalfWidth(config, x, L) - wall);
+    const w = Math.max(wall + 0.4, planHalfWidth(config, x) - wall);
     const z = w * s;
     const y = Math.max(0.14, surfaceY(config, halfH, x, w * s) - wall);
     return [x, sign * y, z];
@@ -476,27 +470,33 @@ export function buildMouseShell(part: Part, device: Device): Group {
   const dims = mouseLayout(config);
   const tray = part.shape as Extract<PartShape, { kind: "tray" }>;
   const height = tray.height ?? dims.halfH;
-  const wall = tray.wall ?? config.body.wall;
+  const wall = tray.wall ?? config.body.wall ?? COMPONENT_LIBRARY.shell.wall;
   const sign: 1 | -1 = part.id === "bottom-shell" ? -1 : 1;
 
   const wheelSlot: CutBox = {
-    x0: dims.wheelX - config.wheel.diameter / 2 - 2,
-    x1: dims.wheelX + config.wheel.diameter / 2 + 2,
+    x0: dims.wheelX - dims.wheel.tyre / 2 - 2,
+    x1: dims.wheelX + dims.wheel.tyre / 2 + 2,
     z0: -dims.wheelSlotHalf,
     z1: dims.wheelSlotHalf,
   };
-  const plateSlot = (side: 1 | -1): CutBox => ({
-    x0: dims.plateX - dims.plateLength / 2 - 1.4,
-    x1: dims.plateX + dims.plateLength / 2 - 3,
-    z0:
-      side > 0
-        ? dims.wheelSlotHalf + 0.5
-        : -dims.plateZ - dims.plateHalfWidth - 0.8,
-    z1:
-      side > 0
-        ? dims.plateZ + dims.plateHalfWidth + 0.8
-        : -dims.wheelSlotHalf - 0.5,
-  });
+  /*
+   * The plate's slot is cut in the shell from the plate's own footprint plus
+   * the declared seam gap, so the opening and the plate that drops into it are
+   * the same two numbers. The plate's inner edge is one gap away from the wheel
+   * slot, which is why the cut reaches the wheel slot's edge exactly.
+   */
+  const plateSlot = (side: 1 | -1): CutBox => {
+    const gap = MOUSE_GAPS.plate;
+    const halfLength = (dims.plateLength + 1.2) / 2;
+    const inner = dims.plateZ - dims.plateHalfWidth - gap;
+    const outer = dims.plateZ + dims.plateHalfWidth + gap;
+    return {
+      x0: dims.plateX - halfLength - gap,
+      x1: dims.plateX + halfLength + gap,
+      z0: side > 0 ? inner : -outer,
+      z1: side > 0 ? outer : -inner,
+    };
+  };
   const sensorWindow: CutBox = {
     x0: dims.sensorX - 6,
     x1: dims.sensorX + 6,
@@ -642,7 +642,7 @@ export function buildMouseShell(part: Part, device: Device): Group {
     for (const along of [-1, 1]) {
       const clip = mesh(roundedBoxGeometry([7, 1.6, wall * 0.7], 0.3, 2), part.material, part.tint);
       const x = along * dims.L * 0.22;
-      const w = planHalfWidth(config, x, dims.L) - wall * 0.5;
+      const w = planHalfWidth(config, x) - wall * 0.5;
       clip.position.set(x, sign * height * 0.16, side * w);
       detail(clip);
     }
@@ -689,16 +689,23 @@ export function buildMouseScrews(part: Part, device: Device): Group {
   const shafts: Placement[] = [];
   const heads: Placement[] = [];
   const slots: Placement[] = [];
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      const x = sx * (dims.L / 2 - 13);
-      const z = sz * (dims.W / 2 - 11);
-      // Shaft down into the boss, head up against the underside of the shell.
-      shafts.push({ at: [x, -0.6, z] });
-      heads.push({ at: [x, 1.5, z] });
-      // A Phillips cross, so the head reads as a fastener and not a pin.
-      for (const angle of [0, Math.PI / 2]) slots.push({ at: [x, 2, z], rotationY: angle });
-    }
+  /*
+   * The four screws sit where the moulding has bosses, taken from the config's
+   * own anchors: the fastener follows the part it threads into rather than a
+   * spread of the shell's size, which is what keeps them under the feet.
+   */
+  const anchors = config.anchors.bosses.map((anchor) => anchorToMm(config, anchor));
+  const midX = anchors.reduce((sum, point) => sum + point[0], 0) / anchors.length;
+  const midZ = anchors.reduce((sum, point) => sum + point[2], 0) / anchors.length;
+  for (const point of anchors) {
+    // Offsets from the group's own origin, which is the middle of the four.
+    const x = point[0] - midX;
+    const z = point[2] - midZ;
+    // Shaft down into the boss, head up against the underside of the shell.
+    shafts.push({ at: [x, -0.6, z] });
+    heads.push({ at: [x, 1.5, z] });
+    // A Phillips cross, so the head reads as a fastener and not a pin.
+    for (const angle of [0, Math.PI / 2]) slots.push({ at: [x, 2, z], rotationY: angle });
   }
   group.add(instanced(cylinderGeometry(0.7, 3.4, 12), "metalShell", shafts));
   group.add(instanced(cylinderGeometry(1.5, 1, 18), "metalShell", heads));
@@ -719,8 +726,10 @@ export function buildMouseButtonPlate(part: Part, device: Device): Group {
 
   group.add(plate(length, thickness, width, [0, 0, 0], part.material, part.tint, 3.4));
   // The gap line: the hairline edge that separates the plate from the shell.
+  // It is drawn inside the plate's own footprint, so the plate measures as the
+  // plate and the seam it keeps is the declared gap rather than its shadow.
   group.add(
-    plate(length + 0.6, 0.3, width + 0.6, [0, -thickness / 2 - 0.05, 0], "silkscreen", "#0b0c0d", 3.6),
+    plate(length - 0.4, 0.3, width - 0.4, [0, -thickness / 2 - 0.05, 0], "silkscreen", "#0b0c0d", 3.6),
   );
   // The tension arm is a cantilever, not a spring: it presses the switch.
   const armLength = length * 0.34;
@@ -887,14 +896,25 @@ export function buildMicroswitch(part: Part, device: Device): Group {
   const group = new Group();
   if (!config) return group;
   const optical = config.switches.kind === "optical";
+  /*
+   * The body is the library's switch, not a scaled-down sketch of one: a
+   * microswitch is a 13 mm shell and this is what 13 mm looks like next to the
+   * board it sits on. The lever above it and the folded legs below are part of
+   * the same envelope, which is what the part's declared shape bounds.
+   */
+  const module = optical ? COMPONENT_LIBRARY.opticalSwitch : COMPONENT_LIBRARY.microswitch;
+  const length = module.length;
+  const height = module.height;
+  const width = module.width;
+  const half = { x: length / 2, y: height / 2, z: width / 2 };
 
-  const body = roundedBoxGeometry([5.8, 4.4, 5.2], 0.28, 3);
+  const body = roundedBoxGeometry([length - 0.4, height, width], 0.5, 3);
   group.add(mesh(body, "plasticShell", optical ? config.accentTint : "#1a1c1f"));
   // Two tin-plated clips, and the lid seam across the top of the body.
   for (const side of [-1, 1]) {
-    group.add(plate(0.5, 4.2, 5.4, [side * 2.7, 0.1, 0], "metalShell", undefined, 0.2));
+    group.add(plate(0.7, height - 0.4, width + module.clips, [side * (half.x - 0.5), 0, 0], "metalShell", undefined, 0.2));
   }
-  group.add(plate(5.4, 0.16, 5.4, [0, 2.28, 0], "plasticShell", "#26292d", 0.4));
+  group.add(plate(length - 0.4, 0.2, width + 0.2, [0, half.y, 0], "plasticShell", "#26292d", 0.4));
 
   if (optical) {
     // Emitter and receiver sit across the gap; the blade on the button cuts the
@@ -904,35 +924,36 @@ export function buildMicroswitch(part: Part, device: Device): Group {
       [1, "epoxy", undefined],
     ];
     for (const [side, material, tint] of towers) {
-      const tower = roundedBoxGeometry([1.8, 2.6, 4], 0.2, 2);
+      const tower = roundedBoxGeometry([3.4, 3.4, width - 1], 0.3, 2);
       const m = mesh(tower, material, tint);
-      m.position.set(side * 1.6, 1.5, 0);
+      m.position.set(side * (half.x * 0.4), half.y + 1.2, 0);
       group.add(m);
     }
-    group.add(plate(0.5, 2.4, 2.4, [0, 2, 0], "metalShell", undefined, 0.1));
-    group.add(plate(4.6, 0.2, 2.4, [0, 0.8, 0], "plasticShell", "#101113", 0.2));
+    group.add(plate(1.2, 2.6, 3, [0, half.y + 0.6, 0], "metalShell", undefined, 0.1));
+    group.add(plate(length - 1.4, 0.25, 3, [0, half.y + 1.6, 0], "plasticShell", "#101113", 0.2));
   } else {
     // The metal leaf-spring lever: the part that snaps over centre.
-    const lever = plate(4.6, 0.22, 2.6, [0.2, 2.4, 0], "metalShell", undefined, 0.2);
-    lever.rotation.z = -0.22;
+    const lever = plate(length * 0.66, 0.25, width * 0.5, [length * 0.06, half.y + module.lever, 0], "metalShell", undefined, 0.2);
+    lever.rotation.z = -0.14;
     group.add(lever);
-    const actuator = mesh(cylinderGeometry(0.5, 1.1, 14), "plasticShell", "#0f1012");
-    actuator.position.set(1.8, 1.9, 0);
+    const actuator = mesh(cylinderGeometry(0.6, 1.3, 14), "plasticShell", "#0f1012");
+    actuator.position.set(half.x * 0.7, half.y + 0.9, 0);
     group.add(actuator);
   }
 
   // Three solder legs, folded down the sides the way a real switch is mounted.
   const legTops: Placement[] = [];
   const legSides: Placement[] = [];
-  for (let i = 0; i < 3; i += 1) {
-    const x = (i - 1) * 1.9;
+  const legZ = half.z + module.clips * 0.5;
+  for (let i = 0; i < module.pins; i += 1) {
+    const x = (i - (module.pins - 1) / 2) * (length * 0.34);
     for (const side of [-1, 1]) {
-      legTops.push({ at: [x, -2.3, side * 2.9] });
-      legSides.push({ at: [x, -1.6, side * 2.9] });
+      legTops.push({ at: [x, -half.y - 0.35, side * legZ] });
+      legSides.push({ at: [x, -half.y - 0.35 - module.legDrop / 2, side * legZ] });
     }
   }
-  group.add(instanced(slabGeometry(0.7, 0.2, 1, 0.1), "metalShell", legTops));
-  group.add(instanced(slabGeometry(0.7, 1.5, 0.2, 0.1), "metalShell", legSides));
+  group.add(instanced(slabGeometry(1.2, 0.25, module.clips + 0.4, 0.1), "metalShell", legTops));
+  group.add(instanced(slabGeometry(1.2, module.legDrop, 0.25, 0.1), "metalShell", legSides));
   return group;
 }
 
@@ -962,16 +983,17 @@ export function buildScrollWheelAssembly(part: Part, device: Device): Group {
   const config = configFor(device);
   const group = new Group();
   if (!config) return group;
-  const radius = config.wheel.diameter / 2;
-  const width = config.wheel.width;
+  const dims = mouseLayout(config);
+  const radius = dims.wheel.tyre / 2;
+  const width = dims.wheel.tyreWidth;
 
   // Tyre, with a moulded ridge and a groove either side of it.
   const tyre = ringGeometry(radius, radius * 0.34, width, 40, "z");
-  group.add(mesh(tyre, "rubber", config.wheel.diameter > 22 ? config.accentTint : undefined));
+  group.add(mesh(tyre, "rubber", config.wheel.tint ?? config.accentTint));
   group.add(mesh(ringGeometry(radius + 0.25, radius * 0.5, width * 0.28, 32, "z"), "rubber", config.accentTint));
 
-  // The slotted encoder disc: 24 slots, one per detent.
-  const slots = 24;
+  // The slotted encoder disc: one slot per detent the variant is built with.
+  const slots = dims.wheel.detents;
   const disc = circleShape(radius * 0.62, 48);
   for (let i = 0; i < slots; i += 1) {
     const slot = new Path();
@@ -1332,20 +1354,32 @@ export function buildMouseCable(part: Part, device: Device): Group {
   const jacketTint = config.connection.braided ? config.accentTint : part.tint;
   const radius = config.body.form === "esports" ? 2.1 : 2.6;
 
+  /*
+   * The cord is exactly as long as the run the part list declares, and that run
+   * is the distance between the board it leaves and the plug it reaches. A boot
+   * that was drawn at a fixed length would leave an end floating whenever the
+   * body changed size, which is the fault this end of the assembly test looks
+   * for.
+   */
+  const shape = part.shape as Extract<PartShape, { kind: "tube" }>;
+  const run = Math.max(12, shape.size[0]);
+  const tail = -run / 2;
+
   // The strain-relief boot fills the gap between jacket and shell, and its
   // rings are what give the bend at the exit something to work against.
-  const boot = cylinderGeometry(radius + 1.6, 9, 24, radius + 0.2, "x");
+  const bootLength = Math.min(24, run * 0.4);
+  const boot = cylinderGeometry(radius + 1.6, bootLength, 24, radius + 0.2, "x");
   const bootMesh = mesh(boot, "rubber", config.accentTint);
-  bootMesh.position.x = -17.5;
+  bootMesh.position.x = tail + bootLength / 2;
   group.add(bootMesh);
   for (let i = 0; i < 3; i += 1) {
     const ring = mesh(ringGeometry(radius + 1.8, radius + 0.6, 0.8, 20, "x"), "rubber", config.accentTint);
-    ring.position.x = -20 + i * 2.2;
+    ring.position.x = tail + 2.5 + i * 2.2;
     group.add(ring);
   }
 
   // The jacket, hollow, so the conductors inside are visible in X-ray.
-  const jacket = cylinderGeometry(radius, 30, 24, radius - 0.5, "x");
+  const jacket = cylinderGeometry(radius, run, 24, radius - 0.5, "x");
   const jacketMesh = mesh(jacket, jacketMaterial, jacketTint);
   group.add(jacketMesh);
 
@@ -1361,14 +1395,14 @@ export function buildMouseCable(part: Part, device: Device): Group {
     [0, -1.4, "copper"],
   ];
   for (const [z, y, material] of conductors) {
-    const core = cylinderGeometry(radius * 0.26, 30, 10, 0, "x");
+    const core = cylinderGeometry(radius * 0.26, run, 10, 0, "x");
     const m = mesh(core, material as MaterialId);
     m.position.set(0, y * (radius * 0.5), z * (radius * 0.5));
     group.add(m);
   }
-  const foil = cylinderGeometry(radius - 0.9, 12, 20, radius - 1.4, "x");
+  const foil = cylinderGeometry(radius - 0.9, Math.min(12, run * 0.4), 20, radius - 1.4, "x");
   const foilMesh = mesh(foil, "polyimide");
-  foilMesh.position.x = -10;
+  foilMesh.position.x = tail + Math.min(6, run * 0.2);
   group.add(foilMesh);
   return group;
 }

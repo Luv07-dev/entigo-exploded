@@ -303,8 +303,35 @@ check("office mouse has two plates", has("dusk-matte-100", "left-plate") && has(
 check("office mouse has two side buttons", has("dusk-matte-100", "side-buttons"));
 check("office mouse has a side LED strip", !has("dusk-matte-100", "led-strip") && has("dusk-matte-100", "side-buttons"));
 
-check("wireless office mouse has an AA battery", has("luna-magic-white", "battery"));
-check("wireless office mouse has a cover", has("luna-magic-white", "battery-cover"));
+check("wireless office mouse has a battery", has("luna-magic-white", "battery"));
+// A wireless mouse gets its power one of two ways, and the two are not
+// interchangeable hardware: a cell the owner swaps (a bay and a slide-off
+// cover) or a sealed pouch (a charging socket and no door). The check is that
+// each wireless mouse has exactly one of those, and never a door with nothing
+// to close over.
+const powerPath = (id) => {
+  const config = MOUSE_VARIANTS.find((variant) => variant.id === id);
+  const replaceable = config?.battery?.kind === "aa";
+  return {
+    replaceable,
+    cover: has(id, "battery-cover"),
+    socket: has(id, "usb-c-port"),
+  };
+};
+for (const id of ["luna-magic-white", "orb-silver-edge"]) {
+  const path = powerPath(id);
+  check(
+    `${id}: power path is one design`,
+    path.replaceable ? path.cover : path.socket && !path.cover,
+    path.replaceable ? "bay and cover" : `sealed pouch, socket ${path.socket}, cover ${path.cover}`,
+  );
+}
+check(
+  "a replaceable-cell wireless mouse keeps its bay door",
+  MOUSE_VARIANTS.filter((variant) => variant.battery?.kind === "aa").every((variant) =>
+    has(variant.id, "battery-cover"),
+  ),
+);
 check("wireless office mouse stores its receiver", has("luna-magic-white", "receiver"));
 check("wireless office mouse has a power slider", has("luna-magic-white", "power-slider"));
 check("wireless office mouse has no cable", !has("luna-magic-white", "cable"));
@@ -398,6 +425,26 @@ check(
   "the part panel says typical design, not a scan",
   explorerSource.includes("typical design") &&
     explorerSource.toLowerCase().includes("not a scan"),
+);
+
+/*
+ * The landing page opens one mouse by id, and it renders nothing without it:
+ * when the library was rebuilt with these five mice the hero still named the
+ * mouse it used to, so the page came up blank. The id the page names has to be
+ * a live mouse, and the page has to have a fallback for when it is not.
+ */
+const landingSource = readFileSync(new URL("./src/pages/Landing.tsx", import.meta.url), "utf8");
+const heroId = landingSource.match(/const FIRST_MOUSE = "([^"]+)"/)?.[1] ?? "";
+check(
+  `${heroId}: the landing page opens a mouse that exists`,
+  mice.some((device) => device.id === heroId),
+  heroId || "no FIRST_MOUSE found",
+);
+check(
+  "the landing page falls back to a live mouse rather than rendering nothing",
+  /DEVICE_LIBRARY\.devices\.find\(\(d\) => d\.category === "mouse" && d\.status === "live"\)/.test(
+    landingSource,
+  ),
 );
 for (const device of mice) {
   const text = `${device.tagline} ${device.description}`.toLowerCase();

@@ -24,6 +24,7 @@ import Explorer from "@/pages/Explorer";
 import MyDevices from "@/pages/MyDevices";
 import About from "@/pages/About";
 import AuthPage from "@/pages/Auth";
+import MouseAssembly from "@/pages/MouseAssembly";
 import NotFound from "@/pages/NotFound";
 
 function RouteChangeEffects() {
@@ -56,6 +57,11 @@ function AppRoutes() {
             <Route path="/explorer/:deviceId" element={<Explorer />} />
             <Route path="/my-devices" element={<MyDevices />} />
             <Route path="/about" element={<About />} />
+            {/*
+              The assembly test is a development view rather than a product
+              page: it is public on purpose, because the model is the subject.
+            */}
+            <Route path="/debug/mouse-assembly" element={<MouseAssembly />} />
           </Route>
           <Route
             path="/auth"
