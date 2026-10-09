@@ -213,6 +213,18 @@ export interface PcbPlanInput {
   salt?: string;
   /** If true, the board forms the gold contact tongue and the mask opens on it. */
   tongueFormedByBoard?: boolean;
+  /** Contacts: 4 for USB 2.0, 9 for USB 3.0. */
+  count?: number;
+  /** Gold-contact body length along the tongue. */
+  length?: number;
+  /** Gold-contact body thickness. */
+  thickness?: number;
+  /** Gold-contact lateral span on the tongue. */
+  span?: number;
+  /** Stagger between the two gold-contact rows. */
+  stagger?: number;
+  /** Optional stiffener on the gold-contact body. */
+  stiffener?: boolean;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -304,7 +316,9 @@ function designatorFor(placement: PcbPlacement, index: number): string {
  * same plan, including the same random-looking detail placement.
  */
 export function pcbPlan(input: PcbPlanInput): PcbPlan {
-  const { length, width, fingers } = input;
+  const { contactCount, contactLength, contactThickness, contactSpan, contactStagger, contactStiffener, ...rest } = input;
+  const _coords = { contactCount, contactLength, contactThickness, contactSpan, contactStagger, contactStiffener };
+  const { length, width, fingers } = rest;
   const rng = makeRng(variantSeed(input.variant, input.salt ?? "board"));
   const halfLength = length / 2;
   const halfWidth = width / 2;

@@ -178,33 +178,21 @@ function paintBoard(ctx: CanvasRenderingContext2D, plan: PcbPlan, channel: Chann
         ctx.fill();
       }
     }
-        ctx.closePath();
-        ctx.fill();
-      }
 
-      for (let i = 0; i < plan.fingers; i += 1) {
-        const row = i < 4 ? 0 : 1;
-        const length = 5.4;
-        const centre = -plan.length / 2 + 0.7 + row * 1.3 + length / 2;
-        ctx.fillStyle = ink.gold;
-        ctx.save();
-        ctx.translate(px(centre), py(fingerZ(i, plan.fingers), side));
-        ctx.fillRect(
-          (-length / 2) * plan.scale,
-          -0.85 * plan.scale,
-          length * plan.scale,
-          1.7 * plan.scale,
-        );
-        ctx.restore();
-      }      if (plan.tongueFormedByBoard) {
-        ctx.fillStyle = ink.gold;
-        ctx.beginPath();
-        ctx.moveTo(px(-plan.length / 2), py(-band * 0.5, side));
-        ctx.lineTo(px(-plan.length / 2 + 1.4), py(-band * 0.5, side));
-        ctx.lineTo(px(-plan.length / 2), py(band * 0.5, side));
-        ctx.closePath();
-        ctx.fill();
-      }
+    for (let i = 0; i < plan.fingers; i += 1) {
+      const row = i < 4 ? 0 : 1;
+      const length = 5.4;
+      const centre = -plan.length / 2 + 0.7 + row * 1.3 + length / 2;
+      ctx.fillStyle = ink.gold;
+      ctx.save();
+      ctx.translate(px(centre), py(fingerZ(i, plan.fingers), side));
+      ctx.fillRect(
+        (-length / 2) * plan.scale,
+        -0.85 * plan.scale,
+        length * plan.scale,
+        1.7 * plan.scale,
+      );
+      ctx.restore();
     }
 
     // Copper: the routed traces of this face.

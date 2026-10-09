@@ -144,6 +144,8 @@ export type PartShape =
       layers?: 2 | 4;
       /** Where this board's components actually sit, in board millimetres. */
       placements?: PcbPlacement[];
+      /** If true, the board contributes the contact tongue and the mask is opened on its front edge. */
+      tongueFormedByBoard?: boolean;
     }
   /** A chip package, with its terminals and its index mark. */
   | {
