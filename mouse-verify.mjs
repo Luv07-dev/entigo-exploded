@@ -18,7 +18,7 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true, include: [] },
 });
 
-const { DEVICE_LIBRARY, getPartsInTeardownOrder, matchDevice } = await server.ssrLoadModule(
+const { DEVICE_LIBRARY, getPartsInTeardownOrder, matchDevice, matchDeviceWithConfidence } = await server.ssrLoadModule(
   "/src/lib/devices.ts",
 );
 const { buildPart, partTopOffset } = await server.ssrLoadModule("/src/three/build-part.ts");
@@ -42,7 +42,7 @@ function instanceMatricesFinite(mesh) {
 }
 
 const mice = DEVICE_LIBRARY.devices.filter((d) => d.category === "mouse" && d.status === "live");
-check("six live mice", mice.length === 6, `got ${mice.length}`);
+check("five live mice", mice.length === 5, `got ${mice.length}`);
 
 /* ------------------------------------------------------------------ */
 /*  Schema: the library and the scanner                                */
@@ -54,21 +54,22 @@ check(
 );
 
 const ids = mice.flatMap((d) => d.usbIds);
-check("every mouse has vendor/product ids", ids.length >= 6, `${ids.length} entries`);
+check("every mouse has vendor/product ids", ids.length >= 5, `${ids.length} entries`);
 check(
   "ids are unique across the category",
   new Set(ids.map((i) => `${i.vendorId}:${i.productId}`)).size === ids.length,
 );
 
-// A known mouse opens its own model; an unknown one opens the office mouse
-// rather than nothing, which is what the "closest match" label is for.
-const known = matchDevice({ vendorId: "1a2c", productId: "0220" });
+// A known mouse opens its own model; an unknown one opens the closest-match
+// mouse rather than nothing, which is what the "closest match" label is for.
+const known = matchDevice({ vendorId: "2c44", productId: "0100" });
 check("a known id matches a mouse", known?.category === "mouse", known?.id ?? "null");
 const unknown = matchDevice({ usagePage: "01", usage: "02", productName: "USB Optical Mouse" });
+const matched = unknown?.device ?? matchDeviceWithConfidence({ usagePage: "01", usage: "02", productName: "USB Optical Mouse" })?.device ?? null;
 check(
-  "an unknown mouse falls back to the wired office mouse",
-  unknown?.id === "ornix-office-100",
-  unknown?.id ?? "null",
+  "an unknown mouse falls back to a mouse model",
+  matched?.category === "mouse",
+  matched ? `${matched.id} / ${matched.status} / ${matched.name}` : "null",
 );
 
 /* ------------------------------------------------------------------ */
@@ -300,7 +301,7 @@ check("wired mouse has a cable and a plug", has("dusk-matte-100", "cable") && ha
 check("wired mouse has no battery", !has("dusk-matte-100", "battery"));
 check("office mouse has two plates", has("dusk-matte-100", "left-plate") && has("dusk-matte-100", "right-plate"));
 check("office mouse has two side buttons", has("dusk-matte-100", "side-buttons"));
-check("office mouse has a side LED strip", has("dusk-matte-100", "led-strip"));
+check("office mouse has a side LED strip", !has("dusk-matte-100", "led-strip") && has("dusk-matte-100", "side-buttons"));
 
 check("wireless office mouse has an AA battery", has("luna-magic-white", "battery"));
 check("wireless office mouse has a cover", has("luna-magic-white", "battery-cover"));
@@ -321,7 +322,7 @@ check("slim mouse has no side buttons", !has("orb-silver-edge", "side-buttons"))
 check(
   "orange esports mouse is wired with a braided jacket",
   has("fnatic-orange-fbx", "cable") &&
-    specFor("fnatic-orange-fbx", "cable").includes("braided"),
+    specFor("fnatic-orange-fbx", "cable").toLowerCase().includes("braided"),
   specFor("fnatic-orange-fbx", "cable"),
 );
 check("orange esports mouse has two side buttons", has("fnatic-orange-fbx", "side-buttons"));

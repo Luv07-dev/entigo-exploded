@@ -657,7 +657,7 @@ add("exploded", () => {
   const device = byId("fnatic-orange-fbx");
   const triangles = collect(device, { explode: 1 });
   const camera = fitCamera(triangles, { azimuth: 0.62, elevation: 0.36, pad: 1.1, aspect: 1000 / 700 });
-  writePng(`${OUT}/02-exploded-zyln-nova-w6.png`, 1000, 700, raster(triangles, { width: 1000, height: 700, camera, background: BG }));
+  writePng(`${OUT}/02-exploded-fnatic-orange-fbx.png`, 1000, 700, raster(triangles, { width: 1000, height: 700, camera, background: BG }));
   const { center, radius } = bounds(triangles);
   console.log(`exploded: ${triangles.length} triangles, spread radius ${radius.toFixed(2)} units around (${center.toArray().map((n) => n.toFixed(2)).join(", ")})`);
 });
@@ -684,7 +684,7 @@ add("xray", () => {
   const device = byId("luna-magic-white");
   const triangles = collect(device, { xray: true });
   const camera = fitCamera(triangles, { azimuth: 0.7, elevation: 0.44, pad: 1.16, aspect: 900 / 620 });
-  writePng(`${OUT}/05-xray-ornix-air-220.png`, 900, 620, raster(triangles, { width: 900, height: 620, camera, background: BG }));
+  writePng(`${OUT}/05-xray-luna-magic-white.png`, 900, 620, raster(triangles, { width: 900, height: 620, camera, background: BG }));
   console.log(`xray: ${triangles.length} triangles`);
 });
 
@@ -703,7 +703,7 @@ add("section", () => {
       const triangles = collect(device, { clip });
       const camera = fitCamera(collect(device, {}), { azimuth: 0.66, elevation: 0.34, pad: 1.14, aspect: 900 / 620 });
       writePng(
-        `${OUT}/06-section-${label}pct-keep-${side}.png`,
+        `${OUT}/06-section-orb-silver-edge-${label}pct-keep-${side}.png`,
         900,
         620,
         raster(triangles, { width: 900, height: 620, camera, background: BG }),
