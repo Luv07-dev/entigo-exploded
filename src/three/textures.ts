@@ -157,11 +157,27 @@ function paintBoard(ctx: CanvasRenderingContext2D, plan: PcbPlan, channel: Chann
       ctx.fillRect(-3.6 * plan.scale, -band * plan.scale * 0.5, 7.2 * plan.scale, band * plan.scale);
       ctx.restore();
       if (plan.tongueFormedByBoard) {
+        // Mask that wraps the gold around the front edge.
         ctx.fillStyle = ink.mask;
         ctx.beginPath();
         ctx.moveTo(px(-plan.length / 2), py(-band * 0.5, side));
         ctx.lineTo(px(-plan.length / 2 + 1.8), py(-band * 0.5, side));
         ctx.lineTo(px(-plan.length / 2), py(band * 0.5, side));
+        ctx.closePath();
+        ctx.fill();
+      }
+      if (plan.tongueFormedByBoard) {
+        // Chamfered gold lead-in visible at the front edge.
+        ctx.fillStyle = ink.gold;
+        ctx.beginPath();
+        ctx.moveTo(px(-plan.length / 2), py(-band * 0.5, side));
+        ctx.lineTo(px(-plan.length / 2 + 1.4), py(-band * 0.5, side));
+        ctx.lineTo(px(-plan.length / 2 + 0.7), py(band * 0.5, side));
+        ctx.lineTo(px(-plan.length / 2), py(band * 0.5, side));
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
         ctx.closePath();
         ctx.fill();
       }
@@ -185,8 +201,6 @@ function paintBoard(ctx: CanvasRenderingContext2D, plan: PcbPlan, channel: Chann
         ctx.beginPath();
         ctx.moveTo(px(-plan.length / 2), py(-band * 0.5, side));
         ctx.lineTo(px(-plan.length / 2 + 1.4), py(-band * 0.5, side));
-        ctx.lineTo(px(-plan.length / 2), py(band * 0.6, side));
-        ctx.lineTo(px(-plan.length / 2 + 0.4), py(band * 0.6));
         ctx.lineTo(px(-plan.length / 2), py(band * 0.5, side));
         ctx.closePath();
         ctx.fill();
