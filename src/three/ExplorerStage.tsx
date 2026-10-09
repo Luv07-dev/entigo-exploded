@@ -4,6 +4,16 @@ import { useEffect, useMemo, useRef } from "react";
 import { Box3, Vector3, type PerspectiveCamera } from "three";
 import { DeviceModel, type ExplodeTarget, type ViewMode } from "./DeviceModel";
 import { SectionCut, ViewerCanvas } from "./ViewerCanvas";
+import { Vector3 } from "three";
+import { MODEL_SCALE } from "./framing";
+import { Plane } from "three";
+import { useEffect } from "react";
+import { useThree } from "@react-three/fiber";
+import { clamp01 } from "@/lib/motion";
+import { useEffect as useEffect2 } from "react";
+import { useMemo as useMemo2 } from "react";
+import { useRef as useRef2 } from "react";
+import { useFrame as useFrame2 } from "@react-three/fiber";
 import {
   FRAMING,
   HOME_DIRECTION,
@@ -183,7 +193,8 @@ export interface ExplorerStageProps {
   hiddenIds: ReadonlySet<string>;
   removedIds: ReadonlySet<string>;
   focusNonce: number;
-  /** Section cut position in model millimetres, or null for a whole model. */
+  /** Section cut position for the USB shell, or null for a whole model. */
+  sectionShell?: number | null;
   section?: number | null;
   onHoverPart?: (id: string | null) => void;
   onSelectPart?: (id: string) => void;
@@ -200,6 +211,7 @@ export function ExplorerStage({  device,
   hiddenIds,
   removedIds,
   focusNonce,
+  sectionShell = null,
   section = null,
   onHoverPart,
   onSelectPart,
@@ -225,7 +237,7 @@ export function ExplorerStage({  device,
         framing={framing}
         enabled
       />
-      <SectionCut at={section} />
+      <SectionCut at={section ?? sectionShell} />
       <DeviceModel
         device={device}
         target={explode}

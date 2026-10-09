@@ -55,6 +55,28 @@ export type PartShape =
       weld?: boolean;
       /** The opening the plug shell leaves through, cut to the shell's own size. */
       plugExit?: { height: number; width: number };
+      /** If true, the pocket is shown cut open along the seam so the seat reads. */
+      cut?: boolean;
+    }
+  /**
+   * The stamped arm of a swivel drive: a flat steel plate with a pivot hole
+   * the rivet runs through, a bracket folded down at the nose, and a detent
+   * nub that clicks it shut against the casing.
+   */
+  | {
+      kind: "swivelArm";
+      /** Plan of the plate: [length along X, width along Z]. */
+      size: [number, number];
+      /** Sheet thickness. */
+      thickness: number;
+      /** Local x of the pivot hole, so the pin's gap is real. */
+      pivot: number;
+      /** Radius of the pivot hole around the pin. */
+      hole: number;
+      /** How far the bracket folds down past the plate, in millimetres. */
+      fold: number;
+      /** The detent nub that holds the arm against the casing. */
+      detent?: boolean;
     }
   /** Folded steel or a moulded cover: four walls and one closed end. */
   | {
@@ -82,6 +104,8 @@ export type PartShape =
       wall: number;
       /** The four pressed dents that catch a port's spring fingers. */
       dimples?: boolean;
+      /** If true, the shell is sliced lengthwise so the interior reads from the front. */
+      section?: boolean;
     }
   /**
    * The gold contacts on the board's tongue: four for USB 2.0, or four plus a
@@ -127,6 +151,9 @@ export type PartShape =
       size: [number, number, number];
       legs?: "gullwing" | "bga" | "pads" | "none";
       dot?: boolean;
+      /** Explicit pin-1 dot when the package's own shape wants one without the
+          generic chip body index mark. */
+      pinDot?: boolean;
       /** A glowing lid, for an indicator rather than a memory package. */
       lens?: boolean;
       /** The laser marking etched into the lid. */
@@ -278,7 +305,7 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
 /**
  * A 32 GB USB 3.0 flash drive with a slider-less cap. Everything is in
  * millimetres and matches real component packages: a USB Type-A plug is
- * 12.0 × 4.5 × 12.0 mm, the body is 44 × 7.2 × 18 mm, and the chips sit on a
+ * 12.0 × 4.5 × 12.0 mm, the body is 50 × 7.2 × 18 mm, and the chips sit on a
  * 0.9 mm FR-4 board.
  *
  * The part order below is the explosion cascade order: outer surfaces leave
@@ -308,7 +335,7 @@ const PENDRIVE_PARTS: Part[] = [
   {
     id: "casing-upper",
     name: "Upper casing",
-    spec: "ABS/PC · 44 × 4.4 × 18 mm",
+    spec: "ABS/PC · 50 × 4.4 × 18 mm",
     material: "plasticBody",
     materialUse: "Injection-moulded ABS/PC blend",
     summary: "The top half of the two-piece body. Also the drive's label.",
@@ -316,12 +343,12 @@ const PENDRIVE_PARTS: Part[] = [
       "Held to the lower half by four snap clips and nothing else. No screws, no glue: a thin blade in the seam pops it. Inside you can see the two ribs that press the board down so it cannot rattle.",
     connectsTo:
       "Snaps onto the lower casing along the whole seam. Presses on the top of the PCB.",
-    position: [6, 2.6, 0],
+    position: [9, 2.6, 0],
     explode: [3, 26, 0],
     teardownOrder: 2,
     shape: {
       kind: "tray",
-      size: [44, 18],
+      size: [50, 18],
       height: 5.2,
       wall: 0.8,
       corner: 3.6,
@@ -336,7 +363,7 @@ const PENDRIVE_PARTS: Part[] = [
   {
     id: "casing-lower",
     name: "Lower casing",
-    spec: "ABS/PC · 44 × 4.4 × 18 mm",
+    spec: "ABS/PC · 50 × 4.4 × 18 mm",
     material: "plasticBody",
     materialUse: "Injection-moulded ABS/PC blend",
     summary: "The bottom half, and the piece that actually holds the board.",
@@ -344,12 +371,12 @@ const PENDRIVE_PARTS: Part[] = [
       "Carries two moulded rails and a step at the front. The step is the mechanical stop for the PCB, so the board can only go in one way and only one distance. The four snap clips you see on the inside are what the upper half grabs.",
     connectsTo:
       "The PCB sits in its rails. The USB shell is pressed into the front opening.",
-    position: [6, -2.6, 0],
+    position: [9, -2.6, 0],
     explode: [3, -26, 0],
     teardownOrder: 3,
     shape: {
       kind: "tray",
-      size: [44, 18],
+      size: [50, 18],
       height: 5.2,
       wall: 0.8,
       corner: 3.6,
@@ -372,7 +399,7 @@ const PENDRIVE_PARTS: Part[] = [
       "A split ring posted through a moulded eye at the tail of the casing. It is the part that fails first in real life: the plastic eye cracks before the ring does.",
     connectsTo:
       "Posted through the tail eye of the lower casing. Nothing electrical.",
-    position: [30, 0, 0],
+    position: [36, 0, 0],
     explode: [26, 2, 0],
     teardownOrder: 4,
     shape: { kind: "torus", radius: 3.4, tube: 1.1 },
@@ -409,6 +436,8 @@ const PENDRIVE_PARTS: Part[] = [
     position: [8, 0, -9.4],
     explode: [6, -16, -22],
     teardownOrder: 6,
+    // A slider sitting mid-travel in its own slot: the channel in front of it
+    // is the travel, which is what makes it read as a switch rather than a bump.
     shape: { kind: "box", size: [6, 3.2, 2.4] },
   },
   {
@@ -423,7 +452,7 @@ const PENDRIVE_PARTS: Part[] = [
     connectsTo:
       "Stacks on the lower casing rails. Front edge becomes the tongue. Every component is soldered to its pads.",
     features: ["gold fingers", "NAND pad", "crystal pad", "vias", "silkscreen", "test points"],
-    position: [1, 0, 0],
+    position: [5, 0, 0],
     explode: [0, -8, 0],
     teardownOrder: 7,
     // Board-local millimetres: every component below is at its own rest position
@@ -459,19 +488,22 @@ const PENDRIVE_PARTS: Part[] = [
     name: "Contact plate",
     spec: "9 contacts · 6 × 1.7 mm, 2.6 mm pitch",
     material: "gold",
-    materialUse: "Gold flash over nickel over copper",
+    materialUse: "Gold flash over nickel, on a moulded PBT block",
     summary: "The nine surfaces that carry power and data into the drive.",
     detail:
       "Nine flat pads on the tongue, at the pitch USB specifies: four in the row nearest the tip and five more behind them, which is what makes this a USB 3.0 plug rather than a 2.0 one. They are gold-flashed because gold does not oxidise — a drive that lived in a pocket for ten years still makes contact. Under the pads is an amber polyimide stiffener so the tongue cannot flex.",
     connectsTo:
       "Plated onto the PCB tongue. Rubbed by the port's spring contacts when inserted.",
     features: ["gold fingers", "chamfered lead-in", "second contact row", "polyimide stiffener"],
-    position: [-22.6, 0.61, 0],
+    // The contact block hangs from the top wall of the shell: looking into the
+    // opening you see its 1.7 mm of moulded plastic, the gold row on its
+    // underside, and the clear gap below where the port's tongue slides in.
+    position: [-24.1, 1.1, 0],
     explode: [-26, 20, 0],
     teardownOrder: 8,
     // Nine: four USB 2.0 contacts, and the second row of five behind them that
     // is the only visible difference between a 2.0 and a 3.0 plug.
-    shape: { kind: "fingers", count: 9, length: 6, thickness: 0.36, span: 11.6, stagger: 1.6 },
+    shape: { kind: "fingers", count: 9, length: 6, thickness: 1.7, span: 11.6, stagger: 1.6 },
   },
   {
     id: "nand",
@@ -485,7 +517,7 @@ const PENDRIVE_PARTS: Part[] = [
     connectsTo:
       "Soldered to the board by 48 legs. Talks to the controller over an 8-bit parallel bus.",
     features: ["laser marking", "pin-1 dot", "gull-wing leads", "bevelled package"],
-    position: [16, 1.05, 0],
+    position: [20, 1.05, 0],
     explode: [8, 24, 0],
     teardownOrder: 9,
     shape: {
@@ -509,7 +541,7 @@ const PENDRIVE_PARTS: Part[] = [
     connectsTo:
       "Sits between the four USB contacts and the NAND. Reads the crystal for its clock and the LED for status.",
     features: ["exposed pads", "pin-1 dot", "part marking", "ground pad"],
-    position: [3, 1.0, 0],
+    position: [7, 1.0, 0],
     explode: [-2, 28, 0],
     teardownOrder: 10,
     shape: {
@@ -533,7 +565,7 @@ const PENDRIVE_PARTS: Part[] = [
     connectsTo:
       "Two pads beside the controller, plus two load capacitors to ground.",
     features: ["stamped frequency", "drawn-can seam", "end pads"],
-    position: [-6, 0.85, 4.2],
+    position: [-2, 0.85, 4.2],
     explode: [-18, 22, 12],
     teardownOrder: 11,
     // Two end pads and a seam across the lid, stamped with the frequency.
@@ -555,7 +587,7 @@ const PENDRIVE_PARTS: Part[] = [
       "One or two millimetres of ceramic that behaves like a very fast, very small battery. Every time a chip switches, it draws a spike of current; without these the supply dips and the logic glitches. They sit as close to the chip pins as the layout allows.",
     connectsTo:
       "One end to the 3.3 V rail, the other to ground. Placed within a millimetre of the controller.",
-    position: [-11, 0.9, -3.6],
+    position: [-7, 0.9, -3.6],
     explode: [-20, -20, -14],
     teardownOrder: 12,
     // Four packages in one place: the cluster is the footprint, not the part.
@@ -572,7 +604,7 @@ const PENDRIVE_PARTS: Part[] = [
       "The boring parts, and the ones that make everything else behave. Without the pull-up resistor on the data line, the controller would read noise instead of a signal. Values are usually a few hundred ohms to a few kilohms.",
     connectsTo:
       "Inline between the controller and the LED, and from signal lines to 3.3 V.",
-    position: [-6.5, 0.75, -4.6],
+    position: [-2.5, 0.75, -4.6],
     explode: [-6, -22, -16],
     teardownOrder: 13,
     shape: { kind: "cluster", size: [5.8, 0.6, 4.3], count: 3, body: "resistor" },
@@ -588,7 +620,7 @@ const PENDRIVE_PARTS: Part[] = [
       "Blinking is not decoration: it is the controller reporting that it is busy. You should treat that flicker as a warning — pulling the drive while it is lit is how people lose a file mid-write.",
     connectsTo:
       "Driven by the controller through a series resistor, grounded on its other end.",
-    position: [22.5, 0.7, 0],
+    position: [26, 0.7, 0],
     explode: [20, 20, 10],
     teardownOrder: 14,
     shape: { kind: "chip", size: [1.6, 0.7, 0.8], legs: "none", lens: true },
@@ -609,7 +641,7 @@ const PENDRIVE: Device = {
     { label: "parts", value: "14" },
     { label: "board", value: "2-layer FR-4" },
   ],
-  envelope: [64, 16, 20],
+  envelope: [69, 16, 20],
   parts: PENDRIVE_PARTS,
   // Only Kingston's identifiers claim this device, so a SanDisk or Phison
   // plugging in matches its own model rather than this one.

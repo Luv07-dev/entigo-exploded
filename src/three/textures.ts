@@ -111,12 +111,15 @@ function paintBoard(ctx: CanvasRenderingContext2D, plan: PcbPlan, channel: Chann
   };
 
   for (const side of ["front", "back"] as const) {
-    // The fibreglass itself, and the copper layer line visible at the edge.
+    // The fibreglass itself, the copper layer line at the edge, and a bevel.
     ctx.fillStyle = ink.mask;
     box(plan.length, plan.width, side);
     ctx.fill();
     ctx.strokeStyle = ink.edge;
     ctx.lineWidth = 0.18 * plan.scale;
+    ctx.stroke();
+    ctx.strokeStyle = channel === "color" ? shade(ink.edge, -0.25) : ink.edge;
+    ctx.lineWidth = 0.06 * plan.scale;
     ctx.stroke();
 
     // Ambient occlusion: every component casts a soft shadow on the mask.
@@ -142,13 +145,26 @@ function paintBoard(ctx: CanvasRenderingContext2D, plan: PcbPlan, channel: Chann
     }
 
     // Gold fingers on the tongue: a mask-free band, then the flashed pads.
+    // When the board itself forms the tongue, the mask opens through the front edge
+    // and a thin chamfered gold lead-in runs into it.
     if (side === "front") {
       const band = Math.max(5.2, plan.width * 0.55);
-      ctx.fillStyle = shade(ink.mask, 0.08);
+      const fingerX = -plan.length / 2 + 3.2;
+      const bandFill = plan.tongueFormedByBoard ? ink.mask : shade(ink.mask, 0.08);
+      ctx.fillStyle = bandFill;
       ctx.save();
-      ctx.translate(px(-plan.length / 2 + 3.2), py(0, side));
+      ctx.translate(px(fingerX), py(0, side));
       ctx.fillRect(-3.6 * plan.scale, -band * plan.scale * 0.5, 7.2 * plan.scale, band * plan.scale);
       ctx.restore();
+      if (plan.tongueFormedByBoard) {
+        ctx.fillStyle = ink.mask;
+        ctx.beginPath();
+        ctx.moveTo(px(-plan.length / 2), py(-band * 0.5, side));
+        ctx.lineTo(px(-plan.length / 2 + 1.8), py(-band * 0.5, side));
+        ctx.lineTo(px(-plan.length / 2), py(band * 0.5, side));
+        ctx.closePath();
+        ctx.fill();
+      }
 
       for (let i = 0; i < plan.fingers; i += 1) {
         const row = i < 4 ? 0 : 1;
@@ -164,6 +180,16 @@ function paintBoard(ctx: CanvasRenderingContext2D, plan: PcbPlan, channel: Chann
           1.7 * plan.scale,
         );
         ctx.restore();
+      }      if (plan.tongueFormedByBoard) {
+        ctx.fillStyle = ink.gold;
+        ctx.beginPath();
+        ctx.moveTo(px(-plan.length / 2), py(-band * 0.5, side));
+        ctx.lineTo(px(-plan.length / 2 + 1.4), py(-band * 0.5, side));
+        ctx.lineTo(px(-plan.length / 2), py(band * 0.6, side));
+        ctx.lineTo(px(-plan.length / 2 + 0.4), py(band * 0.6));
+        ctx.lineTo(px(-plan.length / 2), py(band * 0.5, side));
+        ctx.closePath();
+        ctx.fill();
       }
     }
 
@@ -321,6 +347,37 @@ export type { ChipMark } from "@/lib/variant";
  * logo block every real part carries.
  */
 export function chipMarkMap(mark: ChipMark): Texture | null {
+  return chipMarkMapImpl(mark, 512, 256, 34, 46, 30);
+}
+
+/**
+ * A lid marking for parts that already carry their own body marking and just need
+ * a small stamped identifier on the top face.
+ */
+export function lidMarkMap(): Texture | null {
+  if (!canDraw()) return null;
+  const key = `lid`;
+  const cached = cache.get(key);
+  if (cached) return cached;
+  const canvas = makeCanvas(256, 64);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.fillStyle = "#1b1b1d";
+  ctx.fillRect(0, 0, 256, 64);
+  ctx.fillStyle = "#8b9198";
+  ctx.font = "600 26px ui-monospace, monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("PG-2A", 128, 34);
+  const map = texture(canvas, key, { srgb: true });
+  return map;
+}
+
+/**
+ * The laser marking on a package: maker, part number, date code, and the tiny
+ * logo block every real part carries.
+ */
+export function chipMarkMapImpl(mark: ChipMark, width: number, height: number, makerSize: number, partSize: number, dateSize: number): Texture | null {
   if (!canDraw()) return null;
   const key = `chip:${mark.maker}:${mark.part}:${mark.date}:${mark.light ? "light" : "dark"}`;
   const cached = cache.get(key);
@@ -374,6 +431,18 @@ export function chipMarkMap(mark: ChipMark): Texture | null {
 
 /** The body marking on a passive: "103" on a capacitor, "000" on a resistor. */
 export function passiveMarkMap(mark: string, base: string): Texture | null {
+  return passiveMarkMapImpl(mark, base, 128, 64, 26);
+}
+
+/**
+ * A smaller passive marking for parts whose body is already tiny.
+ */
+export function passiveMarkSmall(mark: string, base: string): Texture | null {
+  return passiveMarkMapImpl(mark, base, 128, 64, 22);
+}
+
+/** The body marking on a passive: "103" on a capacitor, "000" on a resistor. */
+export function passiveMarkMapImpl(mark: string, base: string, width: number, height: number, fontSize: number): Texture | null {
   if (!canDraw()) return null;
   const key = `passive:${base}:${mark}`;
   const cached = cache.get(key);
@@ -383,12 +452,12 @@ export function passiveMarkMap(mark: string, base: string): Texture | null {
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   ctx.fillStyle = base;
-  ctx.fillRect(0, 0, 128, 64);
+  ctx.fillRect(0, 0, width, height);
   ctx.fillStyle = base === "#12100e" ? "#b9bec4" : "#2b2b2b";
-  ctx.font = "700 26px ui-monospace, monospace";
+  ctx.font = `700 ${fontSize}px ui-monospace, monospace`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(mark, 64, 34);
+  ctx.fillText(mark, width / 2, height / 2);
   return texture(canvas, key, { srgb: true });
 }
 

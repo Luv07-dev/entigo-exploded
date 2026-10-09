@@ -188,10 +188,10 @@ const ROLE: Record<Role, PartCopy> = {
   "usb-shell": {
     name: "USB Type-A shell",
     materialUse: "Stamped and folded steel, 0.3 mm",
-    summary: "The four metal walls that hold the plug square inside a port.",
+    summary: "The hollow steel tube that fills a USB-A port.",
     detail:
-      "Stamped from one sheet and folded into a tube. The dimples on the top wall are what you feel as a click when the drive seats: they catch the port's spring fingers. The shell is also the ground connection.",
-    connectsTo: "Pressed into the front of the body. Slips over the contact tongue.",
+      "Stamped from one sheet and folded into a tube with a real hole through it. Look into the mouth and you see the wall thickness, the moulded contact block on one side, and the gap beside it where a port tongue slides. A flared lip around the mouth, four retention dimples, a folded seam down one side, a crimp line where it meets the board, and two rear tabs that lock it to the housing.",
+    connectsTo: "Pressed 1.4 mm into the nose of the body. Slips over the contact tongue and is ground.",
   },
   pcb: {
     name: "PCB",
@@ -298,8 +298,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       "A drive built to stay in a laptop and be forgotten. There is barely any shell — the board runs nearly the whole length and the casing exists only to stop it rattling. This is a typical Ultra Fit design for that model.",
     body: {
       kind: "flush",
-      // Both Ultra Fits share this shell; only the board inside differs.
-      length: 32,
+      length: 39,
       width: 14.5,
       height: 8.2,
       wall: 0.8,
@@ -326,19 +325,19 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
     id: "ultrafit-128",
     maker: "SanDisk",
     label: "Ultra Fit 128",
-    colour: "matte black",
-    bodyTint: "#14161a",
-    pcbTint: "#101418",
-    tagline: "A typical Ultra Fit 128: same shell, a bigger die.",
+    colour: "graphite",
+    bodyTint: "#2a2e35",
+    pcbTint: "#12242e",
+    tagline: "A typical Ultra Fit 128: longer shell, a bigger die.",
     description:
-      "The 128 GB member of the family. Identical outside, and you would not know it apart in a pocket — but a denser package and a longer board are what bought the extra capacity. Typical Ultra Fit layout for that model.",
+      "The 128 GB member of the family, in a shell stretched by four millimetres to carry the longer board the doubled capacity needs. A different outline in a pocket, a denser package underneath: typical Ultra Fit layout for that model.",
     body: {
       kind: "flush",
-      length: 32,
-      width: 14.5,
-      height: 8.2,
+      length: 36,
+      width: 15.5,
+      height: 8.4,
       wall: 0.8,
-      corner: 6,
+      corner: 4.5,
       material: "plasticShell",
     },
     plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
@@ -383,7 +382,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       "The drive you get free at a conference. Nothing here is designed for longevity: an honest single-package board, a cheap controller, and a shell that is two pieces of moulded plastic and a seam. This is a typical board you get free at a conference.",
     body: {
       kind: "plain",
-      length: 40,
+      length: 47,
       width: 18,
       height: 9,
       wall: 1,
@@ -432,7 +431,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       "A steel sleeve that swivels away from the plug instead of a cap you can drop. Heavier, better screened against noise, and built around a four-layer board with the maker's own controller on it. This is a typical Phison design, not a scan of one particular drive.",
     body: {
       kind: "swivel",
-      length: 46,
+      length: 53,
       width: 19,
       height: 10,
       wall: 0.6,
@@ -474,15 +473,15 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
     id: "phison-256",
     maker: "Phison",
     label: "Swivel steel 256",
-    colour: "brushed steel",
-    bodyTint: "#aeb3ba",
-    pcbTint: "#121a14",
+    colour: "polished steel",
+    bodyTint: "#b7bcc3",
+    pcbTint: "#1d1712",
     tagline: "A typical Phison 256: two packages, a longer board.",
     description:
       "The same steel sleeve with the capacity doubled. Two flash packages sit side by side on a board that had to grow to carry them, which is why this one is visibly longer than its 64 GB sibling. Typical Phison layout, not a scan.",
     body: {
       kind: "swivel",
-      length: 48,
+      length: 55,
       width: 19,
       height: 10,
       wall: 0.6,
@@ -571,9 +570,11 @@ function layout(config: PendriveConfig): Layout {
   const bodyFront = front + plug.length;
   const bodyCentre = bodyFront + body.length / 2;
 
-  // The board runs from just inside the plug tip to near the tail, and the
-  // tongue is the part of it that lives inside the metal shell.
-  const boardFront = front + 3;
+  // The board runs from behind the contact block to near the tail. The front
+  // of the shell belongs to the moulded contact block — looking into the plug
+  // you see that block and the gap under it, not fibreglass — so the board
+  // only starts where the block ends.
+  const boardFront = front + 9.5;
   const boardBack = boardFront + cap.pcbLength;
 
   return {
@@ -674,6 +675,8 @@ function shapeSize(shape: PartShape): string {
     case "chip":
       return shape.size.map(mm).join(" × ");
     case "plate":
+      return `${mm(shape.size[0])} × ${mm(shape.thickness)} × ${mm(shape.size[1])}`;
+    case "swivelArm":
       return `${mm(shape.size[0])} × ${mm(shape.thickness)} × ${mm(shape.size[1])}`;
     case "tray":
       return `${mm(shape.size[0])} × ${shape.height.toFixed(1)} × ${mm(shape.size[1])}`;
@@ -828,6 +831,7 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
       side: "front",
       pins: config.chips.controller === "QFN-32" ? 32 : 24,
       designator: "U1",
+      pinDot: true,
     },
   ];
   if (config.chips.crystal) {
@@ -853,6 +857,7 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
       side: flashSide,
       pins: nandPins,
       designator: flashSide === "back" ? `U${4 + i}` : `U${2 + i}`,
+      pinDot: true,
     });
   }
 
@@ -948,8 +953,21 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
       "swivel-arm",
       [armRear - armLength / 2, plug.height / 2 + armThickness / 2, 0],
       [-20, 24, 0],
-      { kind: "plate", size: [armLength, plug.width + 1.4], thickness: armThickness, corner: 2.6 },
-      "metalShell",
+      {
+        kind: "swivelArm",
+        size: [armLength, plug.width + 3.6],
+        thickness: armThickness,
+        // The rivet's hole, in the arm's own frame: the pin below and the arm
+        // above are the same joint, and the ring of daylight around it is the
+        // hinge gap.
+        pivot: armLength / 2 - 1.4,
+        hole: 1.7,
+        // The bracket folds down either side of the plug, flanking the mouth
+        // without covering it.
+        fold: 4,
+        detent: true,
+      },
+      "steelBrushed",
     );
     push(
       "pivot",
@@ -957,7 +975,7 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
       [armRear - 1.4, 0, 0],
       [-10, 18, -16],
       { kind: "cylinder", radius: 1.4, height: body.width + 1.6, axis: "z" },
-      "metalShell",
+      "steelBrushed",
     );
   }
 
@@ -1051,15 +1069,15 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
     "usb-shell",
     "usb-shell",
     [dims.front + dims.shellLength / 2, 0, 0],
-    [-24, 12, 0],
-    {
-      kind: "plugShell",
-      length: dims.shellLength,
-      height: plug.height,
-      width: plug.width,
-      wall: SHELL_WALL,
-      dimples: true,
-    },
+    [-24, 12, 0],      {
+        kind: "plugShell",
+        length: dims.shellLength,
+        height: plug.height,
+        width: plug.width,
+        wall: SHELL_WALL,
+        dimples: true,
+        section: true,
+      },
     "metalShell",
   );
 
@@ -1087,19 +1105,23 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
   push(
     "contact-plate",
     "contact-plate",
-    [dims.boardFront + 4, pcb.thickness / 2 + 0.16, 0],
+    // The block hangs from the top wall of the shell: its top face is the
+    // shell's own inner face, and the ~2 mm below it is where the port's
+    // tongue slides.
+    [dims.front + 3.9, plug.height / 2 - SHELL_WALL - 1.7 / 2, 0],
     [-20, 16, 0],
     {
       kind: "fingers",
       count: plug.contacts,
       length: 6,
-      thickness: 0.32,
+      // Moulded block thickness: 1.7 mm against the shell's top wall.
+      thickness: 1.7,
       // Four contacts sit in the middle of the tongue; nine need the width of
       // the tongue to hold the second row.
       span: plug.contacts > 4 ? 11.4 : 9.6,
       stagger: 1.6,
     },
-    "gold",
+    "contactBlock",
   );
 
   for (let i = 0; i < cap.nandCount; i += 1) {

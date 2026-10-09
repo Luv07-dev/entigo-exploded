@@ -33,13 +33,22 @@ export function shapeHalfExtent(shape: PartShape): [number, number, number] {
       return [r, r, r];
     }
     case "tray":
-      // Plan footprint, height of this half along Y.
+      // Plan footprint, height of this half along Y. A seam cut still uses the
+      // closed envelope, so the camera cannot run inside the missing wall.
       return [shape.size[0] / 2, shape.height / 2, shape.size[1] / 2];
     case "tube":
       return [shape.size[0] / 2, shape.size[1] / 2, shape.size[2] / 2];
+    case "swivelArm":
+      // The bracket folds below the plate and the detent hangs a little lower
+      // still, so the arm's own height is plate half plus the deepest fold.
+      return [
+        shape.size[0] / 2,
+        shape.thickness / 2 + Math.max(shape.fold, shape.detent ? 0.6 : 0),
+        shape.size[1] / 2,
+      ];
     case "plugShell":
-      // Everything a real shell carries — lip, seam, dimples, rear tabs — is
-      // pressed inward from this outline, so the outline is the envelope.
+      // The envelope is the outer mouth of the shell plus the rear tabs that
+      // reach past the main body. A section cut keeps the same outline.
       return [shape.length / 2, shape.height / 2, shape.width / 2];
     case "fingers": {
       // Two things make this part wider than one pad: the second row of a

@@ -18,7 +18,7 @@ import { planarUV as planarUVFromUv, topFacingUV } from "./uv";
 const planarUV = planarUVFromUv;
 export { planarUV };
 
-import { brushedSteelRoughness, chipMarkMap, matteNoiseNormal, passiveMarkMap, pcbMaps } from "./textures";
+import { brushedSteelRoughness, chipMarkMap, matteNoiseNormal, passiveMarkMap, pcbMaps, lidMarkMap } from "./textures";
 
 /* -------------------------------------------------------------------------- */
 /*  Geometry helpers                                                          */
@@ -270,6 +270,8 @@ interface Piece {
   geometry: BufferGeometry;
   position?: [number, number, number];
   material?: MaterialId;
+  /** Pigment for this piece only, when it differs from the part's own. */
+  tint?: string;
   /** Generated maps for this piece: board copper, chip marking, mould texture. */
   maps?: MaterialMaps;
 }
@@ -280,6 +282,26 @@ const METAL_EDGE = 0.04;
 function piece(size: [number, number, number], at: [number, number, number], material?: MaterialId, edge = MOULD_EDGE): Piece {
   const radius = Math.min(edge, Math.min(size[0], size[1], size[2]) * 0.4);
   return { geometry: roundedBoxGeometry(size, radius, 3), position: at, material };
+}
+
+/**
+ * The mould texture every moulded plastic surface carries.
+ *
+ * A plastic part without one is a CAD surface: the seam, the ribs and the
+ * clip walls all catch the same flat light and the housing reads as a grey
+ * fill. It is generated once and shared, so this costs one texture per page.
+ */
+const PLASTIC_IDS: ReadonlySet<MaterialId> = new Set([
+  "plasticBody",
+  "plasticShell",
+  "plasticClear",
+  "contactBlock",
+]);
+
+function withSurfaceMaps(material: MaterialId, maps?: MaterialMaps): MaterialMaps | undefined {
+  if (maps?.normalMap) return maps;
+  if (!PLASTIC_IDS.has(material)) return maps;
+  return { ...maps, normalMap: matteNoiseNormal(7), normalScale: maps?.normalScale ?? 0.32 };
 }
 
 /** A moulded casing half: a wall around the seam, closed by a roof at the far end. */
@@ -453,28 +475,135 @@ function tubePieces(shape: Extract<PartShape, { kind: "tube" }>): Piece[] {
  * solder the shell to the board and tie it to ground.
  */
 function plugShellPieces(shape: Extract<PartShape, { kind: "plugShell" }>): Piece[] {
-  const { length, height, width } = shape;
+  const { length, height, width, section } = shape;
   const wall = Math.min(shape.wall, Math.min(height, width) / 4);
   const corner = Math.min(0.7, width / 7, height / 4);
   const steel: MaterialMaps = { roughnessMap: brushedSteelRoughness(7), normalScale: 0.28 };
 
+  // The outer mouth of the shell is the rounded rectangle the user looks into.
   const outer = shapeFromPoints(roundedRectPoints(width, height, corner));
   outer.holes.push(
     shapeFromPoints(roundedRectPoints(width - wall * 2, height - wall * 2, Math.max(0.12, corner - wall)), true),
   );
-  const pieces: Piece[] = [{ geometry: extrudeAlongX(outer, length), maps: steel }];
+  // A narrower rounded rectangle for the interior surfaces: the contact block,
+  // the gap beside it, and the far wall the tongue runs against.
+  const inner = (inset: number): Array<[number, number]> =>
+    roundedRectPoints(width - inset * 2, height - inset * 2, Math.max(0.12, corner - inset));
 
-  const lip = shapeFromPoints(roundedRectPoints(width - 0.1, height - 0.1, corner + 0.05));
-  lip.holes.push(
-    shapeFromPoints(roundedRectPoints(width - wall * 2, height - wall * 2, Math.max(0.12, corner - wall)), true),
+  // Whether to cut the shell lengthwise. When true, the canvas keyframes the
+  // same kind of clip the explorer exposes — a slice through x so the inside of
+  // the tube is visible from the front rather than only once the camera orbits.
+  const sliced = Boolean(section);
+  // The mouth face that survives the slice. A lengthwise cut removes one side,
+  // so the front face we keep is only the half still present.
+  const mouthHalfWidth = sliced ? width / 2 - wall - 0.05 : width / 2;
+
+  const pieces: Piece[] = [
+    // The tube itself: a closed rounded-rectangle ring extruded along X, so
+    // the wall thickness you see at the mouth is real geometry.
+    { geometry: extrudeAlongX(outer, length), material: "metalShell", maps: steel },
+  ];
+
+  // The flared lip: the rolled rim around the opening, standing 0.08 mm proud
+  // of the walls, which is what catches the port's own shell as the plug goes in.
+  const lip = shapeFromPoints(
+    roundedRectPoints(width + 0.16, height + 0.16, corner + 0.05),
   );
+  lip.holes.push(shapeFromPoints(inner(wall), true));
   pieces.push({
     geometry: extrudeAlongX(lip, 0.9),
     position: [-length / 2 + 0.45, 0, 0],
+    material: "metalShell",
     maps: steel,
   });
 
-  pieces.push(piece([length - 1.2, 0.18, 0.42], [0, 0, -width / 2 + 0.05], "metalShell", 0.02));
+  // The step where the shell meets the moulding: pressed 0.11 mm proud over
+  // the last stretch before it enters the housing nose, so the junction reads
+  // as one part pressed into another instead of two shapes butted together.
+  const step = shapeFromPoints(
+    roundedRectPoints(width + 0.22, height + 0.22, corner + 0.05),
+  );
+  step.holes.push(
+    shapeFromPoints(
+      roundedRectPoints(width - 0.04, height - 0.04, Math.max(0.12, corner - 0.02)),
+      true,
+    ),
+  );
+  pieces.push({
+    geometry: extrudeAlongX(step, 1.4),
+    position: [length / 2 - 2.7, 0, 0],
+    material: "metalShell",
+    maps: steel,
+  });
+
+  // The solder line: a thin bead of tin around the shell where it is bonded
+  // to the rear tabs and the housing's ground.
+  const crimp = shapeFromPoints(
+    roundedRectPoints(width + 0.05, height + 0.05, corner),
+  );
+  crimp.holes.push(
+    shapeFromPoints(
+      roundedRectPoints(width - 0.1, height - 0.1, Math.max(0.12, corner - 0.05)),
+      true,
+    ),
+  );
+  pieces.push({
+    geometry: extrudeAlongX(crimp, 0.35),
+    position: [length / 2 - 4.6, 0, 0],
+    material: "metalShell",
+    maps: steel,
+  });
+
+  // The folded seam down one side, where the sheet was folded over itself.
+  pieces.push({
+    geometry: piece([length - 1.2, 0.18, 0.42], [0, 0, -width / 2 + 0.05], "metalShell", 0.02)
+      .geometry,
+    material: "metalShell",
+    maps: steel,
+  });
+
+  if (sliced) {
+    // The section cut removes the far half of the mouth, so the interior is
+    // exposed directly from the front. Keep the near mouth, the far wall, and the
+    // interior platform the contact block sits on.
+    const nearMouth = shapeFromPoints(roundedRectPoints(width, height, corner));
+    nearMouth.holes.push(
+      shapeFromPoints(
+        roundedRectPoints(width - wall * 2, height - wall * 2, Math.max(0.12, corner - wall)),
+        true,
+      ),
+    );
+    pieces.push({
+      geometry: extrudeAlongX(nearMouth, 0.25),
+      position: [length / 2 - 0.15, 0, 0],
+      material: "metalShell",
+      maps: steel,
+    });
+
+    // The back wall of the cut shell: the solid wall the tongue runs against at
+    // the rear, shown as a short stub so the depth inside reads.
+    const backWall = shapeFromPoints(
+      roundedRectPoints(mouthHalfWidth * 2, height - wall * 2, Math.max(0.12, corner - wall)),
+    );
+    pieces.push({
+      geometry: extrudeAlongX(backWall, 0.4),
+      position: [-length / 2 + 0.2, 0, 0],
+      material: "metalShell",
+      maps: steel,
+    });
+
+    // The interior floor: the shallow platform the contact block rests on, now
+    // visible because the top half of the shell is gone.
+    const interiorFloor = shapeFromPoints(
+      roundedRectPoints(mouthHalfWidth * 2, wall * 1.6, Math.max(0.12, corner - wall)),
+    );
+    pieces.push({
+      geometry: extrudeAlongX(interiorFloor, 0.18),
+      position: [0, -height / 2 + wall + 0.08, 0],
+      material: "metalShell",
+      maps: steel,
+    });
+  }
 
   if (shape.dimples !== false) {
     for (const side of [-1, 1]) {
@@ -497,6 +626,33 @@ function plugShellPieces(shape: Extract<PartShape, { kind: "plugShell" }>): Piec
         0.03,
       ),
     );
+  }
+
+  // The contact block sits on the interior floor of the shell, fixed to one wall.
+  // It is the amber stiffener, and when the shell is sliced the user can see
+  // beside it the gap where a port's tongue slides.
+  pieces.push(
+    piece(
+      [length * 0.55, 0.7, width * 0.4],
+      [0.6, -height / 2 + wall + 0.35, -(width / 2 - wall - 1.2)],
+      "contactBlock",
+      0.05,
+    ),
+  );
+
+  // Four gold contact pads on the block, in a row at USB's own pitch.
+  if (shape.count ?? 4 >= 4) {
+    for (let i = 0; i < 4; i += 1) {
+      const z = -3.9 + i * 2.6;
+      pieces.push(
+        piece(
+          [1.6, 0.22, 1.7],
+          [0.9, -height / 2 + wall + 0.7, z],
+          "gold",
+          0.03,
+        ),
+      );
+    }
   }
 
   return pieces;
@@ -567,7 +723,7 @@ function boardPieces(shape: Extract<PartShape, { kind: "board" }>): Piece[] {
   planarUV(plate, plan.scale, PCB_TEXTURE_WIDTH, PCB_TEXTURE_HEIGHT, 2);
   const maps = pcbMaps(plan);
 
-  return [
+  const pieces: Piece[] = [
     {
       geometry: plate,
       maps: maps
@@ -580,6 +736,25 @@ function boardPieces(shape: Extract<PartShape, { kind: "board" }>): Piece[] {
         : undefined,
     },
   ];
+
+  // Board edge thickness: a thin copper-coloured line around the perimeter so the
+  // edge reads as a layered slab rather than a single surface.
+  if (shape.tongueFormedByBoard) {
+    const edge = shapeFromPoints(outline);
+    edge.holes.push(
+      shapeFromPoints(
+        outline.map(([x, z]) => [x * 0.985, z * 0.985] as [number, number]),
+        true,
+      ),
+    );
+    pieces.push({
+      geometry: extrudeFlat(edge, 0.06),
+      position: [0, thickness / 2 + 0.01, 0],
+      material: "copper",
+    });
+  }
+
+  return pieces;
 }
 
 /** A chip package: body, terminals, and the marks a real part carries. */
@@ -632,7 +807,7 @@ function chipPieces(shape: Extract<PartShape, { kind: "chip" }>): Piece[] {
     }
   }
 
-  if (shape.dot) {
+  if (shape.dot || shape.pinDot) {
     pieces.push({
       geometry: cylinderGeometry(0.3, 0.06, 20),
       position: [-length / 2 + 0.72, height / 2 + 0.02, width / 2 - 0.72],
@@ -642,6 +817,15 @@ function chipPieces(shape: Extract<PartShape, { kind: "chip" }>): Piece[] {
 
   if (shape.lens) {
     pieces.push(piece([length - 0.2, 0.36, width - 0.2], [0, height / 2 + 0.16, 0], "ledLens", 0.1));
+  }
+
+  if (shape.lidMark) {
+    const lid = roundedBoxGeometry([length - 0.3, 0.12, width - 0.3], 0.03, 2);
+    lid.translate(0, height / 2 + 0.06, 0);
+    pieces.push({
+      geometry: lid,
+      maps: { map: lidMarkMap() },
+    });
   }
 
   return pieces;
@@ -667,12 +851,13 @@ function clusterPieces(shape: Extract<PartShape, { kind: "cluster" }>): Piece[] 
       position: [x, 0, z],
       maps: markMap ? { map: markMap } : undefined,
     });
+    // Exposed end caps: the metal terminations a passive actually solders through.
     for (const side of [-1, 1]) {
       pieces.push(
         piece(
           [0.3, height * 1.06, body[2] * 1.06],
           [x + side * (body[0] / 2 - 0.15), 0, z],
-          "metalShell",
+          shape.body === "mlcc" ? "ceramic" : "metalShell",
           0.03,
         ),
       );

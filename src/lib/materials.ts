@@ -34,6 +34,7 @@ export type MaterialId =
   | "crystalCan"
   | "ceramic"
   | "polyimide"
+  | "contactBlock"
   | "ledLens"
   | "plasticBody"
   | "plasticShell"
@@ -49,6 +50,13 @@ export interface MaterialMaps {
   anisotropyMap?: Texture | null;
   /** Multiplier for a shallow mould-texture normal map. */
   normalScale?: number;
+  /**
+   * The colour map already contains the surface's own colour — a solder mask
+   * is drawn in the variant's mask colour, a chip marking is drawn on its
+   * epoxy — so the material must not multiply it by a pigment as well, or a
+   * black mask on a dark plastic base crushes every trace and via to nothing.
+   */
+  mapCarriesColor?: boolean;
 }
 
 export const MATERIALS: Record<MaterialId, MaterialSpec> = {
@@ -139,6 +147,15 @@ export const MATERIALS: Record<MaterialId, MaterialSpec> = {
     metalness: 0.15,
     roughness: 0.45,
     clearcoat: 0.3,
+  },
+  contactBlock: {
+    label: "PBT contact block",
+    note: "moulded, gold-flashed contacts",
+    color: "#e7e3da",
+    metalness: 0,
+    roughness: 0.46,
+    sheen: 0.3,
+    sheenRoughness: 0.7,
   },
   ledLens: {
     label: "Epoxy lens",
@@ -232,6 +249,10 @@ export function createMaterial(id: MaterialId, tint?: string, maps?: MaterialMap
       material.normalScale.set(scale, scale);
     }
     if (maps.anisotropyMap) material.anisotropyMap = maps.anisotropyMap;
+    if (maps.map && maps.mapCarriesColor) {
+      // The drawing is the colour: stop the base pigment eating it.
+      material.color.setRGB(1, 1, 1);
+    }
     if (maps.map || maps.normalMap || maps.roughnessMap) material.needsUpdate = true;
   }
   return material;

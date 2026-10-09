@@ -211,6 +211,8 @@ export interface PcbPlanInput {
   placements: PcbPlacement[];
   /** Extra salt, so the board of one model differs from its sibling. */
   salt?: string;
+  /** If true, the board forms the gold contact tongue and the mask opens on it. */
+  tongueFormedByBoard?: boolean;
 }
 
 /* -------------------------------------------------------------------------- */

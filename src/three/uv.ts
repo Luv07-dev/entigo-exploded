@@ -29,14 +29,27 @@ export function planarUV(
   }
   const attribute = geometry.attributes.uv;
 
+  /*
+   * The drawing pass paints the front face into the top half of the canvas and
+   * the back face into the bottom half, both in board millimetres measured
+   * down from the top of their own half: front centre row = H/4, back centre
+   * row = 3H/4. The canvas is uploaded flipped, so a texture coordinate v
+   * lands on row (1 − v) · H, and the mapping a vertex needs is therefore
+   *
+   *     u = 0.5 + x · scale / W        v = centre − z · scale / H
+   *
+   * with centre 0.75 for the front and 0.25 for the back. Getting the centre
+   * (or the sign of z) wrong puts the board's face on the seam between the two
+   * halves, where the drawing is background — which is exactly how a board
+   * ends up looking like a flat slab with no copper on it.
+   */
   for (let i = 0; i < position.count; i += 1) {
     const x = position.getX(i);
     const z = position.getZ(i);
     const ny = normal ? normal.getY(i) : 1;
-    let v = 0.5 + (z * scale) / textureHeight;
-    // The underside of the plate shows the other half of the texture, which is
-    // where the back-side copper and silkscreen are drawn.
-    if (faces > 1 && ny < -0.5) v += 0.5;
+    const underside = faces > 1 && ny < -0.5;
+    const centre = underside ? 0.25 : 0.75;
+    const v = centre - (z * scale) / textureHeight;
     attribute.setXY(i, 0.5 + (x * scale) / textureWidth, v);
   }
   attribute.needsUpdate = true;
