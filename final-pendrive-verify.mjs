@@ -62,7 +62,10 @@ function check(name, condition, detail = "") {
 const live = DEVICE_LIBRARY.devices.filter(
   (d) => d.status === "live" && d.category === "pendrive",
 );
-check("6 live pendrives", live.length === 6, `got ${live.length}`);
+// Six models were here when the harness was written; seven more drives were
+// added later, and the count is asserted so a config silently dropped from the
+// library is caught.
+check("13 live pendrives", live.length === 13, `got ${live.length}`);
 
 const shapeKinds = new Set();
 for (const device of live) {
@@ -301,10 +304,13 @@ for (const device of live) {
     plan.silk.some((s) => s.kind === "text" && s.text.includes("BACK")),
   );
 
+  // Every placement must have produced its own footprint, and a board with
+  // parts on it must have pads. A slim drive genuinely carries only a handful
+  // of components, so the floor is the placement count rather than a number.
   check(
-    `${device.id}: board has pads`,
-    plan.pads.length >= 8,
-    `${plan.pads.length} pads`,
+    `${device.id}: board has a pad per placement`,
+    plan.pads.length >= (shape.placements?.length ?? 0) && plan.pads.length >= 4,
+    `${plan.pads.length} pads for ${shape.placements?.length ?? 0} placements`,
   );
 
   // Every placement must already be in the board's footprints, so the drawing
@@ -337,12 +343,30 @@ check(
 /*  Plug shells and contacts                                              */
 /* ------------------------------------------------------------------ */
 
+/*
+ * A drive either has a folded plug shell or — the card drive — carries the
+ * contacts on a tab that is the board itself. Both are checked, and the two
+ * counts are tied together: a Type-C drive has a second, oval shell as well,
+ * which is what makes its plug work either way up.
+ */
 for (const device of live) {
+  const boardShape = device.parts.find((p) => p.id === "pcb")?.shape;
+  const declaredFingers = boardShape?.kind === "board" ? boardShape.fingers ?? 4 : 4;
   const shell = device.parts.find((p) => p.id === "usb-shell");
-  check(
-    `${device.id}: shell is a hollow plugShell`,
-    shell?.shape.kind === "plugShell",
-    shell?.shape.kind,  );
+
+  if (shell) {
+    check(
+      `${device.id}: shell is a hollow plugShell`,
+      shell.shape.kind === "plugShell",
+      shell.shape.kind,
+    );
+  } else {
+    check(
+      `${device.id}: no shell, so the board forms the tab`,
+      boardShape?.kind === "board" && Boolean(boardShape.tongueFormedByBoard),
+      `${device.id} has neither a shell nor a formed tongue`,
+    );
+  }
 
   if (shell?.shape.kind === "plugShell") {
     const s = shell.shape;
@@ -356,6 +380,28 @@ for (const device of live) {
       Math.abs(s.wall - 0.3) < 0.001,
       `${s.wall}`,
     );
+    check(
+      `${device.id}: shell is plug length`,
+      s.length >= 12 && s.length < 16,
+      `${s.length} long`,
+    );
+  }
+
+  for (const role of ["usb-c-shell", "usb-c-tongue"]) {
+    const plug = device.parts.find((p) => p.id === role);
+    if (!plug) continue;
+    // A Type-C plug is an oval: 8.25 mm wide and 2.4 mm tall, which is the
+    // whole reason it can be inserted either way up.
+    const size = shapeHalfExtent(plug.shape).map((half) => half * 2);
+    // An oval shell is 8.25 × 2.4 mm outside; the tongue has to be a shade
+    // narrower than that or it could not enter its own shell.
+    check(
+      `${device.id}/${role}: Type-C sized`,
+      role === "usb-c-shell"
+        ? Math.abs(size[2] - 8.25) < 0.05 && Math.abs(size[1] - 2.4) < 0.05
+        : size[2] > 7.5 && size[2] <= 8.25,
+      size.map((n) => n.toFixed(2)).join(" × "),
+    );
   }
 
   const contacts = device.parts.find((p) => p.id === "contact-plate");
@@ -366,11 +412,10 @@ for (const device of live) {
   );
   if (contacts?.shape.kind === "fingers") {
     const c = contacts.shape;
-    const expected = device.id === "alcor-16" ? 4 : 9;
     check(
-      `${device.id}: contacts count ${expected}`,
-      c.count === expected,
-      `got ${c.count}`,
+      `${device.id}: contacts count matches the board (${declaredFingers})`,
+      c.count === declaredFingers,
+      `part ${c.count}, board ${declaredFingers}`,
     );
   }
 }
@@ -511,6 +556,435 @@ check(
 check(
   "ExplorerStage imports SectionCut from ViewerCanvas",
   readSource("src/three/ExplorerStage.tsx").includes("SectionCut, ViewerCanvas"),
+);
+
+/* ------------------------------------------------------------------ */
+/*  The seven drives added on top of the original six: their own       */
+/*  interiors, a staggered explosion, a real teardown order, and the   */
+/*  CLOSE control that has to put the camera back where it started.    */
+/* ------------------------------------------------------------------ */
+
+const { deviceFraming, fitDistance, FRAMING } = await server.ssrLoadModule(
+  "/src/three/framing.ts",
+);
+
+/** The drives added after the classic body, and the part count each one
+ *  advertises in its library chips. */
+const ADDED = {
+  "cruzer-blade-16": { parts: 13, capacity: 16 },
+  "slide-retract-64": { parts: 17, capacity: 64 },
+  "exodia-32": { parts: 14, capacity: 32 },
+  "bar-plus-64": { parts: 10, capacity: 64 },
+  "dual-drive-64": { parts: 15, capacity: 64 },
+  "fingerprint-64": { parts: 18, capacity: 64 },
+  "card-flat-16": { parts: 9, capacity: 16 },
+};
+
+const added = live.filter((d) => d.id in ADDED);
+check("all seven added drives are live", added.length === 7, `got ${added.length}`);
+
+for (const device of added) {
+  const expected = ADDED[device.id];
+  check(
+    `${device.id}: part count matches its chip`,
+    device.parts.length === expected.parts &&
+      device.specs.some((s) => s.label === "parts" && s.value === String(expected.parts)),
+    `${device.parts.length} parts, chip says ${device.specs.find((s) => s.label === "parts")?.value}`,
+  );
+  check(
+    `${device.id}: capacity chip says ${expected.capacity} GB`,
+    device.specs.some((s) => s.label === "capacity" && s.value === `${expected.capacity} GB`),
+    device.specs.find((s) => s.label === "capacity")?.value,
+  );
+  check(
+    `${device.id}: card shows the five standard chips`,
+    ["capacity", "parts", "board", "flash", "shell"].every((label) =>
+      device.specs.some((s) => s.label === label),
+    ),
+    device.specs.map((s) => s.label).join(","),
+  );
+  check(`${device.id}: has a one-line tagline`, device.tagline.trim().length > 8);
+  check(`${device.id}: has a usb id pair`, device.usbIds.length > 0);
+}
+
+/* ---- one board per drive, not one board in seven shells -------------- */
+
+/**
+ * Everything that makes the inside of a drive look like that drive: the mask
+ * colour, the board's outline and layer count, how many parts sit on it, and
+ * which flash package is soldered to it. Two drives sharing this string are
+ * two drives that would look the same with the lid off, which is exactly what
+ * the brief forbids.
+ */
+const interiorSignature = (device) => {
+  const board = getPartsInTeardownOrder(device).find((p) => p.id === "pcb")?.shape;
+  const flash = getPartsInTeardownOrder(device).find((p) => p.id === "nand")?.shape;
+  if (!board || board.kind !== "board") return `${device.id}:no-board`;
+  const package_ =
+    flash?.kind === "chip"
+      ? flash.size.join("x") + "/" + (flash.legs ?? "none")
+      : (flash?.kind ?? "none");
+  return [
+    board.mask,
+    board.length,
+    board.width,
+    board.thickness,
+    board.fingers,
+    board.layers,
+    board.tongue,
+    (board.placements ?? []).length,
+    package_,
+  ].join("|");
+};
+
+const signatures = added.map((d) => ({ id: d.id, signature: interiorSignature(d) }));
+check(
+  "each added drive has its own board",
+  new Set(signatures.map((s) => s.signature)).size === signatures.length,
+  signatures.map((s) => `${s.id} ${s.signature}`).join("  ||  "),
+);
+
+const boardOutlines = added.map((d) => {
+  const board = d.parts.find((p) => p.id === "pcb")?.shape;
+  return board?.kind === "board" ? `${board.length}x${board.width}x${board.thickness}` : "none";
+});
+check(
+  "no two added drives share a board outline",
+  new Set(boardOutlines).size === boardOutlines.length,
+  boardOutlines.join(" | "),
+);
+
+const connectors = added.map((d) =>
+  d.parts
+    .map((p) => p.id)
+    .filter((id) => id.startsWith("usb"))
+    .sort()
+    .join("+"),
+);
+check(
+  "the dual-connector drive is the only one with a Type-C plug",
+  added.filter((d) => d.parts.some((p) => p.id === "usb-c-shell")).length === 1,
+  connectors.join(" | "),
+);
+
+/* ---- a staggered explosion, axis-correct and non-overlapping --------- */
+
+/** Containers are meant to enclose their contents, so they are exempt. */
+const EXPLODE_EXEMPT = new Set([
+  // Cradles and troughs: a carriage is a seat, and the board it carries is
+  // supposed to sit inside it, exploded or not.
+  "carriage",
+  "carrier",
+  "body-upper",
+  "body-lower",
+  "casing-upper",
+  "casing-lower",
+  "upper-casing",
+  "lower-casing",
+  "card-top",
+  "card-bottom",
+  "outer-shell",
+  "usb-shell",
+  "usb-c-shell",
+  "sliding-cover",
+  "frame-spacer",
+  "carriage",
+  "metal-frame",
+  "bezel",
+  "front-bezel",
+  "sensor-bezel",
+  "cap",
+  "cap-clip",
+  "retaining-loop",
+  "keyring-bar",
+  "light-pipe",
+]);
+
+for (const device of added) {
+  const parts = getPartsInTeardownOrder(device);
+
+  check(
+    `${device.id}: every part has a real explode vector`,
+    parts.every((p) => Math.hypot(...p.explode) > 1.5),
+    parts
+      .filter((p) => Math.hypot(...p.explode) <= 1.5)
+      .map((p) => p.id)
+      .join(","),
+  );
+
+  const vectors = parts.map((p) => p.explode.join(","));
+  check(
+    `${device.id}: explode vectors are staggered, not one scale-out`,
+    new Set(vectors).size === vectors.length,
+    `${new Set(vectors).size} distinct vectors for ${vectors.length} parts`,
+  );
+
+  // A cap, a slider and a cover travel along the length axis; a sensor and a
+  // flex step up out of the casing. The dominant axis of the vector says which
+  // the part is, and it has to match how the real part comes off.
+  const axisOf = (v) => (Math.abs(v[0]) >= Math.abs(v[1]) && Math.abs(v[0]) >= Math.abs(v[2]) ? "x" : Math.abs(v[1]) >= Math.abs(v[2]) ? "y" : "z");
+  const expectedAxis = {
+    cap: "x",
+    "cap-clip": "x",
+    "thumb-button": "y",
+    slider: "y",
+    "slider-button": "y",
+    "slider-carriage": "x",
+    carriage: "x",
+    carrier: "x",
+    "outer-shell": "x",
+    "end-plug": "x",
+    "usb-c-shell": "x",
+    "usb-c-tongue": "x",
+    sensor: "y",
+    "sensor-module": "y",
+    flex: "y",
+    "card-top": "y",
+    "card-bottom": "y",
+  };
+  for (const part of parts) {
+    const want = expectedAxis[part.id];
+    if (!want) continue;
+    check(
+      `${device.id}/${part.id}: comes off along ${want}`,
+      axisOf(part.explode) === want,
+      `vector ${part.explode.join(",")}`,
+    );
+  }
+
+  // Nothing may land on anything else once the drive is fully open: the far
+  // end of every vector is the state the user actually looks at.
+  const placed = parts.map((part) => {
+    const group = buildPart(part, device);
+    group.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(group);
+    box.translate(
+      new Vector3(
+        part.position[0] + part.explode[0],
+        part.position[1] + part.explode[1],
+        part.position[2] + part.explode[2],
+      ),
+    );
+    return { id: part.id, box };
+  });
+  const overlaps = [];
+  for (let i = 0; i < placed.length; i += 1) {
+    for (let j = i + 1; j < placed.length; j += 1) {
+      const a = placed[i];
+      const b = placed[j];
+      if (EXPLODE_EXEMPT.has(a.id) || EXPLODE_EXEMPT.has(b.id)) continue;
+      if (!a.box.intersectsBox(b.box)) continue;
+      const size = new Vector3();
+      a.box.clone().intersect(b.box).getSize(size);
+      if (size.x * size.y * size.z < 0.25) continue;
+      if (size.x < 0.3 || size.y < 0.3 || size.z < 0.3) continue;
+      overlaps.push(`${a.id}×${b.id}`);
+    }
+  }
+  check(
+    `${device.id}: nothing overlaps when fully exploded`,
+    overlaps.length === 0,
+    overlaps.slice(0, 6).join(", "),
+  );
+
+  // Fit: the framing bound is what the camera flies back to, so every part at
+  // the far end of its vector has to be inside it.
+  const framing = deviceFraming(device);
+  let reach = 0;
+  for (const part of parts) {
+    const half = shapeHalfExtent(part.shape);
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          reach = Math.max(
+            reach,
+            Math.hypot(
+              part.position[0] + part.explode[0] + sx * half[0],
+              part.position[1] + part.explode[1] + sy * half[1],
+              part.position[2] + part.explode[2] + sz * half[2],
+            ) * 0.1,
+          );
+        }
+      }
+    }
+  }
+  check(
+    `${device.id}: exploded geometry fits the framing bound`,
+    reach <= framing.exploded + 1e-6,
+    `${reach.toFixed(3)} > ${framing.exploded.toFixed(3)}`,
+  );
+  const distance = fitDistance(
+    framing.exploded,
+    FRAMING.explorer.fov,
+    16 / 9,
+    FRAMING.explorer.margin,
+  );
+  check(
+    `${device.id}: the exploded model fits the explorer frame`,
+    distance > framing.exploded,
+    `${distance.toFixed(2)} vs ${framing.exploded.toFixed(2)}`,
+  );
+
+  // Assembled, the plug sits in its opening; exploded, it is out of the body.
+  // That is the whole push-slide mechanism, and it only reads if the travel is
+  // signed the way the drive moves.
+  const shell = parts.find((p) => p.shape.kind === "plugShell");
+  const casing = parts.find((p) =>
+    ["body-upper", "casing-upper", "upper-casing", "outer-shell", "slider-carriage"].includes(p.id),
+  );
+  if (shell && casing) {
+    const shellRest = shell.position[0] - shapeHalfExtent(shell.shape)[0];
+    const shellOut = shellRest + shell.explode[0];
+    const casingFront = casing.position[0] - shapeHalfExtent(casing.shape)[0];
+    // A capped drive's plug is *meant* to stick out of the body; only the
+    // retracting one carries a carriage and hides its plug inside.
+    const retracting = parts.some((p) => p.id === "carriage");
+    if (retracting) {
+      check(
+        `${device.id}: the plug is inside its opening when assembled`,
+        shellRest >= casingFront - 0.5,
+        `plug ${shellRest.toFixed(1)} vs casing ${casingFront.toFixed(1)}`,
+      );
+    }
+    check(
+      `${device.id}: the plug ends up out of the casing when exploded`,
+      shellOut < casingFront,
+      `plug ${shellOut.toFixed(1)} vs casing ${casingFront.toFixed(1)}`,
+    );
+  }
+}
+
+/* ---- teardown order: outer parts, then casing, then board, then chips - */
+
+for (const device of added) {
+  const parts = getPartsInTeardownOrder(device);
+  const orders = parts.map((p) => p.teardownOrder);
+
+  check(
+    `${device.id}: teardown order is 1..N with no gaps`,
+    orders.length === device.parts.length && orders.every((v, i) => v === i + 1),
+    orders.join(","),
+  );
+  check(
+    `${device.id}: the list prints in teardown order`,
+    parts.every((p) => p === device.parts[p.teardownOrder - 1]),
+  );
+
+  const indexOf = (id) => parts.findIndex((p) => p.id === id);
+  const boardIndex = indexOf("pcb");
+  const casing = parts
+    .map((p, i) => ({ id: p.id, i, kind: p.shape.kind }))
+    .filter((p) => p.kind === "tray" || p.kind === "tube" || p.kind === "bezel" || p.id === "outer-shell");
+  const chips = parts
+    .map((p, i) => ({ id: p.id, i, kind: p.shape.kind }))
+    .filter((p) => ["chip", "cluster", "cob"].includes(p.kind));
+
+  check(
+    `${device.id}: casing comes off before the board`,
+    boardIndex > 0 && casing.every((p) => p.i < boardIndex),
+    casing.filter((p) => p.i > boardIndex).map((p) => p.id).join(","),
+  );
+  check(
+    `${device.id}: the board comes out before the chips on it`,
+    chips.every((p) => p.i > boardIndex),
+    chips.filter((p) => p.i < boardIndex).map((p) => p.id).join(","),
+  );
+}
+
+/* ---- an interior is on its board, and its board is in its shell ------ */
+
+/** Parts soldered to the board rather than mounted in the shell. */
+const BOARD_MOUNTED = [
+  "nand",
+  "controller",
+  "crystal",
+  "led",
+  "caps",
+  "secure-element",
+  "zif",
+  "connector",
+];
+
+for (const device of added) {
+  const boxOf = (part) => {
+    const group = buildPart(part, device);
+    group.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(group);
+    box.translate(new Vector3(part.position[0], part.position[1], part.position[2]));
+    return box;
+  };
+
+  const board = device.parts.find((p) => p.id === "pcb");
+  if (!board) continue;
+  const boardBox = boxOf(board);
+
+  for (const part of device.parts) {
+    if (!BOARD_MOUNTED.includes(part.id)) continue;
+    const box = boxOf(part);
+    // X and Z only: a component sits *on* the board, so it is above or below
+    // it in Y by design, but nothing hangs off the fibreglass.
+    check(
+      `${device.id}/${part.id}: sits inside the board's footprint`,
+      box.min.x >= boardBox.min.x - 1.5 &&
+        box.max.x <= boardBox.max.x + 1.5 &&
+        box.min.z >= boardBox.min.z - 1.5 &&
+        box.max.z <= boardBox.max.z + 1.5,
+      `part x[${box.min.x.toFixed(1)},${box.max.x.toFixed(1)}] z[${box.min.z.toFixed(1)},${box.max.z.toFixed(1)}] vs board x[${boardBox.min.x.toFixed(1)},${boardBox.max.x.toFixed(1)}] z[${boardBox.min.z.toFixed(1)},${boardBox.max.z.toFixed(1)}]`,
+    );
+  }
+
+  // The board has to fit in the thickness of the shell it slides into.
+  const shellKinds = new Set(["tray", "tube", "bezel", "cardFrame", "plate"]);
+  const casingParts = device.parts.filter(
+    (p) => shellKinds.has(p.shape.kind) || ["outer-shell", "metal-frame"].includes(p.id),
+  );
+  if (casingParts.length) {
+    let low = Infinity;
+    let high = -Infinity;
+    for (const casing of casingParts) {
+      const box = boxOf(casing);
+      low = Math.min(low, box.min.y);
+      high = Math.max(high, box.max.y);
+    }
+    check(
+      `${device.id}: the board fits inside the thickness of the shell`,
+      boardBox.min.y >= low - 0.5 && boardBox.max.y <= high + 0.5,
+      `board y[${boardBox.min.y.toFixed(2)},${boardBox.max.y.toFixed(2)}] shell y[${low.toFixed(2)},${high.toFixed(2)}]`,
+    );
+  }
+}
+
+/* ---- the CLOSE control returns the camera to the default view -------- */
+
+const explorerSource = readSource("src/pages/Explorer.tsx");
+const stageSource = readSource("src/three/ExplorerStage.tsx");
+check(
+  "CLOSE clears the selection",
+  /onClose=\{\(\)\s*=>\s*setSelectedId\(null\)\}/.test(explorerSource),
+);
+check(
+  "a cleared selection flies the camera home at the base field of view",
+  stageSource.includes("to.current.copy(home.current)") &&
+    stageSource.includes("toTarget.current.set(0, 0, 0)") &&
+    stageSource.includes("toFov.current = BASE_FOV"),
+);
+check(
+  "home is the same viewpoint the stage opens on, fitted the same way",
+  stageSource.includes("const start = HOME_DIRECTION.clone().multiplyScalar(") &&
+    stageSource.includes("home.current.copy(HOME_DIRECTION).multiplyScalar(homeDistance)"),
+);
+check(
+  "the card drive's library card carries a scale reference",
+  readSource("src/pages/Library.tsx").includes("device.scaleReference") &&
+    added.some((d) => d.id === "card-flat-16" && Boolean(d.scaleReference)),
+);
+check(
+  "the library card still ends its part list with + N more",
+  readSource("src/pages/Library.tsx").includes("more</span>"),
+);
+check(
+  "the contact-sheet page is routed",
+  readSource("src/lib/router.tsx").includes("/debug/pendrive"),
 );
 
 await server.close();

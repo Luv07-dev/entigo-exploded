@@ -15,6 +15,63 @@ import { SPRING, useReducedMotion } from "@/lib/motion";
 
 /* -------------------------------------------------------------------------- */
 
+/**
+ * A bank card drawn beside the model at the same scale, for the one drive whose
+ * whole selling point is how little it takes up: the outline is a wallet card's
+ * footprint, and the solid shape inside it is the drive, which is three times
+ * as thick and still fits in the same slot.
+ */
+function ScaleReference({ device }: { device: Device }) {
+  const reference = device.scaleReference;
+  if (!reference) return null;
+
+  const [length, , width] = device.envelope;
+  const card = { length: 85.6, width: 54 };
+  const spanX = Math.max(card.length, length) * 1.14;
+  const spanY = card.width * 1.5;
+
+  return (
+    <div className="pointer-events-none absolute bottom-5 left-5 w-[150px]">
+      <svg
+        viewBox={`${-spanX / 2} ${-spanY / 2} ${spanX} ${spanY}`}
+        className="w-full"
+        role="img"
+        aria-label={`${reference.label}: ${reference.note}`}
+      >
+        <rect
+          x={-card.length / 2}
+          y={-card.width / 2}
+          width={card.length}
+          height={card.width}
+          rx={3.2}
+          fill="rgba(255,255,255,0.02)"
+          stroke="rgba(255,255,255,0.22)"
+          strokeWidth={0.7}
+          strokeDasharray="3.4 2.6"
+        />
+        <rect
+          x={-length / 2}
+          y={-width / 2}
+          width={length}
+          height={width}
+          rx={3.2}
+          fill="rgba(255,255,255,0.09)"
+          stroke="rgba(255,255,255,0.55)"
+          strokeWidth={0.9}
+        />
+      </svg>
+      <p className="label-mono mt-2" style={{ color: "var(--text-secondary)" }}>
+        {reference.label}
+      </p>
+      <p className="mono mt-1 text-[10px] leading-snug" style={{ color: "var(--text-tertiary)" }}>
+        {reference.note}
+      </p>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+
 function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
   const [hovered, setHovered] = useState(false);
   const spotlight = useSpotlight<HTMLAnchorElement>();
@@ -48,6 +105,8 @@ function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
               Live model
             </span>
           </div>
+
+          <ScaleReference device={device} />
 
           <div className="pointer-events-none absolute bottom-5 right-5">
             <span className="code-chip">

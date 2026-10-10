@@ -1095,6 +1095,31 @@ function shapeSize(shape: PartShape): string {
       return `Ø ${mm(shape.radius * 2)} mm ring`;
     case "cluster":
       return `${shape.count} × ${shape.body === "mlcc" ? "0603 MLCC" : "0603, 0.1 W"}`;
+    case "spring":
+      return `Ø ${mm(shape.radius * 2)} × ${mm(shape.height)} mm, ${mm(shape.wire)} mm wire`;
+    case "sliderButton":
+    case "carriage":
+    case "pawl":
+    case "sensor":
+    case "connector":
+    case "clip":
+      return shape.size.map(mm).join(" × ");
+    case "bezel":
+      return `${mm(shape.width)} × ${mm(shape.height)} × ${mm(shape.depth)}`;
+    case "ring":
+      return `${mm(shape.size[0])} × ${mm(shape.thickness)} × ${mm(shape.size[1])}`;
+    case "lightPipe":
+      return shape.size.map(mm).join(" × ");
+    case "cShell":
+      return `${mm(shape.length)} × ${mm(shape.height)} × ${mm(shape.width)}`;
+    case "cTongue":
+      return `${mm(shape.length)} × ${mm(shape.thickness)} × ${mm(shape.width)}`;
+    case "flex":
+      return `${mm(shape.length)} × ${mm(shape.width)} mm ribbon`;
+    case "cob":
+      return `${mm(shape.size[0])} × ${mm(shape.size[1])} mm, ${mm(shape.height)} mm dome`;
+    case "cardFrame":
+      return `${mm(shape.size[0])} × ${mm(shape.thickness)} × ${mm(shape.size[1])}`;
   }
 }
 

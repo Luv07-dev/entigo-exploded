@@ -1,4 +1,4 @@
-import { BoxGeometry, BufferGeometry, BufferAttribute, CylinderGeometry, ExtrudeGeometry, Group, Mesh, Path, Shape, TorusGeometry, Vector3 } from "three";
+import { BoxGeometry, BufferGeometry, BufferAttribute, CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Group, Mesh, Path, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
 export { Shape } from "three";
 import { createMaterial, type MaterialId, type MaterialMaps } from "@/lib/materials";
 import { MOUSE_BUILDERS } from "./mouse-parts";
@@ -392,6 +392,26 @@ function trayPieces(shape: Extract<PartShape, { kind: "tray" }>): Piece[] {
     });
   }
 
+  if (shape.window) {
+    // The well a sensor or a light pipe shows through: a ring pressed into the
+    // closed face, its top flush with the surface so nothing stands proud of
+    // the moulding's own envelope.
+    const { length: windowLength, width: windowWidth } = shape.window;
+    const frame = shapeFromPoints(
+      roundedRectPoints(windowLength + 2.2, windowWidth + 2.2, Math.min(2, windowWidth / 4), 8),
+    );
+    frame.holes.push(
+      shapeFromPoints(roundedRectPoints(windowLength, windowWidth, Math.min(1.6, windowWidth / 5), 8), true),
+    );
+    const wellDepth = 0.45;
+    // The well is recessed into the face rather than standing off it.
+    const wellCentre = upper ? height / 2 - wellDepth / 2 : -height / 2 + wellDepth / 2;
+    pieces.push({
+      geometry: extrudeFlat(frame, wellDepth),
+      position: [0, wellCentre, 0],
+    });
+  }
+
   if (shape.plugExit) {
     const { height: plugHeight, width: plugWidth } = shape.plugExit;
     const gap = 0.18;
@@ -631,10 +651,14 @@ function plugShellPieces(shape: Extract<PartShape, { kind: "plugShell" }>): Piec
   // The contact block sits on the interior floor of the shell, fixed to one wall.
   // It is the amber stiffener, and when the shell is sliced the user can see
   // beside it the gap where a port's tongue slides.
+  // The block spans the tongue's own contact rows, so it has to be almost as
+  // wide as the shell's interior — it is held against one wall, and its far
+  // edge stops short of the other one.
+  const blockWidth = width - 1.2;
   pieces.push(
     piece(
-      [length * 0.55, 0.7, width * 0.4],
-      [0.6, -height / 2 + wall + 0.35, -(width / 2 - wall - 1.2)],
+      [length * 0.55, 0.7, blockWidth],
+      [0.6, -height / 2 + wall + 0.35, -(width / 2 - blockWidth / 2)],
       "contactBlock",
       0.05,
     ),
@@ -914,6 +938,538 @@ function swivelPieces(shape: Extract<PartShape, { kind: "swivelArm" }>): Piece[]
   return pieces;
 }
 
+/**
+ * A compression spring, as a real helix.
+ *
+ * The path is a helix along the part's own axis and the geometry is a tube
+ * swept along it, so the coil pitch, the wire diameter and the flat ground
+ * end coils are all geometry rather than a texture — which is what makes the
+ * return spring inside a push-slide drive read as a spring and not as a ribbed
+ * cylinder.
+ */
+function springPieces(shape: Extract<PartShape, { kind: "spring" }>): Piece[] {
+  const axis = shape.axis ?? "x";
+  const radius = Math.max(0.25, shape.radius - shape.wire / 2);
+  const half = shape.height / 2;
+  const coils = Math.max(2, Math.round(shape.coils));
+  const steps = Math.max(24, coils * 12);
+
+  /** A point on the helix, written in the spring's own local frame. */
+  const pointOn = (t: number): Vector3 => {
+    const angle = t * Math.PI * 2 * coils;
+    const along = -half + t * shape.height;
+    const a = Math.cos(angle) * radius;
+    const b = Math.sin(angle) * radius;
+    if (axis === "y") return new Vector3(a, along, b);
+    if (axis === "z") return new Vector3(a, b, along);
+    return new Vector3(along, a, b);
+  };
+
+  const path: Vector3[] = [];
+  for (let i = 0; i <= steps; i += 1) path.push(pointOn(i / steps));
+  const pieces: Piece[] = [
+    {
+      geometry: new TubeGeometry(
+        new CatmullRomCurve3(path),
+        steps,
+        shape.wire / 2,
+        8,
+        false,
+      ),
+    },
+  ];
+
+  // The closed ground coils at both ends: the last turn of a real spring is
+  // wound flat so it has something to sit on.
+  for (const end of [-1, 1]) {
+    // The end coil has to lie across the spring's own axis, or it stops being
+    // a coil end and becomes a hoop around the part.
+    const ring = new TorusGeometry(radius, shape.wire / 2, 8, 24);
+    if (axis === "x") ring.rotateY(Math.PI / 2);
+    if (axis === "y") ring.rotateX(Math.PI / 2);
+    const at = end * (half - shape.wire / 2);
+    pieces.push({
+      geometry: ring,
+      position: axis === "y" ? [0, at, 0] : axis === "z" ? [0, 0, at] : [at, 0, 0],
+    });
+  }
+  return pieces;
+}
+
+/**
+ * The thumb button of a push-slide drive: a ridged pad on a neck, so the slider
+ * reads as something a thumb pushes along a slot rather than a floating brick.
+ */
+function sliderButtonPieces(shape: Extract<PartShape, { kind: "sliderButton" }>): Piece[] {
+  const [length, height, width] = shape.size;
+  const padHeight = height * 0.62;
+  const pieces: Piece[] = [
+    { geometry: roundedBoxGeometry([length, padHeight, width], Math.min(0.5, padHeight * 0.4), 3) },
+    // The neck: what passes through the slot in the casing, so the button is
+    // captive even when it is pushed to either end of its travel.
+    piece([length * 0.42, height - padHeight, width * 0.4], [0, -(padHeight / 2 + (height - padHeight) / 2), 0], undefined, 0.08),
+  ];
+  const ribs = shape.ribs ?? 3;
+  for (let i = 0; i < ribs; i += 1) {
+    const x = ribs === 1 ? 0 : -length * 0.32 + (i / (ribs - 1)) * length * 0.64;
+    pieces.push(piece([length * 0.16, 0.3, width * 0.86], [x, padHeight / 2 + 0.14, 0], undefined, 0.1));
+  }
+  return pieces;
+}
+
+/**
+ * The sled the board rides on: floor, guide rails and the seat ledges that hold
+ * the board flat, with a stop at the front so the board can only go in one way
+ * and only one distance.
+ */
+function carriagePieces(shape: Extract<PartShape, { kind: "carriage" }>): Piece[] {
+  const [length, height, width] = shape.size;
+  const floor = 0.55;
+  /** The plane the board's underside rests on, in the carriage's own frame. */
+  const seat = height / 2 - floor;
+  /** The floor's top face, where the pocket starts. */
+  const floorTop = -height / 2 + floor;
+  const pieces: Piece[] = [
+    piece([length, floor, width], [0, -height / 2 + floor / 2, 0], undefined, 0.06),
+    // The front stop: the moulded step the board butts against. It stops just
+    // below the seat, so the board lands on the ledges rather than on the stop.
+    piece(
+      [0.6, Math.max(0.6, seat - 0.2 - floorTop), width * 0.82],
+      [-length / 2 + 0.3, (floorTop + seat - 0.2) / 2, 0],
+      undefined,
+      0.08,
+    ),
+  ];
+  if (shape.rails !== false) {
+    // Rails run the full height of the pocket and stand just proud of the seat,
+    // one either side of the board.
+    for (const side of [-1, 1]) {
+      pieces.push(
+        piece(
+          [length, Math.max(0.6, seat + 0.1 - floorTop), 0.7],
+          [0, (floorTop + seat + 0.1) / 2, side * (width / 2 - 0.35)],
+          undefined,
+          0.06,
+        ),
+      );
+    }
+  }
+  if (shape.seat !== false) {
+    for (const side of [-1, 1]) {
+      pieces.push(
+        piece([length * 0.7, 0.4, 0.8], [length * 0.06, seat - 0.25, side * (width * 0.22)], undefined, 0.05),
+      );
+    }
+    // The post the return spring seats on.
+    pieces.push({
+      geometry: cylinderGeometry(0.5, height * 0.5, 14, 0, "x"),
+      position: [length / 2 - 1.6, -height / 2 + floor + 0.25, 0],
+    });
+  }
+  return pieces;
+}
+
+/**
+ * The latch pawl: a leaf with a tooth that drops into a detent notch, pivoting
+ * on its own moulded boss. Two notches — extended and retracted — is the whole
+ * mechanism of a push-slide drive.
+ */
+function pawlPieces(shape: Extract<PartShape, { kind: "pawl" }>): Piece[] {
+  const [length, height, width] = shape.size;
+  const pieces: Piece[] = [
+    // The leaf itself, angled up towards the tooth.
+    piece([length, height * 0.42, width], [0, -height / 2 + height * 0.3, 0], undefined, 0.06),
+    // The tooth, standing proud where it drops into the notch.
+    piece([length * 0.24, shape.tooth, width * 0.8], [length * 0.3, height / 2 - shape.tooth / 2, 0], undefined, 0.05),
+    // The finger that a thumb presses, at the far end of the leaf.
+    piece([length * 0.2, height * 0.5, width * 1.1], [-length / 2 + length * 0.1, -height / 2 + height * 0.62, 0], undefined, 0.08),
+  ];
+  pieces.push({
+    geometry: cylinderGeometry(Math.min(0.45, height * 0.3), width * 0.92, 16, 0.22, "z"),
+    position: [shape.pivot, -height / 2 + height * 0.3, 0],
+  });
+  return pieces;
+}
+
+/**
+ * An extruded ring: a rounded-rectangle profile with the middle taken out and
+ * both ends open. The sleeve of a one-piece metal body and a front bezel are
+ * the same part at different lengths.
+ */
+function bezelPieces(shape: Extract<PartShape, { kind: "bezel" }>): Piece[] {
+  const wall = Math.min(shape.wall, Math.min(shape.height, shape.width) / 3);
+  const corner = Math.min(shape.corner, shape.height / 2 - 0.05, shape.width / 2 - 0.05);
+  const outer = shapeFromPoints(roundedRectPoints(shape.width, shape.height, corner));
+  outer.holes.push(
+    shapeFromPoints(
+      roundedRectPoints(
+        Math.max(0.6, shape.width - wall * 2),
+        Math.max(0.6, shape.height - wall * 2),
+        Math.max(0.1, corner - wall),
+      ),
+      true,
+    ),
+  );
+  const pieces: Piece[] = [{ geometry: extrudeAlongX(outer, shape.depth) }];
+
+  // A parting line at each end: the small rolled lip a folded sleeve carries, so
+  // the opening reads as an edge rather than as a hole in a flat face.
+  for (const end of [-1, 1]) {
+    const lip = shapeFromPoints(
+      roundedRectPoints(shape.width + 0.14, shape.height + 0.14, corner + 0.04),
+    );
+    lip.holes.push(
+      shapeFromPoints(
+        roundedRectPoints(Math.max(0.6, shape.width - wall * 2), Math.max(0.6, shape.height - wall * 2), Math.max(0.1, corner - wall)),
+        true,
+      ),
+    );
+    pieces.push({
+      geometry: extrudeAlongX(lip, 0.5),
+      position: [end * (shape.depth / 2 - 0.25), 0, 0],
+    });
+  }
+  return pieces;
+}
+
+/**
+ * A flat washer: a ring with a real wall and a real hole, lying in the plane of
+ * the device. A sensor trim ring and a moulded keyring eye are both this part.
+ */
+function ringPieces(shape: Extract<PartShape, { kind: "ring" }>): Piece[] {
+  const [length, width] = shape.size;
+  const wall = Math.min(shape.wall, Math.min(length, width) / 3);
+  const corner = Math.min(shape.corner, length / 2 - 0.05, width / 2 - 0.05);
+  const outer = shapeFromPoints(roundedRectPoints(length, width, corner));
+  outer.holes.push(
+    shapeFromPoints(
+      roundedRectPoints(
+        Math.max(0.6, length - wall * 2),
+        Math.max(0.6, width - wall * 2),
+        Math.max(0.1, corner - wall),
+      ),
+      true,
+    ),
+  );
+  const pieces: Piece[] = [
+    { geometry: extrudeFlat(outer, shape.thickness) },
+  ];
+  // A chamfer around the inside of the ring: the gasket land a bezel seats on.
+  const seat = shapeFromPoints(
+    roundedRectPoints(Math.max(0.6, length - wall), Math.max(0.6, width - wall), Math.max(0.1, corner - wall / 2)),
+  );
+  seat.holes.push(
+    shapeFromPoints(
+      roundedRectPoints(Math.max(0.5, length - wall * 2 - 0.5), Math.max(0.5, width - wall * 2 - 0.5), Math.max(0.1, corner - wall)),
+      true,
+    ),
+  );
+  pieces.push({
+    geometry: extrudeFlat(seat, Math.max(0.1, shape.thickness * 0.4)),
+    position: [0, shape.thickness / 2 - Math.max(0.05, shape.thickness * 0.2), 0],
+  });
+  return pieces;
+}
+
+/**
+ * The clear pipe that carries an indicator's light to a window in the casing:
+ * a bar along the drive, a foot turned down over the LED, and a lens where it
+ * shows through the moulding.
+ */
+function lightPipePieces(shape: Extract<PartShape, { kind: "lightPipe" }>): Piece[] {
+  const [length, height, width] = shape.size;
+  const barHeight = Math.max(0.3, height * 0.34);
+  const pieces: Piece[] = [
+    // The bar, which is the part that does the internal reflection.
+    piece([length * 0.82, barHeight, width * 0.42], [0, height / 2 - barHeight / 2, 0], "plasticClear", 0.08),
+    // The lens: where the pipe ends at the casing, rounded so it reads as a
+    // window rather than a cut bar.
+    {
+      geometry: roundedBoxGeometry([2.2, height * 0.62, width * 0.72], 0.3, 3),
+      position: [length / 2 - 1.1, height / 2 - height * 0.31, 0],
+      material: "ledLens",
+    },
+    // The foot, turned down to sit over the LED on the board.
+    piece([1.1, shape.bend, width * 0.42], [-length / 2 + 1.6, height / 2 - barHeight - shape.bend / 2 + 0.1, 0], "plasticClear", 0.06),
+  ];
+  return pieces;
+}
+
+/**
+ * A USB Type-C plug shell: the folded tube idea of a Type-A shell, extruded
+ * from a stadium profile at 8.25 × 2.4 mm. The oval mouth is the whole point —
+ * it is what makes a Type-C plug stick either way up.
+ */
+function cShellPieces(shape: Extract<PartShape, { kind: "cShell" }>): Piece[] {
+  const { length, height, width } = shape;
+  const wall = Math.min(shape.wall, Math.min(height, width) / 4);
+  const corner = height / 2;
+  const steel: MaterialMaps = { roughnessMap: brushedSteelRoughness(13), normalScale: 0.26 };
+
+  const outer = shapeFromPoints(roundedRectPoints(width, height, corner));
+  outer.holes.push(
+    shapeFromPoints(
+      roundedRectPoints(Math.max(0.5, width - wall * 2), Math.max(0.4, height - wall * 2), Math.max(0.05, corner - wall)),
+      true,
+    ),
+  );
+  const pieces: Piece[] = [
+    { geometry: extrudeAlongX(outer, length), material: "metalShell", maps: steel },
+  ];
+
+  // The rolled lip around the mouth, and the step where the shell enters the
+  // housing: the two places a real plug shell is thicker than its own wall.
+  const lip = shapeFromPoints(roundedRectPoints(width + 0.14, height + 0.14, corner));
+  lip.holes.push(
+    shapeFromPoints(roundedRectPoints(Math.max(0.5, width - wall * 2), Math.max(0.4, height - wall * 2), Math.max(0.05, corner - wall)), true),
+  );
+  pieces.push({
+    geometry: extrudeAlongX(lip, 0.5),
+    position: [-length / 2 + 0.25, 0, 0],
+    material: "metalShell",
+    maps: steel,
+  });
+
+  const step = shapeFromPoints(roundedRectPoints(width + 0.2, height + 0.2, corner));
+  step.holes.push(
+    shapeFromPoints(roundedRectPoints(Math.max(0.5, width - 0.02), Math.max(0.4, height - 0.02), corner), true),
+  );
+  pieces.push({
+    geometry: extrudeAlongX(step, 1.2),
+    position: [length / 2 - 2.4, 0, 0],
+    material: "metalShell",
+    maps: steel,
+  });
+
+  // The folded seam down one long side, and the two rear solder tabs.
+  pieces.push({
+    geometry: piece([length - 1, 0.16, 0.34], [0, 0, -width / 2 + 0.04], "metalShell", 0.02).geometry,
+    material: "metalShell",
+    maps: steel,
+  });
+  for (const side of [-1, 1]) {
+    pieces.push(piece([1.2, 0.22, 1.4], [length / 2 - 0.8, side * (height / 2 - 0.16), 1.1], "metalShell", 0.03));
+  }
+  return pieces;
+}
+
+/**
+ * The tongue inside a Type-C plug: contacts on both faces, which is exactly why
+ * there is no way up.
+ */
+function cTonguePieces(shape: Extract<PartShape, { kind: "cTongue" }>): Piece[] {
+  const { length, width, thickness, contacts } = shape;
+  const pieces: Piece[] = [
+    // The plate, with a chamfered nose so it can enter a port.
+    {
+      geometry: slabGeometry(length, thickness, width, Math.min(0.5, width / 4), 6),
+      material: "epoxy",
+    },
+  ];
+  const count = Math.max(1, contacts);
+  const pitch = width / (count + 1);
+  for (let i = 0; i < count; i += 1) {
+    const z = -width / 2 + pitch * (i + 1);
+    for (const side of [-1, 1]) {
+      pieces.push(
+        piece([length * 0.62, 0.09, Math.min(0.32, pitch * 0.6)], [-length * 0.04, side * (thickness / 2 + 0.03), z], "gold", 0.02),
+      );
+    }
+  }
+  // The mid-plate stiffener the contacts are plated onto.
+  pieces.push(piece([length * 0.9, thickness * 0.22, width * 0.94], [0, 0, 0], "polyimide", 0.04));
+  return pieces;
+}
+
+/**
+ * A flexible printed circuit: a ribbon swept along a curve, so it has a real
+ * bend radius instead of being a bent box.
+ */
+function flexPieces(shape: Extract<PartShape, { kind: "flex" }>): Piece[] {
+  const { length, width, thickness, bend } = shape;
+  const steps = 24;
+  const control: Vector3[] = [];
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const x = -length / 2 + t * length;
+    // An S: it leaves the sensor flat, folds through the middle, then lands
+    // flat on the main board again.
+    const y = Math.sin((t - 0.5) * Math.PI) * bend;
+    control.push(new Vector3(x, y, 0));
+  }
+
+  // A rectangle in the profile plane: half the ribbon either side of the path.
+  const profile = new Shape();
+  const halfWidth = width / 2;
+  const halfThick = thickness / 2;
+  profile.moveTo(-halfWidth, -halfThick);
+  profile.lineTo(halfWidth, -halfThick);
+  profile.lineTo(halfWidth, halfThick);
+  profile.lineTo(-halfWidth, halfThick);
+  profile.closePath();
+
+  const ribbon = new ExtrudeGeometry(profile, {
+    depth: 0,
+    steps,
+    bevelEnabled: false,
+    extrudePath: new CatmullRomCurve3(control),
+  });
+  ribbon.computeBoundingBox();
+  const centre = new Vector3();
+  ribbon.boundingBox?.getCenter(centre);
+  ribbon.translate(-centre.x, -centre.y, -centre.z);
+
+  const pieces: Piece[] = [
+    { geometry: ribbon, material: "polyimide", maps: { normalScale: 0.2 } },
+  ];
+
+  // The exposed copper at each end, where the ribbon is clamped: a ZIF on one
+  // side, a soldered pad row on the other.
+  for (const end of [-1, 1]) {
+    pieces.push(
+      piece([1.6, thickness + 0.06, width * 0.86], [end * (length / 2 - 1), end === -1 ? 0 : 0, 0], "gold", 0.03),
+    );
+  }
+  return pieces;
+}
+
+/**
+ * Chip-on-board: the bare die glued to the board and sealed under a dome of
+ * epoxy, with the bond wires running out to the pads. A wallet drive is COB in
+ * its entirety — there is no package to solder, only a blob.
+ */
+function cobPieces(shape: Extract<PartShape, { kind: "cob" }>): Piece[] {
+  const [length, width] = shape.size;
+  const height = shape.height;
+  const base = -height / 2;
+  const pieces: Piece[] = [];
+
+  // The die, sitting on its own little plateau of adhesive.
+  pieces.push(
+    piece([length * 0.58, height * 0.16, width * 0.58], [0, base + height * 0.08, 0], "copper", 0.02),
+  );
+
+  // The epoxy dome: a half-ellipsoid, which is what makes the blob on a cheap
+  // board catch light the way it does.
+  const dome = new SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+  dome.scale(length / 2, height * 0.86, width / 2);
+  dome.translate(0, base, 0);
+  pieces.push({ geometry: dome, material: "epoxy" });
+
+  // The bond wires, looping out of the die and down to the board.
+  const wires = shape.bondWires ?? 8;
+  for (let i = 0; i < wires; i += 1) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const t = wires === 2 ? 0 : (Math.floor(i / 2) / Math.max(1, wires / 2 - 1)) * 2 - 1;
+    const wire = new TorusGeometry(Math.min(0.42, length * 0.05), 0.05, 6, 12, Math.PI * 0.9);
+    wire.rotateY(Math.PI / 2);
+    pieces.push({
+      geometry: wire,
+      position: [side * length * 0.19, base + height * 0.2, (t * width) / 2.8],
+      material: "gold",
+    });
+  }
+  return pieces;
+}
+
+/**
+ * A fingerprint sensor module: the capacitive die on a small carrier, with the
+ * land ring around it that the bezel presses onto.
+ */
+function sensorPieces(shape: Extract<PartShape, { kind: "sensor" }>): Piece[] {
+  const [length, height, width] = shape.size;
+  const die = shape.die;
+  const base = -height / 2;
+  const pieces: Piece[] = [
+    // The carrier board the die is bonded to.
+    piece([length, height * 0.45, width], [0, base + height * 0.225, 0], "plasticBody", 0.08),
+    // The die itself: a polished square die, proud of its carrier so a finger
+    // actually lands on silicon and not on plastic.
+    piece([die, height * 0.34, die], [0, base + height * 0.45 + height * 0.17, 0], "epoxy", 0.02),
+    // The land ring the bezel gaskets against: flat, so the bezel presses
+    // evenly on all four sides of the die.
+    {
+      geometry: (() => {
+        const ring = new TorusGeometry(die * 0.7, Math.min(height * 0.12, die * 0.08), 8, 24);
+        ring.rotateX(Math.PI / 2);
+        return ring;
+      })(),
+      position: [0, base + height * 0.45 + height * 0.1, 0],
+      material: "gold",
+    },
+  ];
+  // The tail where the flex is bonded on.
+  pieces.push(piece([length * 0.3, height * 0.3, width * 0.3], [length * 0.32, base + height * 0.15, 0], "polyimide", 0.04));
+  return pieces;
+}
+
+/**
+ * A zero-insertion-force connector: a body, a hinged lid, and the row of gold
+ * contacts that clamps down on a flex.
+ */
+function connectorPieces(shape: Extract<PartShape, { kind: "connector" }>): Piece[] {
+  const [length, height, width] = shape.size;
+  const base = -height / 2;
+  const pieces: Piece[] = [
+    piece([length, height * 0.58, width], [0, base + height * 0.29, 0], "plasticBody", 0.08),
+    // The lid, shown open: this is what clamps the ribbon down.
+    piece([length * 0.92, height * 0.22, width * 0.94], [0, height / 2 - height * 0.11, 0], "plasticBody", 0.08),
+  ];
+  const count = Math.max(2, Math.round(shape.contacts));
+  const pitch = Math.min(0.5, (width - 1.2) / (count - 1));
+  for (let i = 0; i < count; i += 1) {
+    const z = -(pitch * (count - 1)) / 2 + i * pitch;
+    pieces.push(piece([length * 0.5, 0.1, 0.22], [0, base + height * 0.58 + 0.05, z], "gold", 0.02));
+  }
+  for (const side of [-1, 1]) {
+    pieces.push(piece([0.6, height * 0.9, 0.5], [side * (length / 2 - 0.3), base + height * 0.45, side * (width / 2 - 0.25)], "metalShell", 0.03));
+  }
+  return pieces;
+}
+
+/**
+ * A die-cut spacer: a thin plate with a rectangular cut-out for each component
+ * it has to clear, which is how a 2.2 mm card body holds a board and a blob of
+ * epoxy without anything pressing on either.
+ */
+function cardFramePieces(shape: Extract<PartShape, { kind: "cardFrame" }>): Piece[] {
+  const [length, width] = shape.size;
+  const corner = 3.2;
+  const outline = shapeFromPoints(roundedRectPoints(length, width, corner, 12));
+  for (const [x, z, w, h] of shape.cutouts) {
+    outline.holes.push(
+      shapeFromPoints(roundedRectPoints(w, h, Math.min(1.2, Math.min(w, h) / 3), 6).map(
+        ([px, pz]) => [px + x, pz + z] as [number, number],
+      ), true),
+    );
+  }
+  return [{ geometry: extrudeFlat(outline, shape.thickness) }];
+}
+
+/**
+ * A spring clip: the two arms inside a cap that grip the plug shell, so the cap
+ * clicks on and stays on.
+ */
+function clipPieces(shape: Extract<PartShape, { kind: "clip" }>): Piece[] {
+  const [length, height, width] = shape.size;
+  const base = -height / 2;
+  const pieces: Piece[] = [
+    // The spine that is bonded or moulded into the cap.
+    piece([length, height * 0.22, width], [0, base + height * 0.11, 0], undefined, 0.06),
+  ];
+  const arms = Math.max(2, Math.min(4, shape.arms));
+  for (let i = 0; i < arms; i += 1) {
+    const z = arms === 2 ? (i === 0 ? -1 : 1) * (width / 2 - 0.3) : -width / 2 + 0.3 + (i / (arms - 1)) * (width - 0.6);
+    // The arm runs up the side and hooks inwards over the shell.
+    pieces.push(piece([length * 0.7, height * 0.72, 0.5], [0, base + height * 0.5, z], undefined, 0.06));
+    const hookSide = z <= 0 ? 1 : -1;
+    pieces.push(
+      piece([length * 0.5, 0.4, 0.8], [0, height / 2 - 0.2, z + hookSide * 0.32], undefined, 0.08),
+    );
+  }
+  return pieces;
+}
+
 /** A cluster of passives: several packages loose in one corner of the board. */
 function clusterPieces(shape: Extract<PartShape, { kind: "cluster" }>): Piece[] {
   const [spreadX, height, spreadZ] = shape.size;
@@ -961,9 +1517,10 @@ export function piecesFor(shape: PartShape): Piece[] {
         pieces.push(
           piece([x * 0.9, y * 0.25, z * 0.9], [0, -y / 2 + 0.06, 0], "epoxy", 0.1),
         );
-        // Grip ribs on the slider top, so a thumb finds them.
+        // Grip ribs on the slider top, so a thumb finds them — sunk into the
+        // surface rather than standing off it, so the part keeps its size.
         for (const side of [-1, 1]) {
-          pieces.push(piece([x * 0.42, 0.26, 0.5], [side * x * 0.2, y / 2 + 0.11, 0], undefined, 0.1));
+          pieces.push(piece([x * 0.42, 0.26, 0.5], [side * x * 0.2, y / 2 - 0.13, 0], undefined, 0.1));
         }
       }
       return pieces;
@@ -992,6 +1549,36 @@ export function piecesFor(shape: PartShape): Piece[] {
       return chipPieces(shape);
     case "cluster":
       return clusterPieces(shape);
+    case "spring":
+      return springPieces(shape);
+    case "sliderButton":
+      return sliderButtonPieces(shape);
+    case "carriage":
+      return carriagePieces(shape);
+    case "pawl":
+      return pawlPieces(shape);
+    case "bezel":
+      return bezelPieces(shape);
+    case "ring":
+      return ringPieces(shape);
+    case "lightPipe":
+      return lightPipePieces(shape);
+    case "cShell":
+      return cShellPieces(shape);
+    case "cTongue":
+      return cTonguePieces(shape);
+    case "flex":
+      return flexPieces(shape);
+    case "cob":
+      return cobPieces(shape);
+    case "sensor":
+      return sensorPieces(shape);
+    case "connector":
+      return connectorPieces(shape);
+    case "cardFrame":
+      return cardFramePieces(shape);
+    case "clip":
+      return clipPieces(shape);
   }
 }
 
@@ -1077,6 +1664,33 @@ export function partTopOffset(part: Part): number {
         return Math.max(s.size[0] / 2, s.size[1] / 2, s.size[2] / 2);
       case "swivelArm":
         return s.thickness / 2;
+      case "spring":
+        return Math.max(s.radius + s.wire, s.height / 2);
+      case "sliderButton":
+        return s.size[1] / 2 + 0.35;
+      case "carriage":
+      case "pawl":
+      case "sensor":
+      case "connector":
+        return s.size[1] / 2;
+      case "bezel":
+        return s.height / 2;
+      case "ring":
+        return s.thickness / 2;
+      case "lightPipe":
+        return s.size[1] / 2;
+      case "cShell":
+        return s.height / 2;
+      case "cTongue":
+        return s.thickness / 2;
+      case "flex":
+        return s.bend + s.thickness;
+      case "cob":
+        return s.height / 2;
+      case "cardFrame":
+        return s.thickness / 2;
+      case "clip":
+        return s.size[1] / 2;
     }
   })();
   return half;

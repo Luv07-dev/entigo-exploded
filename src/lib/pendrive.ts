@@ -7,16 +7,52 @@ import { passiveGrid, variantSeed, type ChipMark, type PcbPlacement } from "./va
 /*  Config                                                                    */
 /* -------------------------------------------------------------------------- */
 
-export type PendriveFamily = "kingston" | "ultrafit" | "alcor" | "phison";
+export type PendriveFamily =
+  | "kingston"
+  | "ultrafit"
+  | "alcor"
+  | "phison"
+  | "cruzer"
+  | "exodia"
+  | "bar"
+  | "slide"
+  | "dual"
+  | "fingerprint"
+  | "card";
 
-/** How the shell is built. The four drives do not share a construction. */
-export type BodyKind = "flush" | "capped" | "plain" | "swivel";
+/** How the shell is built. The drives do not share one construction. */
+export type BodyKind =
+  | "flush"
+  | "capped"
+  | "plain"
+  | "swivel"
+  | "slide"
+  | "sleeve"
+  | "dual"
+  | "biometric"
+  | "card";
+
+/**
+ * Which part builder a config is assembled by. Everything up to the classic
+ * drives shares one body; the seven later models each have a mechanism the
+ * classic body has no place for — a slider, a sleeve, a second connector, a
+ * sensor stack, or a card with no shell at all.
+ */
+export type DriveBuild =
+  | "classic"
+  | "cap"
+  | "slide"
+  | "loop"
+  | "sleeve"
+  | "dual"
+  | "biometric"
+  | "card";
 
 export interface CapacitySpec {
   gb: number;
   /** How many flash packages the controller is wired to. */
   nandCount: number;
-  nandPackage: "TSOP-48" | "LGA-52" | "BGA-100";
+  nandPackage: "TSOP-48" | "LGA-52" | "BGA-100" | "BGA-132" | "BGA-152" | "COB";
   /** Board length in mm. More packages need a longer board. */
   pcbLength: number;
   layers: 2 | 4;
@@ -34,6 +70,13 @@ export interface PendriveConfig {
   colour: string;
   /** The same colour as a pigment, applied to the body parts. */
   bodyTint: string;
+  /** 
+   * A second moulding colour, for the drives that are not one colour: the red
+   * cap on a black body, the blue accent on a black shell.
+   */
+  accentTint?: string;
+  /** Pigment for the cap where it differs from the body — a red cap on black. */
+  capTint?: string;
   /** Solder mask colour: what actually tells cheap boards apart. */
   pcbTint: string;
 
@@ -72,7 +115,13 @@ export interface PendriveConfig {
    */
   clear?: boolean;
 
-  chips: { controller: string; crystal: boolean };
+  /**
+   * The construction the part builder uses. Omitted means the classic body:
+   * two moulded halves, a plug, a board and the chips on it.
+   */
+  build?: DriveBuild;
+
+  chips: { controller: string; crystal: boolean; /** Terminal count, when the packing code does not say it. */ pins?: number };
 
   passives: { caps: number; resistors: number };
 
@@ -84,6 +133,18 @@ export interface PendriveConfig {
     writeProtect: boolean;
     /** Metal shell that swings or slides clear of the plug. */
     swivel: boolean;
+    /** A spring clip inside the cap that grips the shell, so the cap clicks on. */
+    capClip?: boolean;
+    /** A clear acrylic pipe from the indicator to a window in the casing. */
+    lightPipe?: boolean;
+    /** A loop and pin through the tail, so the drive can rotate on a ring. */
+    retainingLoop?: boolean;
+    /** A sliding cover over the plug, instead of a cap that comes off. */
+    slidingCover?: boolean;
+    /** A secure element beside the controller, holding the key material. */
+    secureElement?: boolean;
+    /** An ESD protection diode at the connector end. */
+    esd?: boolean;
   };
 
   capacity: CapacitySpec;
@@ -106,6 +167,7 @@ export interface PartCopy {
 
 type Role =
   | "cap"
+  | "cap-clip"
   | "body-upper"
   | "body-lower"
   | "keyring"
@@ -113,14 +175,37 @@ type Role =
   | "swivel-arm"
   | "pivot"
   | "usb-shell"
+  | "usb-c-shell"
+  | "usb-c-tongue"
   | "pcb"
   | "contact-plate"
   | "nand"
   | "controller"
+  | "secure-element"
   | "crystal"
   | "caps"
   | "resistors"
-  | "led";
+  | "led"
+  | "light-pipe"
+  | "slider-button"
+  | "carriage"
+  | "spring"
+  | "pawl"
+  | "bezel"
+  | "retaining-loop"
+  | "loop-pin"
+  | "outer-shell"
+  | "carrier"
+  | "end-plug"
+  | "sensor"
+  | "sensor-bezel"
+  | "flex"
+  | "zif"
+  | "sliding-cover"
+  | "esd-diode"
+  | "card-top"
+  | "card-bottom"
+  | "frame-spacer";
 
 /*
  * Copy is written per *role*, not per drive, because a decoupling capacitor on a
@@ -256,6 +341,198 @@ const ROLE: Record<Role, PartCopy> = {
     detail:
       "Blinking is not decoration: it is the controller reporting that it is busy. Pulling a drive while it is lit is how people lose a file mid-write.",
     connectsTo: "Driven by the controller through a series resistor, grounded on its other end.",
+  },
+  "cap-clip": {
+    name: "Cap retaining clip",
+    materialUse: "Spring steel strip, formed and tumbled",
+    summary: "Grips the plug shell so the cap stays on, but still comes off.",
+    detail:
+      "Two arms pressed out of one strip, bent so they pinch the shell. That is the whole difference between a cap that clicks when you push it on and a cap that falls off in a bag — and it is the reason the cap wears loose after a few thousand pulls.",
+    connectsTo: "Pressed into a groove inside the cap. Grips the plug shell; nothing electrical.",
+  },
+  "usb-c-shell": {
+    name: "USB Type-C plug shell",
+    materialUse: "Stamped and folded steel, 0.25 mm",
+    summary: "The oval tube that fills a Type-C port.",
+    detail:
+      "A Type-C shell is a rounded oval rather than a rectangle, which is what lets the plug go in either way up. The lip is rolled, the seam is folded down one long side, and the rear tabs are what hold it against the board.",
+    connectsTo: "Pressed into the nose of the frame. Surrounds the Type-C tongue and is grounded.",
+  },
+  "usb-c-tongue": {
+    name: "USB Type-C tongue",
+    materialUse: "Gold-flashed pads on a polyimide mid-plate",
+    summary: "Twelve contacts on each face, so the plug works either way up.",
+    detail:
+      "Because both faces are populated, the port's spring contacts can land on whichever side happens to be up — there are no mirrored wiring tricks in the plug, it is simply symmetric. The mid-plate stiffener is what stops a thin tongue from bending.",
+    connectsTo: "Bonded into the Type-C shell. Its pads route back to the controller through the board.",
+  },
+  "secure-element": {
+    name: "Secure element",
+    materialUse: "Moulded epoxy over a hardened die",
+    summary: "Holds the encryption key that unlocks the flash.",
+    detail:
+      "A tiny processor whose whole job is to keep a secret and never hand it out. It is separate from the storage controller on purpose: if the two were the same chip, a bug in the storage firmware would be a bug in the lock.",
+    connectsTo: "On the bus between the controller and the fingerprint sensor. Keyed per unit at the factory.",
+  },
+  "light-pipe": {
+    name: "Light pipe",
+    materialUse: "Cast acrylic, polished ends",
+    summary: "Carries the indicator's light through the casing to a window.",
+    detail:
+      "An acrylic bar that reflects light down itself instead of letting it escape, with a turned-down foot sitting against the LED and a lens where it shows through the moulding. Without it the LED would just glow inside an opaque shell.",
+    connectsTo: "Foot sits against the status LED. Lens pokes through a window in the casing.",
+  },
+  "slider-button": {
+    name: "Slider thumb button",
+    materialUse: "Injection-moulded ABS, same shot as the shell",
+    summary: "The thumb pad that pushes the plug out and pulls it back in.",
+    detail:
+      "A ridged pad on a narrow neck. The neck passes through a slot in the upper casing, so the button stays captive at both ends of its travel and cannot be pulled off.",
+    connectsTo: "Screwed onto the carriage through the slot in the upper casing.",
+  },
+  carriage: {
+    name: "Slider carriage",
+    materialUse: "Injection-moulded POM, low friction",
+    summary: "The sled the board is mounted on, and the part that slides.",
+    detail:
+      "Acetal rather than ABS: the same material as a zip, chosen because it slides against plastic without wearing a groove in it. The board is held down on its seat ledges and butts against the front stop, so it can only go in one way.",
+    connectsTo: "Runs in the guide rails of the lower casing. The button bolts to it and the board sits on it.",
+  },
+  spring: {
+    name: "Return spring",
+    materialUse: "Music wire, zinc plated",
+    summary: "Pushes the plug out when you slide the button.",
+    detail:
+      "A compression spring is a spring because of its shape, not its material: a wire wound into a helix stores the push of a thumb and gives it back. The end coils are wound flat so they have something to sit on.",
+    connectsTo: "Seated between the carriage and the moulded post at the front of the lower casing.",
+  },
+  pawl: {
+    name: "Latch pawl",
+    materialUse: "Injection-moulded POM, moulded in place",
+    summary: "Clicks into a notch and holds the plug either out or in.",
+    detail:
+      "A leaf with a tooth on it and a thumb tab on the end. Two notches in the carriage is the entire latching system: one for extended, one for retracted, and a click you can hear at both.",
+    connectsTo: "Pivots on a moulded boss in the lower casing. The tooth rides in the carriage notches.",
+  },
+  bezel: {
+    name: "Front bezel",
+    materialUse: "Injection-moulded ABS, 1.2 mm wall",
+    summary: "Trims the opening the plug slides out through.",
+    detail:
+      "A ring with no floor, pressed into the front of the casing so the slot the plug travels through has a straight, hard edge. Without it the open end of a two-piece moulding would show its own seam.",
+    connectsTo: "Presses into the front opening of both casing halves. The plug passes through it.",
+  },
+  "retaining-loop": {
+    name: "Rotating retaining loop",
+    materialUse: "Glass-filled nylon, moulded in one shot",
+    summary: "Lets the drive hang on a ring and turn without the body turning with it.",
+    detail:
+      "Unlike a moulded tail eye, this loop is a separate part on a pin, so the whole drive can swing on a keyring and still lie flat. The loop is the first thing to crack on a drive that lives in a pocket.",
+    connectsTo: "Hinged on the loop pin through the tail of the casing.",
+  },
+  "loop-pin": {
+    name: "Loop pin",
+    materialUse: "Nickel-plated brass",
+    summary: "The hinge the retaining loop turns on.",
+    detail:
+      "A press-fit pin with a knurled end, driven into the moulding so it cannot fall out. It is the only metal-to-plastic bearing on the whole drive, and the parts wear each other oval over the years.",
+    connectsTo: "Through the tail of the casing and the loop. Press fit at both ends.",
+  },
+  "outer-shell": {
+    name: "Outer metal shell",
+    materialUse: "Zinc alloy, satin blasted",
+    summary: "A one-piece metal body with no seam anywhere along it.",
+    detail:
+      "A tube closed at the plug end and open at the tail, with a milled slot for the keyring and the plug formed into the same piece of metal. One piece means there is nothing to come unsnapped.",
+    connectsTo: "The carrier slides into it from the back. The plug shell is pressed into the front of it.",
+  },
+  carrier: {
+    name: "Inner plastic carrier",
+    materialUse: "Injection-moulded PBT, ribs moulded in",
+    summary: "Locates the board inside the metal tube so nothing rattles.",
+    detail:
+      "Metal bodies have no ribs of their own, so the carrier is the part that actually holds the board: a moulded trough with ribs that press the board flat and a stop at the far end so it cannot slide into the plug.",
+    connectsTo: "Slides into the outer shell from the back. The board clips onto its seat.",
+  },
+  "end-plug": {
+    name: "Rear end plug",
+    materialUse: "Injection-moulded ABS, ultrasonic welded",
+    summary: "Seals the back of the tube after the board goes in.",
+    detail:
+      "The last part on the line: the board and carrier are pushed in from the back and this cap closes the opening, welded or pressed so it cannot come out again without being destroyed.",
+    connectsTo: "Presses into the open tail of the outer shell against the carrier.",
+  },
+  "sensor-bezel": {
+    name: "Sensor bezel ring",
+    materialUse: "Injection-moulded ABS with an elastomer land",
+    summary: "Trims the sensor window and presses it down onto its gasket.",
+    detail:
+      "A trim ring, but a working part: it presses the sensor module down onto its elastomer gasket, and that gasket is what stops dust and fingerprints reaching the flex underneath. Real damage usually starts here, at a lifted corner.",
+    connectsTo: "Presses into the window in the upper casing and bears on the sensor module.",
+  },
+  sensor: {
+    name: "Fingerprint sensor module",
+    materialUse: "Silicon die on a small carrier board",
+    summary: "Reads your fingerprint and hands the match to the secure element.",
+    detail:
+      "A capacitive array, not a camera: the ridges of a finger change the capacitance of the plates under the glass, and the die turns that map into an image it can match. The die sits proud of its carrier so a finger lands on silicon rather than on plastic.",
+    connectsTo: "Under the bezel ring, bonded to the flex. Data goes through the ZIF to the controller.",
+  },
+  flex: {
+    name: "Flex cable (FPC)",
+    materialUse: "Polyimide ribbon with rolled copper",
+    summary: "The folded ribbon that wires the sensor to the main board.",
+    detail:
+      "Copper tracks laminated between two sheets of polyimide, which is why it can fold through a tight radius instead of needing a connector at both ends. The bends are the part that eventually breaks: flexing the same crease a few thousand times cracks the copper.",
+    connectsTo: "Bonded to the sensor module at one end, clamped into the ZIF connector at the other.",
+  },
+  zif: {
+    name: "ZIF connector",
+    materialUse: "LCP body, gold-plated contacts",
+    summary: "Clamps the flex onto the board without soldering it.",
+    detail:
+      "Zero insertion force: the ribbon slides in with the lid up and is pressed onto the contacts when the lid closes, so the flex is clamped rather than soldered. It is also the part a repair technician reseats first.",
+    connectsTo: "Soldered to the main board. The flex is clamped under its hinged lid.",
+  },
+  "sliding-cover": {
+    name: "Sliding USB cover",
+    materialUse: "Injection-moulded ABS with a felt gasket",
+    summary: "Slides over the plug instead of a cap that comes off.",
+    detail:
+      "A sleeve held captive on the body, so there is nothing to lose and nothing to put down. The felt or rubber gasket at its end is what actually keeps dust out, and it is what wears first.",
+    connectsTo: "Rides on the body rails. Covers the plug shell when closed.",
+  },
+  "esd-diode": {
+    name: "ESD protection diode",
+    materialUse: "Silicon in a moulded package",
+    summary: "Clamps the static strike you feel when you touch a metal plug.",
+    detail:
+      "An array of diodes that stays invisible until something goes wrong: a few thousand volts on the data lines are shorted to ground in nanoseconds, and the controller survives a shock it would otherwise die from.",
+    connectsTo: "Across the Type-A data lines and ground, right behind the contact plate.",
+  },
+  "card-top": {
+    name: "Top card skin",
+    materialUse: "Printed polycarbonate, 0.4 mm",
+    summary: "The face with the logo on it, and half the card's stiffness.",
+    detail:
+      "Printed before it is laminated, which is why a card's artwork is under the surface and cannot be rubbed off. It is also a structural part: two skins bonded to a spacer is what makes 0.6 mm of fibreglass and a package of silicon stiff enough to live in a wallet.",
+    connectsTo: "Bonded to the frame spacer. Touches nothing electrical.",
+  },
+  "card-bottom": {
+    name: "Bottom card skin",
+    materialUse: "Polycarbonate, 0.4 mm",
+    summary: "The plain face, and the other half of the sandwich.",
+    detail:
+      "Unprinted and slightly thinner than the top skin so the card lies flat on a table. It covers the back of the board, so the only thing between your wallet and the flash is a tenth of a millimetre of plastic.",
+    connectsTo: "Bonded to the frame spacer on the reverse side.",
+  },
+  "frame-spacer": {
+    name: "Frame spacer",
+    materialUse: "Die-cut polyester sheet, 1.0 mm",
+    summary: "Holds the skins apart and clears each component on the board.",
+    detail:
+      "A die-cut outline with a hole for every component, so the board sits in the middle of the card without a single part pressing against a skin. The cut-outs are the reason a card drive has more in common with a laminate than with a moulding.",
+    connectsTo: "Sandwiched between the two skins, around the board.",
   },
 };
 
@@ -512,6 +789,536 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       },
     },
   },
+  /* ---------------------------------------------------------------------- */
+  /*  The drives past the classic body                                      */
+  /* ---------------------------------------------------------------------- */
+  {
+    build: "cap",
+    family: "cruzer",
+    id: "cruzer-blade-16",
+    maker: "SanDisk",
+    label: "Cruzer Blade 16",
+    colour: "gloss black with a red cap",
+    bodyTint: "#111214",
+    capTint: "#c2202c",
+    pcbTint: "#1d5c3a",
+    tagline: "A cap, a clip, a board and a strip of flash.",
+    description:
+      "A slim capped drive: two glossy halves, a cap with a spring clip inside it, and one TSOP package on the back of a green board. Nothing here is spare, and nothing here is expensive. This is a typical Cruzer Blade build, not a scan of one unit.",
+    body: {
+      kind: "capped",
+      length: 40,
+      width: 17.5,
+      height: 7.6,
+      wall: 0.9,
+      corner: 4,
+      material: "plasticShell",
+    },
+    plug: { length: 12, height: 4.5, width: 12, contacts: 4 },
+    pcb: { width: 13, thickness: 0.8 },
+    chips: { controller: "QFN-32", crystal: true, pins: 32 },
+    passives: { caps: 6, resistors: 0 },
+    optional: {
+      cap: true,
+      keyring: false,
+      lanyardEye: true,
+      led: true,
+      writeProtect: false,
+      swivel: false,
+      capClip: true,
+    },
+    flashOnBack: true,
+    capacity: capacity(16, 2, "TSOP-48", 1, 30),
+    copy: {
+      cap: {
+        materialUse: "Moulded polycarbonate, gloss, 0.8 mm wall",
+        summary: "A red cap that clicks on over the clip, and comes off when you pull.",
+        detail:
+          "Colour is the only thing that separates this cap from the black body, and the clip inside it is the only reason it stays on. Push it on and the clip snaps past the shell; after a few thousand pulls it does not snap any more.",
+      },
+      "cap-clip": {
+        materialUse: "Spring steel strip, 0.3 mm, formed",
+        summary: "The springy clip inside the cap that grips the plug shell.",
+        detail:
+          "Two arms stamped from one strip and bent to pinch the shell. It is pressed into a groove in the cap moulding, so it comes out with the cap — which is why a cap and a clip are always replaced together.",
+      },
+      pcb: {
+        summary: "A short green board, with the flash on the back.",
+        detail:
+          "Two layers, 30 mm, and only one package on it: the flash goes on the back and the controller on the front so neither has to share its footprint. It is the cheapest board a 16 GB drive can ship on.",
+      },
+      nand: {
+        summary: "One TSOP package on the back of the board.",
+        detail:
+          "Forty-eight leads down two long edges, soldered onto the reverse of the board. On a board this short the package takes most of the length, which is why the controller had to shrink instead.",
+      },
+      led: {
+        summary: "An activity LED at the tail edge, clear of the flash.",
+      },
+    },
+  },
+  {
+    build: "slide",
+    family: "slide",
+    id: "slide-retract-64",
+    maker: "Generic",
+    label: "Retractable push-slide 64",
+    colour: "aluminium and ABS",
+    bodyTint: "#1b1d21",
+    accentTint: "#8d939c",
+    pcbTint: "#152232",
+    tagline: "No cap to lose: you push, and the plug comes out.",
+    description:
+      "A carriage, a coil spring and a pawl instead of a cap. The board rides the carriage, the spring pushes the plug out when the latch releases, and two notches hold it either out or in. This is a typical push-slide build, not a scan of one unit.",
+    body: {
+      kind: "slide",
+      length: 44,
+      width: 19,
+      height: 11,
+      wall: 1.1,
+      corner: 3,
+      material: "plasticBody",
+    },
+    plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
+    pcb: { width: 14, thickness: 0.8 },
+    chips: { controller: "QFN-46", crystal: true, pins: 46 },
+    passives: { caps: 8, resistors: 0 },
+    optional: {
+      cap: false,
+      keyring: false,
+      lanyardEye: true,
+      led: true,
+      writeProtect: false,
+      swivel: false,
+    },
+    capacity: capacity(64, 4, "BGA-132", 1, 36),
+    copy: {
+      "body-upper": {
+        summary: "The half with the slot the thumb button travels in.",
+        detail:
+          "Aluminium over ABS: the metal gives the drive its feel and its stiffness, the plastic underneath forms the slot and the switch gear. The button's slot is the only opening in it, and the button is captive in it.",
+      },
+      "body-lower": {
+        materialUse: "Injection-moulded ABS with moulded guide rails",
+        summary: "The half that carries the rails, the spring post and the latch.",
+        detail:
+          "Two rails run the length of it and the carriage slides in them. There is a post at the front the return spring seats on, and a moulded boss in the middle the pawl pivots on — no screws anywhere in the mechanism.",
+      },
+      "slider-button": {
+        detail:
+          "Ridges across the top are for a thumb, and the neck below them passes through the slot so the button can never be pulled off the carriage it is screwed to.",
+      },
+      carriage: {
+        detail:
+          "Acetal, the same family of plastic a zip is made of, because it slides against ABS without wearing a groove in it. The board sits on its ledges and butts against the front stop, so it can only go in one way.",
+        connectsTo: "Runs in the rails of the lower casing. The button bolts to it, the board sits on it.",
+      },
+      spring: {
+        summary: "Pushes the carriage out the moment the pawl lets go.",
+        detail:
+          "A helix of music wire with both ends wound flat so they have something to sit on. Push the button, the pawl trips, and this is what actually moves the plug — the button only holds it back.",
+        connectsTo: "Seated on the post in the lower casing, pressed against the tail of the carriage.",
+      },
+      pawl: {
+        summary: "The leaf that clicks into a notch and holds the plug out or in.",
+        detail:
+          "A tooth on a leaf with a thumb tab on the end. Two notches in the carriage and one tooth is the whole latching system, and the click it makes is the only feedback the mechanism gives you.",
+      },
+      bezel: {
+        detail:
+          "A ring with no floor, pressed into the front of the casing so the opening the plug slides through has a hard straight edge instead of the rim of a two-piece moulding.",
+      },
+      pcb: {
+        summary: "A four-layer board that travels with the carriage.",
+      },
+    },
+  },
+  {
+    build: "loop",
+    family: "exodia",
+    id: "exodia-32",
+    maker: "Kingston",
+    label: "DataTraveler Exodia 32",
+    colour: "black and blue",
+    bodyTint: "#15171b",
+    capTint: "#1b4fa0",
+    accentTint: "#1b4fa0",
+    pcbTint: "#141c30",
+    tagline: "A blue-black board, a loop on a pin, and a pipe for the light.",
+    description:
+      "A capped drive with a rotating loop at the tail and a clear pipe carrying the indicator's light out through the casing. The board is blue-black, which is what tells it apart from the green boards around it. This is a typical DataTraveler Exodia build, not a scan of one unit.",
+    body: {
+      kind: "capped",
+      length: 44,
+      width: 21,
+      height: 10,
+      wall: 1,
+      corner: 3.4,
+      material: "plasticBody",
+    },
+    plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
+    pcb: { width: 14, thickness: 0.8 },
+    chips: { controller: "QFN-32", crystal: true, pins: 32 },
+    passives: { caps: 0, resistors: 0 },
+    optional: {
+      cap: true,
+      keyring: false,
+      lanyardEye: false,
+      led: true,
+      writeProtect: false,
+      swivel: false,
+      capClip: true,
+      retainingLoop: true,
+      lightPipe: true,
+    },
+    capacity: capacity(32, 2, "TSOP-48", 1, 33),
+    copy: {
+      cap: {
+        materialUse: "Moulded ABS, blue, 0.8 mm wall",
+        summary: "A blue cap held on by a spring, not by friction.",
+      },
+      "cap-clip": {
+        name: "Cap clip spring",
+        materialUse: "Spring steel strip, formed and heat treated",
+        summary: "A formed clip that clamps the cap onto the plug shell.",
+        detail:
+          "Two arms pressed out of one strip, so spring steel holds the cap as well on its thousandth pull as on its first. A friction cap works by size alone and stops gripping as soon as it wears a little.",
+      },
+      "retaining-loop": {
+        detail:
+          "A separate moulding, not a moulded eye, so the drive can swing on a ring and still lie flat on a table. It turns on its own pin, and the pin is what wears first.",
+      },
+      "loop-pin": {
+        summary: "The hinge the loop turns on, press fit so it cannot fall out.",
+      },
+      "light-pipe": {
+        detail:
+          "It gathers the LED's light at one end and lets it out at a window in the casing, which is the only way an indicator works inside an opaque shell. The bends are polished, because light that escapes at a bend never reaches the window.",
+      },
+      pcb: {
+        summary: "A blue-black two-layer board, not the usual green.",
+        detail:
+          "The mask colour is cosmetic and it is also a tell: this is the same two-layer fibreglass as everything else in the bracket, coated blue-black instead of green. Thirty-three millimetres, one flash package on the front.",
+      },
+      led: {
+        summary: "A single-colour activity LED under the pipe's foot.",
+      },
+    },
+  },
+  {
+    build: "sleeve",
+    family: "bar",
+    id: "bar-plus-64",
+    maker: "Samsung",
+    label: "BAR Plus 64",
+    colour: "gunmetal zinc alloy",
+    bodyTint: "#5f646c",
+    pcbTint: "#131518",
+    tagline: "One tube of metal, no seam anywhere along it.",
+    description:
+      "A one-piece metal body: a tube closed at the plug end and open at the tail, with a milled slot and a bar for a keyring. The board slides in from the back on its carrier and the end plug closes it. This is a typical BAR Plus build, not a scan of one unit.",
+    body: {
+      kind: "sleeve",
+      length: 40,
+      width: 16,
+      height: 9,
+      wall: 0.9,
+      corner: 3,
+      material: "metalShell",
+    },
+    plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
+    // Narrow inside a 14.2 mm tube: the carrier's rails need the margin, and a
+    // 152-ball package still fits on 12 mm.
+    pcb: { width: 12, thickness: 0.8 },
+    chips: { controller: "QFN-32", crystal: true, pins: 32 },
+    passives: { caps: 0, resistors: 0 },
+    optional: {
+      cap: false,
+      keyring: true,
+      lanyardEye: false,
+      led: false,
+      writeProtect: false,
+      swivel: false,
+    },
+    capacity: capacity(64, 2, "BGA-152", 1, 38),
+    copy: {
+      "outer-shell": {
+        detail:
+          "A tube with a milled slot in the tail and the plug's profile formed into the front of the same piece. No seam means nothing to come unsnapped, and no snap means nothing to rattle — which is why a metal-bodied drive outlives a moulded one.",
+      },
+      carrier: {
+        detail:
+          "Metal gives a body no ribs of its own, so the carrier is what actually holds the board: a moulded trough with ribs that press it flat and a stop at the far end so it cannot slide forwards into the plug.",
+      },
+      "end-plug": {
+        detail:
+          "The last thing on the line. Board and carrier in from the back, then this closes the opening and is welded or pressed so it cannot come out again without being destroyed.",
+      },
+      keyring: {
+        name: "Keyring bar",
+        materialUse: "Stainless bar, 2.2 mm, through the milled slot",
+        summary: "A bar through the tail slot, so the drive hangs on a ring.",
+        detail:
+          "Not a split ring and not a moulded eye: a bar pressed through the milled slot in the shell. The bar is the wear part, and the slot in the metal is what stops it pulling out.",
+      },
+      nand: {
+        summary: "One ball-grid package, soldered by its underside.",
+        detail:
+          "A 152-ball package has no leads at all: it sits on a grid of solder balls on the board, which is why a metal body can be this slim. Once it is on, the joints cannot be inspected without an X-ray.",
+      },
+      crystal: {
+        summary: "The clock, between the controller and the flash.",
+      },
+    },
+  },
+  {
+    build: "dual",
+    family: "dual",
+    id: "dual-drive-64",
+    maker: "SanDisk",
+    label: "Ultra Dual Drive 64",
+    colour: "brushed metal and matte black",
+    bodyTint: "#2a2d31",
+    accentTint: "#9aa0a7",
+    pcbTint: "#2b1747",
+    tagline: "One board, two connectors, either end of the same frame.",
+    description:
+      "A Type-A plug on one end and a Type-C plug on the other, both wired to the same controller, with the frame turning to cover whichever end is not in use. A four-layer board carries both connector layouts. This is a typical Ultra Dual Drive build, not a scan of one unit.",
+    body: {
+      kind: "dual",
+      length: 30,
+      width: 20,
+      height: 9.5,
+      wall: 0.9,
+      corner: 3,
+      material: "metalShell",
+    },
+    plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
+    pcb: { width: 16, thickness: 0.9 },
+    chips: { controller: "QFN-32", crystal: true, pins: 32 },
+    passives: { caps: 6, resistors: 2 },
+    optional: {
+      cap: true,
+      keyring: true,
+      lanyardEye: false,
+      led: false,
+      writeProtect: false,
+      swivel: false,
+      esd: true,
+    },
+    capacity: capacity(64, 4, "BGA-132", 1, 42),
+    copy: {
+      "outer-shell": {
+        name: "Metal frame",
+        materialUse: "Brushed stainless, 0.9 mm wall",
+        summary: "The frame that both plugs are pressed into and the cap turns on.",
+        detail:
+          "A single sleeve with a hole through the middle, which is what lets one board run from one connector to the other. Everything else on this drive is either inside it or pressed into one of its two ends.",
+      },
+      carriage: {
+        name: "Plastic inner spacer",
+        materialUse: "Injection-moulded ABS, 1.1 mm wall",
+        summary: "Fills the space between the board and the frame.",
+        detail:
+          "A frame this thin has nothing to hold a board, so the spacer is what does it: ribs and ledges that press the board flat and stop it rocking inside a metal sleeve that cannot be moulded with features of its own.",
+      },
+      cap: {
+        name: "Rotating end cap",
+        materialUse: "Moulded ABS over the metal frame",
+        summary: "Turns to cover whichever connector is not in use.",
+        detail:
+          "It swivels on the frame rather than sliding off, so neither plug is ever left bare in a bag and neither can be lost. The detents that hold it at each end are moulded into its own inner wall.",
+      },
+      "usb-c-shell": {
+        summary: "An oval shell, which is what lets the plug go either way up.",
+      },
+      "usb-c-tongue": {
+        summary: "Twelve pads on each face, wired back through the board.",
+        detail:
+          "A full 24-pin tongue: twelve contacts up and twelve down, so whichever way the plug goes in, the port finds a set. The mid-plate between the two rows is a stiffener, not a signal layer.",
+      },
+      "esd-diode": {
+        detail:
+          "It sits within a centimetre of the Type-A contacts on purpose: the closer a clamp is to the connector, the less of the strike gets past it.",
+      },
+      resistors: {
+        name: "CC resistors",
+        summary: "Tell the Type-C port that this is a device, not a supply.",
+        detail:
+          "Two 5.1 kΩ resistors, one per CC line, and nothing else in the Type-C specification is more important at this end: without them a charger does not know what it is looking at and supplies nothing.",
+      },
+      keyring: {
+        name: "Keyring hole",
+        materialUse: "Moulded through the end cap",
+        summary: "A hole through the cap, so the drive can hang on a ring.",
+      },
+      pcb: {
+        summary: "A four-layer board with a connector on each end.",
+        detail:
+          "Forty-two millimetres, purple-black mask, Type-A pads at one end and a Type-C tongue at the other. The inner layers are ground and power, which is what a board carrying two connector standards and a radio-frequency-sensitive clock needs.",
+      },
+    },
+  },
+  {
+    build: "biometric",
+    family: "fingerprint",
+    id: "fingerprint-64",
+    maker: "Generic",
+    label: "Fingerprint drive 64",
+    colour: "matte black with a silver ring",
+    bodyTint: "#15161a",
+    accentTint: "#c3c8ce",
+    pcbTint: "#10201c",
+    tagline: "A sensor on a folded ribbon, and a lock that never leaves the drive.",
+    description:
+      "Two boards and a ribbon: a main board with the storage on it and a small sensor module above it, joined by a folded flex and a zero-insertion-force connector. A secure element holds the key, so the fingerprint never has to be stored anywhere else. This is a typical biometric drive build, not a scan of one unit.",
+    body: {
+      kind: "biometric",
+      length: 46,
+      width: 20,
+      height: 11,
+      wall: 1,
+      corner: 3,
+      material: "plasticBody",
+    },
+    plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
+    pcb: { width: 18, thickness: 0.9 },
+    chips: { controller: "QFN-32", crystal: true, pins: 32 },
+    passives: { caps: 8, resistors: 0 },
+    optional: {
+      cap: false,
+      keyring: false,
+      lanyardEye: true,
+      led: true,
+      writeProtect: false,
+      swivel: false,
+      slidingCover: true,
+      secureElement: true,
+      lightPipe: true,
+    },
+    capacity: capacity(64, 4, "BGA-100", 1, 45),
+    copy: {
+      "body-upper": {
+        summary: "The half with the sensor window in it.",
+        detail:
+          "A moulded well for the sensor, with the flange the bezel ring presses into. It is the only casing on the site with a window that is not an opening for a plug, and it is why the module sits a whole millimetre below the surface.",
+      },
+      "sensor-bezel": {
+        detail:
+          "It presses the sensor module down onto its elastomer gasket, and that gasket is what stops dust reaching the flex underneath. A lifted corner here is the usual start of a failed sensor.",
+      },
+      sensor: {
+        detail:
+          "A capacitive array rather than a camera: the ridges of a finger change the capacitance of the plates under the glass, and the die turns that map into an image to match. The die is mounted proud of its carrier so a finger lands on silicon.",
+      },
+      flex: {
+        summary: "A folded ribbon, one end bonded to the sensor, the other clamped.",
+        detail:
+          "Copper tracks laminated between two sheets of polyimide, which is why it can fold through a radius this tight without a connector at either end. The crease is the part that fails: flex it enough times and the copper cracks where the bend is.",
+      },
+      zif: {
+        detail:
+          "Zero insertion force means the ribbon slides in with the lid up and is pressed onto the contacts when the lid closes, so the flex is clamped and never soldered. It is also the first thing a technician reseats.",
+      },
+      "sliding-cover": {
+        detail:
+          "A sleeve held captive on the body, so there is nothing to lose and nothing to put down. The gasket at its end keeps the dust out, and it is the gasket that wears first.",
+      },
+      "secure-element": {
+        detail:
+          "A processor whose whole job is to keep one secret and never hand it out. It is separate from the storage controller on purpose: if the two were the same chip, a bug in the flash firmware would be a bug in the lock.",
+      },
+      led: {
+        summary: "A two-colour LED: blue for locked, red for refused.",
+      },
+      "light-pipe": {
+        summary: "Carries both colours of the indicator up to the window.",
+      },
+      pcb: {
+        summary: "A 45 mm four-layer board, with a socket for the sensor ribbon.",
+        detail:
+          "The main board carries everything except the sensor: controller, flash, secure element and the ZIF the ribbon clamps into. Four layers because a secure element wants its own ground return and a crystal wants to be kept away from the data bus.",
+      },
+    },
+  },
+  {
+    build: "card",
+    family: "card",
+    id: "card-flat-16",
+    maker: "Generic",
+    label: "Credit-card drive 16",
+    colour: "printed polycarbonate",
+    bodyTint: "#1e2836",
+    accentTint: "#3a4553",
+    pcbTint: "#1b5c3a",
+    tagline: "Two printed skins, one board, and a tab for the port.",
+    description:
+      "A drive the size and thickness of a bank card: two printed skins, a die-cut spacer with a window in it, and a strip of fibreglass with a contact tab. The flash and the controller are bare dies sealed under epoxy, because nothing else fits in 2.2 mm. This is a typical card-drive build, not a scan of one unit.",
+    body: {
+      kind: "card",
+      length: 71,
+      width: 54,
+      height: 2.2,
+      wall: 0.4,
+      corner: 3.2,
+      material: "plasticBody",
+    },
+    plug: { length: 12, height: 4.5, width: 12, contacts: 4 },
+    pcb: { width: 30, thickness: 0.6 },
+    chips: { controller: "COB", crystal: true, pins: 0 },
+    passives: { caps: 4, resistors: 0 },
+    optional: {
+      cap: false,
+      keyring: false,
+      lanyardEye: false,
+      led: false,
+      writeProtect: false,
+      swivel: false,
+    },
+    capacity: capacity(16, 2, "COB", 1, 50),
+    copy: {
+      "card-top": {
+        detail:
+          "Printed before lamination, which is why the artwork sits under the surface and cannot be rubbed off. It is also structural: two skins bonded over a spacer is what makes a 0.6 mm board stiff enough to live in a wallet.",
+      },
+      "card-bottom": {
+        detail:
+          "Plain and slightly thinner than the printed face so the card lies flat on a table. Between your wallet and the flash there is a tenth of a millimetre of plastic and nothing else.",
+      },
+      "frame-spacer": {
+        detail:
+          "A die-cut outline with a window for the board and its components, so nothing presses on a skin. The cut-outs are closer to laminate engineering than to moulding, which is exactly what a card drive is.",
+      },
+      pcb: {
+        summary: "A flat strip of fibreglass with a contact tab at one edge.",
+        detail:
+          "Fifty millimetres long, 0.6 mm thick, with the gold fingers plated onto a tab that extends past the card's short edge. The metal contacts you plug in are the board itself, not a shell over it.",
+      },
+      "contact-plate": {
+        name: "USB Type-A tab contacts",
+        materialUse: "Gold flash over nickel over copper",
+        summary: "Four pads on the tab that slides into the port.",
+        detail:
+          "There is no shell and no tongue: the tab is the board, thinned and chamfered so it enters a port. Gold does not oxidise, which is the only reason a tab this thin survives thousands of insertions.",
+      },
+      nand: {
+        materialUse: "Bare die under an epoxy dome",
+        summary: "Chip-on-board: the die glued straight to the board and sealed.",
+        detail:
+          "No package, no leads, no solder joints to inspect: the die is bonded to the board and covered in a blob of epoxy, with fine wires running from the die out to the pads. It is how a card gets 2.2 mm thick and it is impossible to repair.",
+      },
+      controller: {
+        materialUse: "Bare die under an epoxy dome",
+        summary: "The controller, also chip-on-board.",
+        detail:
+          "The same trick as the flash: the die is placed, wire-bonded and potted in place. Under X-ray the bond wires are the only thing that shows where the die ends and the board begins.",
+      },
+      caps: {
+        name: "Rim decoupling capacitors",
+        summary: "Four small caps around the rim of the board.",
+      },
+    },
+  },
 ];
 
 /** Every capacity a family is offered in, for the manual picker. */
@@ -609,15 +1416,44 @@ function nandSize(config: PendriveConfig) {
       return [12 * scale, 1.0, Math.min(12 * scale, fits)] as const;
     case "BGA-100":
       return [14 * scale, 1.1, Math.min(14 * scale, fits)] as const;
+    case "BGA-132":
+      return [11 * scale, 0.95, Math.min(11 * scale, fits)] as const;
+    case "BGA-152":
+      return [13 * scale, 1.0, Math.min(11.5 * scale, fits)] as const;
+    // A die-encapsulated part has no package at all: the dimensions are the
+    // blob, which is why a card drive can be 2.2 mm thick.
+    case "COB":
+      return [8 * scale, 1.1, Math.min(7 * scale, fits)] as const;
   }
 }
 
 /** The terminals each package type is actually soldered by. */
-const LEGS: Record<CapacitySpec["nandPackage"], "gullwing" | "bga"> = {
+const LEGS: Record<CapacitySpec["nandPackage"], "gullwing" | "bga" | "none"> = {
   "TSOP-48": "gullwing",
   "LGA-52": "bga",
   "BGA-100": "bga",
+  "BGA-132": "bga",
+  "BGA-152": "bga",
+  COB: "none",
 };
+
+/** Terminal count, where the package has terminals to count. */
+function nandPinsFor(nandPackage: CapacitySpec["nandPackage"]): number {
+  switch (nandPackage) {
+    case "TSOP-48":
+      return 48;
+    case "LGA-52":
+      return 52;
+    case "BGA-100":
+      return 100;
+    case "BGA-132":
+      return 132;
+    case "BGA-152":
+      return 152;
+    case "COB":
+      return 0;
+  }
+}
 
 /* -------------------------------------------------------------------------- */
 /*  Markings                                                                  */
@@ -629,6 +1465,13 @@ const CONTROLLER_CODE: Record<PendriveFamily, string> = {
   ultrafit: "SDC-2A",
   alcor: "AU6989SN",
   phison: "PS2251-09",
+  cruzer: "SDCZ410-CT",
+  exodia: "DTX-USB3",
+  bar: "BAR-CTLR-1",
+  slide: "SLD-CTRL-2",
+  dual: "SDDD3-CTRL",
+  fingerprint: "BIO-CTRL-1",
+  card: "CARD-CTRL",
 };
 
 /** The flash each package type is sold as, and who makes it. */
@@ -636,6 +1479,9 @@ const NAND_CODE: Record<CapacitySpec["nandPackage"], { maker: string; part: stri
   "TSOP-48": { maker: "KIOXIA", part: "TC58NVG2S0H" },
   "LGA-52": { maker: "MICRON", part: "MT29F64G08" },
   "BGA-100": { maker: "SANDISK", part: "SDTNRGAMA" },
+  "BGA-132": { maker: "MICRON", part: "MT29F512G08" },
+  "BGA-152": { maker: "SAMSUNG", part: "KLM8G1GETF" },
+  COB: { maker: "KIOXIA", part: "COB-16G-DIE" },
 };
 
 /**
@@ -696,6 +1542,30 @@ function shapeSize(shape: PartShape): string {
       return `Ø ${mm(shape.radius * 2)} mm ring`;
     case "cluster":
       return `${shape.count} × ${shape.body === "mlcc" ? "0402/0603 MLCC" : "0402, 0.1 W"}`;
+    case "spring":
+      return `Ø ${mm(shape.radius * 2)} × ${mm(shape.height)} mm, ${mm(shape.wire)} mm wire`;
+    case "sliderButton":
+    case "carriage":
+    case "pawl":
+    case "sensor":
+    case "connector":
+    case "clip":
+    case "lightPipe":
+      return shape.size.map(mm).join(" × ");
+    case "bezel":
+      return `${mm(shape.width)} × ${mm(shape.height)} × ${mm(shape.depth)}`;
+    case "ring":
+      return `${mm(shape.size[0])} × ${mm(shape.thickness)} × ${mm(shape.size[1])}`;
+    case "cShell":
+      return `${mm(shape.length)} × ${mm(shape.height)} × ${mm(shape.width)}`;
+    case "cTongue":
+      return `${shape.contacts} × ${mm(shape.length)} × ${mm(shape.width)} mm`;
+    case "flex":
+      return `${mm(shape.length)} × ${mm(shape.width)} mm ribbon`;
+    case "cob":
+      return `${mm(shape.size[0])} × ${mm(shape.size[1])} mm, ${mm(shape.height)} mm dome`;
+    case "cardFrame":
+      return `${mm(shape.size[0])} × ${mm(shape.thickness)} × ${mm(shape.size[1])}`;
   }
 }
 
@@ -740,6 +1610,56 @@ function specFor(role: Role, config: PendriveConfig, shape: PartShape, index: nu
       return size;
     case "led":
       return `0603 · ${size} mm`;
+    case "cap-clip":
+      return shape.kind === "clip"
+        ? `Spring steel · ${size} mm, ${shape.arms} arms`
+        : `Music wire · ${size}`;
+    case "usb-c-shell":
+      return `Steel · ${size} mm, 0.25 mm folded`;
+    case "usb-c-tongue":
+      return `Gold on polyimide · ${size}, 24-pin`;
+    case "secure-element":
+      return `SOIC-8 · ${size} mm, hardened die`;
+    case "light-pipe":
+      return `Acrylic · ${size} mm, polished ends`;
+    case "slider-button":
+      return `ABS · ${size} mm, moulded`;
+    case "carriage":
+      return `POM · ${size} mm, low friction`;
+    case "spring":
+      return `Music wire · ${size}, closed ends`;
+    case "pawl":
+      return `POM · ${size} mm, moulded in place`;
+    case "bezel":
+      return `ABS · ${size} mm, ${mm(shape.kind === "bezel" ? shape.wall : 1)} mm wall`;
+    case "retaining-loop":
+      return `Glass-filled nylon · ${size}`;
+    case "sensor-bezel":
+      return `ABS · ${size} mm, gasket land`;
+    case "loop-pin":
+      return `Brass · ${size}`;
+    case "outer-shell":
+      return `${body.material === "metalShell" ? "Zinc alloy" : "ABS/PC"} · ${size} mm, one piece`;
+    case "carrier":
+      return `PBT · ${size} mm, ribbed`;
+    case "end-plug":
+      return `ABS · ${size} mm, welded`;
+    case "sensor":
+      return `Capacitive · ${size} mm, ${shape.kind === "sensor" ? mm(shape.die) : 8} mm die`;
+    case "flex":
+      return `Polyimide FPC · ${size}`;
+    case "zif":
+      return `${shape.kind === "connector" ? shape.contacts : 8} contacts · ${size} mm`;
+    case "sliding-cover":
+      return `ABS · ${size} mm, felt gasket`;
+    case "esd-diode":
+      return `SOD-323 · ${size} mm`;
+    case "card-top":
+      return `Printed PC · ${size} mm`;
+    case "card-bottom":
+      return `PC · ${size} mm`;
+    case "frame-spacer":
+      return `Polyester · ${size} mm, die-cut`;
   }
 }
 
@@ -1240,6 +2160,1049 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  The later drives                                                          */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * The seven drives below do not share one construction, so they do not share
+ * one builder. What they do share is everything that makes a part a part: the
+ * same config schema, the same derived layout, the same generated board plan,
+ * the same spec lines read back off the geometry, and the same teardown
+ * numbering. Where a drive has a mechanism the classic body has no place for —
+ * a slider, a tube with no seam, a second connector, a sensor stack, a card
+ * with no shell at all — it gets a section of its own.
+ */
+
+/** Which pigment a drive puts on each role, including its second colour. */
+function driveTint(config: PendriveConfig, role: Role): string | undefined {
+  switch (role) {
+    case "pcb":
+      return config.pcbTint;
+    case "cap":
+      return config.capTint ?? config.bodyTint;
+    case "body-upper":
+    case "body-lower":
+    case "lanyard-eye":
+    case "outer-shell":
+    case "sliding-cover":
+    case "card-top":
+    case "card-bottom":
+      return config.bodyTint;
+    case "sensor-bezel":
+    case "bezel":
+    case "slider-button":
+    case "carriage":
+    case "carrier":
+    case "pawl":
+    case "retaining-loop":
+    case "frame-spacer":
+    case "end-plug":
+    case "cap-clip":
+      return config.accentTint ?? config.bodyTint;
+    default:
+      return undefined;
+  }
+}
+
+type Pusher = (
+  role: Role,
+  id: string,
+  position: [number, number, number],
+  explode: [number, number, number],
+  shape: PartShape,
+  material: MaterialId,
+  index?: number,
+) => void;
+
+/** One part list builder's `push`, shared by every drive that is not classic. */
+function makePusher(config: PendriveConfig, parts: Part[]): Pusher {
+  const copyFor = (role: Role): PartCopy => ({ ...ROLE[role], ...config.copy?.[role] });
+  return (role, id, position, explode, shape, material, index = 0) => {
+    const copy = copyFor(role);
+    parts.push({
+      id,
+      name: index > 0 ? `${copy.name} ${index + 1}` : copy.name,
+      spec: specFor(role, config, shape, index),
+      material,
+      materialUse: copy.materialUse,
+      summary: copy.summary,
+      detail: copy.detail,
+      connectsTo: copy.connectsTo,
+      position,
+      explode,
+      teardownOrder: parts.length + 1,
+      shape,
+      tint: driveTint(config, role),
+    });
+  };
+}
+
+/**
+ * Re-centre a finished drive on its own origin. The camera frames the origin,
+ * so a cap hanging off the nose would drag the model sideways and leave the
+ * framing bound measuring air on the far side of it.
+ */
+function centreOnOrigin(parts: Part[]): Part[] {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  for (const part of parts) {
+    const half = shapeHalfExtent(part.shape)[0];
+    minX = Math.min(minX, part.position[0] - half);
+    maxX = Math.max(maxX, part.position[0] + half);
+  }
+  const shift = (minX + maxX) / 2;
+  if (Number.isFinite(shift) && Math.abs(shift) > 0.02) {
+    for (const part of parts) part.position[0] -= shift;
+  }
+  return parts;
+}
+
+/**
+ * A card that is a board: no shell, no seam, no plug — two printed skins, a
+ * die-cut spacer and a strip of fibreglass with a tab for the contacts.
+ */
+function buildCardDrive(config: PendriveConfig): Part[] {
+  const parts: Part[] = [];
+  const push = makePusher(config, parts);
+  const { plug, pcb, capacity: cap } = config;
+  const skin = 0.4;
+  const spacerThickness = 1;
+  /** The card's own outline, without the contact tab. */
+  const cardLength = 71;
+  const cardWidth = 54;
+  const tabLength = 14.6;
+  const cardFront = -cardLength / 2;    const boardLength = cap.pcbLength;
+  const boardFront = cardFront + tabLength;
+  const boardCentre = boardFront + boardLength / 2;
+  const tongueEnd = boardFront;
+  const [nandLength, , nandWidth] = nandSize(config);
+  /** A card's domes have to clear the skin above them, so they are shallow. */
+  const domeHeight = 0.38;
+  const cobTop = pcb.thickness / 2 + domeHeight / 2;
+
+  const controllerX = tongueEnd + 4.5;
+  const nandX = tongueEnd + 13;
+  const crystalX = tongueEnd + 16;
+
+  const placements: PcbPlacement[] = [
+    {
+      id: "controller",
+      role: "controller",
+      x: controllerX - boardCentre,
+      z: 0,
+      length: nandLength * 0.9,
+      width: nandLength * 0.9,
+      side: "front",
+      designator: "U1",
+      pinDot: true,
+    },
+    {
+      id: "nand",
+      role: "nand",
+      x: nandX - boardCentre,
+      z: 0,
+      length: nandLength,
+      width: nandWidth,
+      side: "front",
+      designator: "U2",
+      pinDot: true,
+    },
+    {
+      id: "crystal",
+      role: "crystal",
+      x: crystalX - boardCentre,
+      z: 6,
+      length: 3.2,
+      width: 2.5,
+      side: "front",
+      designator: "Y1",
+    },
+  ];
+  passiveGrid(config.passives.caps, 3.6, 0.55, 0.9, 0.5).forEach(([dx, dz], i) => {
+    placements.push({
+      id: `cap-${i + 1}`,
+      role: "cap",
+      x: tongueEnd + 2 + dx - boardCentre,
+      z: -10 + dz,
+      length: 0.9,
+      width: 0.5,
+      side: "front",
+      designator: `C${i + 1}`,
+    });
+  });
+
+  const marks = chipMarks(config);
+
+  /* ---- the stack, from the face you see to the face you do not ---------- */
+  push(
+    "card-top",
+    "card-top",
+    [0, skin / 2 + spacerThickness / 2, 0],
+    [0, 30, 0],
+    { kind: "plate", size: [cardLength, cardWidth], thickness: skin, corner: 3.2 },
+    "plasticBody",
+  );
+  push(
+    "card-bottom",
+    "card-bottom",
+    [0, -(skin / 2 + spacerThickness / 2), 0],
+    [0, -30, 0],
+    { kind: "plate", size: [cardLength, cardWidth], thickness: skin, corner: 3.2 },
+    "plasticBody",
+  );
+  push(
+    "frame-spacer",
+    "frame-spacer",
+    [0, 0, 0],
+    [0, 20, 0],
+    {
+      kind: "cardFrame",
+      size: [cardLength, cardWidth],
+      thickness: spacerThickness,
+      // One window for the whole board, long enough to reach the tab: the
+      // components sit in it, which is why nothing presses on either skin.
+      // It leaves a frame all round, because a cut-out that runs off the edge
+      // would not be a cut-out any more.
+      cutouts: [[boardCentre - 3.4, 0, boardLength + 8, 32]],
+    },
+    "polyimide",
+  );
+  push(
+    "pcb",
+    "pcb",
+    [boardCentre, 0, 0],
+    [0, -4, 0],
+    {
+      kind: "board",
+      length: boardLength,
+      thickness: pcb.thickness,
+      width: pcb.width,
+      tongue: tabLength,
+      tongueWidth: 12,
+      variant: config.id,
+      mask: config.pcbTint,
+      fingers: plug.contacts,
+      layers: cap.layers,
+      placements,
+      tongueFormedByBoard: true,
+    },
+    "solderMask",
+  );
+  push(
+    "contact-plate",
+    "contact-plate",
+    [cardFront - tabLength / 2 + 1, 0, 0],
+    [0, -12, 0],
+    {
+      kind: "fingers",
+      count: plug.contacts,
+      length: 6,
+      thickness: pcb.thickness,
+      span: 11,
+      stagger: 1.6,
+    },
+    "contactBlock",
+  );
+  push(
+    "nand",
+    "nand",
+    [nandX, cobTop, 0],
+    [0, 6, 0],
+    {
+      kind: "cob",
+      size: [nandLength, nandWidth],
+      height: domeHeight,
+      bondWires: 8,
+    },
+    "epoxy",
+  );
+  push(
+    "controller",
+    "controller",
+    [controllerX, cobTop, 0],
+    [0, 10, 0],
+    { kind: "cob", size: [nandLength * 0.9, nandLength * 0.9], height: domeHeight, bondWires: 6 },
+    "epoxy",
+  );
+  push(
+    "crystal",
+    "crystal",
+    [crystalX, 0.3 + 0.4, 6],
+    [0, 14, 0],
+    {
+      kind: "chip",
+      size: [3.2, 0.8, 2.5],
+      legs: "pads",
+      mark: { maker: "12.000", part: "MHz", date: "", light: true },
+    },
+    "crystalCan",
+  );
+  push(
+    "caps",
+    "caps",
+    [tongueEnd + 2, 0.3 + 0.25, -10],
+    [0, -20, 0],
+    { kind: "cluster", size: [3.6, 0.5, 0.55], count: config.passives.caps, body: "mlcc" },
+    "ceramic",
+  );
+  return centreOnOrigin(parts);
+}
+
+/**
+ * Turns one of the later configs into its part list. Every part is pushed in
+ * teardown order, which is also the order the list and the guide print.
+ */
+export function buildDriveParts(config: PendriveConfig): Part[] {
+  if (config.build === "card") return buildCardDrive(config);
+
+  const dims = layout(config);
+  const parts: Part[] = [];
+  const push = makePusher(config, parts);
+  const { body, plug, pcb, capacity: cap } = config;
+  const front = dims.front;
+  const halfHeight = body.height / 2;
+  const trayHeight = halfHeight + SEAM;
+  const boardFront = dims.boardFront;
+  const boardCentre = dims.boardCentre;
+  const boardBack = dims.boardBack;
+  const tongueEnd = boardFront + dims.tongueLength;
+  const [nandLength, nandHeight, nandWidth] = nandSize(config);
+  const nandPins = nandPinsFor(cap.nandPackage);
+  const marks = chipMarks(config);
+  const controllerPins =
+    config.chips.pins ?? (config.chips.controller === "QFN-32" ? 32 : 24);
+  const nandY = config.flashOnBack
+    ? -(pcb.thickness / 2 + nandHeight / 2)
+    : pcb.thickness / 2 + nandHeight / 2;
+
+  const boardX = (x: number) => x - boardCentre;
+  const placements: PcbPlacement[] = [];
+
+  /** The controller: a moulded package with pads underneath. */
+  const controllerAt = (
+    x: number,
+    explode: [number, number, number],
+    size: [number, number, number] = [7, 1.1, 7],
+  ) => {
+    placements.push({
+      id: "controller",
+      role: "controller",
+      x: boardX(x),
+      z: 0,
+      length: size[0],
+      width: size[2],
+      side: "front",
+      pins: controllerPins,
+      designator: "U1",
+      pinDot: true,
+    });
+    push(
+      "controller",
+      "controller",
+      [x, pcb.thickness / 2 + 0.55, 0],
+      explode,
+      { kind: "chip", size, legs: "none", dot: true, pins: controllerPins, mark: marks.controller },
+      "epoxy",
+    );
+  };
+
+  const crystalAt = (x: number, z: number, explode: [number, number, number]) => {
+    placements.push({
+      id: "crystal",
+      role: "crystal",
+      x: boardX(x),
+      z,
+      length: 3.2,
+      width: 2.5,
+      side: "front",
+      designator: "Y1",
+    });
+    push(
+      "crystal",
+      "crystal",
+      [x, pcb.thickness / 2 + 0.4, z],
+      explode,
+      {
+        kind: "chip",
+        size: [3.2, 0.8, 2.5],
+        legs: "pads",
+        mark: { maker: "12.000", part: "MHz", date: "", light: true },
+      },
+      "crystalCan",
+    );
+  };
+
+  const nandAt = (x: number, explode: [number, number, number]) => {
+    placements.push({
+      id: "nand",
+      role: "nand",
+      x: boardX(x),
+      z: 0,
+      length: nandLength,
+      width: nandWidth,
+      side: config.flashOnBack ? "back" : "front",
+      pins: nandPins,
+      designator: config.flashOnBack ? "U4" : "U2",
+      pinDot: true,
+    });
+    push(
+      "nand",
+      "nand",
+      [x, nandY, 0],
+      explode,
+      {
+        kind: "chip",
+        size: [nandLength, nandHeight, nandWidth],
+        legs: LEGS[cap.nandPackage],
+        dot: true,
+        pins: nandPins,
+        mark: marks.nand,
+      },
+      "epoxy",
+    );
+  };
+
+  const capsAt = (x: number, z: number, explode: [number, number, number]) => {
+    if (config.passives.caps <= 0) return;
+    const spread = Math.min(5.4, Math.max(1.6, config.passives.caps * 1.2));
+    passiveGrid(config.passives.caps, spread, 0.55, 0.9, 0.5).forEach(([dx, dz], i) => {
+      placements.push({
+        id: `cap-${i + 1}`,
+        role: "cap",
+        x: boardX(x) + dx,
+        z: z + dz,
+        length: 0.9,
+        width: 0.5,
+        side: "front",
+        designator: `C${i + 1}`,
+      });
+    });
+    push(
+      "caps",
+      "caps",
+      [x, pcb.thickness / 2 + 0.28, z],
+      explode,
+      { kind: "cluster", size: [spread, 0.55, 0.55], count: config.passives.caps, body: "mlcc" },
+      "ceramic",
+    );
+  };
+
+  const resistorsAt = (x: number, z: number, explode: [number, number, number], count = config.passives.resistors) => {
+    if (count <= 0) return;
+    const spread = Math.min(4.8, Math.max(1.4, count * 1.4));
+    passiveGrid(count, spread, 0.55, 1, 0.55).forEach(([dx, dz], i) => {
+      placements.push({
+        id: `resistor-${i + 1}`,
+        role: "resistor",
+        x: boardX(x) + dx,
+        z: z + dz,
+        length: 1,
+        width: 0.55,
+        side: "front",
+        designator: `R${i + 1}`,
+      });
+    });
+    push(
+      "resistors",
+      "resistors",
+      [x, pcb.thickness / 2 + 0.3, z],
+      explode,
+      { kind: "cluster", size: [spread, 0.6, 0.6], count, body: "resistor" },
+      "epoxy",
+    );
+  };
+
+  const ledAt = (x: number, z: number, explode: [number, number, number]) => {
+    placements.push({
+      id: "led",
+      role: "led",
+      x: boardX(x),
+      z,
+      length: 1.6,
+      width: 0.8,
+      side: "front",
+      designator: "D1",
+    });
+    push(
+      "led",
+      "led",
+      [x, pcb.thickness / 2 + 0.35, z],
+      explode,
+      { kind: "chip", size: [1.6, 0.7, 0.8], legs: "none", lens: true },
+      "epoxy",
+    );
+  };
+
+  /** The plug: a folded tube, hollow, with a real bite into the nose. */
+  const plugAt = (x: number, explode: [number, number, number], material: MaterialId = "metalShell") => {
+    push(
+      "usb-shell",
+      "usb-shell",
+      [x, 0, 0],
+      explode,
+      {
+        kind: "plugShell",
+        length: dims.shellLength,
+        height: plug.height,
+        width: plug.width,
+        wall: SHELL_WALL,
+        dimples: true,
+        section: true,
+      },
+      material,
+    );
+  };
+
+  const boardAt = (explode: [number, number, number], overrides: Partial<Extract<PartShape, { kind: "board" }>> = {}) => {
+    push(
+      "pcb",
+      "pcb",
+      [boardCentre, 0, 0],
+      explode,
+      {
+        kind: "board",
+        length: cap.pcbLength,
+        thickness: pcb.thickness,
+        width: pcb.width,
+        tongue: dims.tongueLength,
+        tongueWidth: plug.width - 0.7,
+        variant: config.id,
+        mask: config.pcbTint,
+        fingers: plug.contacts,
+        layers: cap.layers,
+        placements,
+        tongueFormedByBoard: true,
+        ...overrides,
+      },
+      "solderMask",
+    );
+  };
+
+  const contactsAt = (x: number, explode: [number, number, number]) =>
+    push(
+      "contact-plate",
+      "contact-plate",
+      [x, plug.height / 2 - SHELL_WALL - 1.7 / 2, 0],
+      explode,
+      {
+        kind: "fingers",
+        count: plug.contacts,
+        length: 6,
+        thickness: 1.7,
+        span: plug.contacts > 4 ? 11.4 : 9.6,
+        stagger: 1.6,
+      },
+      "contactBlock",
+    );
+
+  const capAt = (
+    x: number,
+    length: number,
+    explode: [number, number, number],
+    open: "+x" | "-x" = "+x",
+    /** Overridden where the cap closes over something other than the Type-A plug. */
+    size: [number, number] = [plug.height + 1.9, plug.width + 1.6],
+  ) =>
+    push(
+      "cap",
+      "cap",
+      [x, 0, 0],
+      explode,
+      {
+        kind: "tube",
+        size: [length, size[0], size[1]],
+        wall: 0.8,
+        open,
+        ribs: true,
+        bumps: true,
+      },
+      config.clear ? "plasticClear" : "plasticShell",
+    );
+
+  const eyeAt = (x: number, explode: [number, number, number]) =>
+    push(
+      "lanyard-eye",
+      "lanyard-eye",
+      [x, 0, 0],
+      explode,
+      { kind: "cylinder", radius: 3.4, height: body.wall + 1.6, axis: "y", hole: 1.7 },
+      body.material,
+    );
+
+  /** The two moulded halves, or the one-piece sleeve, of the body. */
+  const casingsAt = (length: number, centre: number, explodeY: number) => {
+    push(
+      "body-upper",
+      "body-upper",
+      [centre, halfHeight - trayHeight / 2, 0],
+      [2, explodeY, 0],
+      {
+        kind: "tray",
+        size: [length, body.width],
+        height: trayHeight,
+        wall: body.wall,
+        corner: body.corner,
+        open: "down",
+        seatWidth: pcb.width,
+        ribs: true,
+        clips: 4,
+        weld: true,
+        plugExit: { height: plug.height, width: plug.width },
+        // The biometric drive's top half carries the sensor well. Every other
+        // casing is a plain moulding.
+        window: config.build === "biometric" ? { length: 14, width: 15 } : undefined,
+      },
+      body.material,
+    );
+    push(
+      "body-lower",
+      "body-lower",
+      [centre, trayHeight / 2 - halfHeight, 0],
+      [2, -explodeY, 0],
+      {
+        kind: "tray",
+        size: [length, body.width],
+        height: trayHeight,
+        wall: body.wall,
+        corner: body.corner,
+        open: "up",
+        seatWidth: pcb.width,
+        ribs: true,
+        clips: 4,
+        weld: true,
+        plugExit: { height: plug.height, width: plug.width },
+      },
+      body.material,
+    );
+  };
+
+  /* ------------------------------------------------------------------ */
+  /*  A slim capped plastic drive: the Cruzer Blade                     */
+  /* ------------------------------------------------------------------ */
+  if (config.build === "cap") {
+    const capLength = dims.capLength;
+    capAt(front - capLength / 2 + CAP_BITE, capLength, [-26, 4, 0]);
+    if (config.optional.capClip) {
+      push(
+        "cap-clip",
+        "cap-clip",
+        // Behind the contact block, where the shell is bare: a clip that
+        // gripped it in front of the block would foul the contacts.
+        [front + 10, 0, 0],
+        [-22, 4, 0],
+        { kind: "clip", size: [5, 5.4, plug.width + 0.6], arms: 2 },
+        "steelBrushed",
+      );
+    }
+    casingsAt(body.length, dims.bodyCentre, 20);
+    if (config.optional.lanyardEye) {
+      eyeAt(dims.tail + dims.eyeLength / 2 - EYE_BITE, [22, 1, 0]);
+    }
+    plugAt(front + dims.shellLength / 2, [-24, 12, 0]);
+    boardAt([0, -7, 0]);
+    contactsAt(front + 3.9, [-20, 16, 0]);
+    // The package queue on a 30 mm board is tight: the flash runs from just
+    // behind the controller to within a millimetre of the tail, the clock sits
+    // beside the controller, and the indicator goes on the far edge where the
+    // flash is not.
+    nandAt(boardFront + 21, [6, 20, 0]);
+    controllerAt(tongueEnd + 1.5, [-4, 22, 0], [5, 1.1, 5]);
+    crystalAt(tongueEnd + 1.5, 4, [-14, 20, 10]);
+    if (config.optional.led) ledAt(boardBack - 3.2, -(pcb.width / 2 - 0.5), [6, 20, -14]);
+    capsAt(tongueEnd + 3.2, -(pcb.width / 2 - 2), [-18, -16, -11]);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Retractable push-slide: the plug slides out of the casing         */
+  /* ------------------------------------------------------------------ */
+  if (config.build === "slide") {
+    // The nose is the -x end, so extending the plug means moving it further
+    // negative: the exploded state is the drive extended, the assembled state
+    // is it shut. Getting this sign wrong makes the push-slide close as it
+    // opens, which is the one thing this drive exists to demonstrate.
+    const travel = -8;
+    const casingLength = plug.length + body.length;
+    const casingCentre = (front + dims.tail) / 2;
+    const carriageX = boardCentre + 0.5;
+
+    casingsAt(casingLength, casingCentre, 20);
+    push(
+      "slider-button",
+      "slider-button",
+      [front + 11, halfHeight + 0.6, 0],
+      [0, 14, 0],
+      { kind: "sliderButton", size: [13, 2.8, 6], ribs: 4 },
+      "plasticShell",
+    );
+    push(
+      "bezel",
+      "front-bezel",
+      [front + 1.3, 0, 0],
+      [-22, 0, 0],
+      {
+        kind: "bezel",
+        width: body.width,
+        height: body.height,
+        depth: 2.6,
+        wall: 1.4,
+        corner: body.corner,
+      },
+      "plasticBody",
+    );
+    push(
+      "pawl",
+      "latch-pawl",
+      [front + 10, -1.4, body.width / 2 - 2.6],
+      [0, 13, 3],
+      { kind: "pawl", size: [11, 1.8, 3], tooth: 0.9, pivot: -3.6 },
+      "plasticBody",
+    );
+    push(
+      "spring",
+      "detent-spring",
+      [front + 18, -1.4, body.width / 2 - 2.6],
+      [0, 12, 6],
+      { kind: "spring", radius: 0.7, height: 4, wire: 0.25, coils: 5, axis: "x" },
+      "steelBrushed",
+    );
+    // The carriage and everything mounted on it move together: the exploded
+    // state is the drive extended, the assembled state is it retracted.
+    push(
+      "carriage",
+      "carriage",
+      // Placed so the carriage's seat plane meets the board's underside: a sled
+      // carries the board, it does not float under it.
+      [carriageX, -1.05, 0],
+      [travel, 0, 0],
+      // Wider than the board, so the rails run past its edges instead of
+      // through them: a carriage holds the board between its rails.
+      { kind: "carriage", size: [cap.pcbLength, 2.4, pcb.width + 1.6], rails: true, seat: true },
+      "plasticBody",
+    );
+    push(
+      "spring",
+      "return-spring",
+      [boardBack + 4.4, -1.4, 0],
+      [0, 12, 0],
+      { kind: "spring", radius: 1.7, height: 8, wire: 0.35, coils: 9, axis: "x" },
+      "steelBrushed",
+    );
+    if (config.optional.lanyardEye) eyeAt(dims.tail + dims.eyeLength / 2 - EYE_BITE, [22, 1, 0]);
+    // Retracted, the plug sits 0.5 mm inside the opening; extended, it reaches
+    // past the bezel by the travel.
+    // A press fit on the carriage's nose, so the shell leads the carriage out
+    // of the casing and comes off it a step later in the cascade.
+    plugAt(front + 0.5 + dims.shellLength / 2, [travel - 8, 0, 0]);
+    boardAt([travel, -2, 0]);
+    contactsAt(front + 3.9, [travel - 2, 8, 0]);
+    nandAt(tongueEnd + 12, [travel + 4, 18, 0]);
+    controllerAt(tongueEnd + 1.8, [travel, 22, 0], [8, 1.1, 8]);
+    crystalAt(tongueEnd + 1.8, pcb.width / 2 - 1.4, [travel, 18, 10]);
+    if (config.optional.led) ledAt(boardBack - 2.6, plug.width / 2 - 2.2, [travel, 16, 12]);
+    capsAt(tongueEnd + 3.5, -(pcb.width / 2 - 2.5), [travel - 4, -16, -11]);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Capped drive with a rotating retaining loop: the Exodia           */
+  /* ------------------------------------------------------------------ */
+  if (config.build === "loop") {
+    const capLength = dims.capLength;
+    capAt(front - capLength / 2 + CAP_BITE, capLength, [-26, 4, 0]);
+    if (config.optional.capClip) {
+      push(
+        "cap-clip",
+        "cap-clip",
+        [front + 10.5, 0, 0],
+        [-22, 4, 0],
+        { kind: "clip", size: [6, 5.4, plug.width + 0.6], arms: 2 },
+        "steelBrushed",
+      );
+    }
+    casingsAt(body.length, dims.bodyCentre, 20);
+    if (config.optional.retainingLoop) {
+      push(
+        "retaining-loop",
+        "retaining-loop",
+        [dims.tail + dims.eyeLength / 2 + 2.4, 0, 0],
+        [24, 2, 0],
+        { kind: "torus", radius: 3.4, tube: 1.1 },
+        "plasticBody",
+      );
+      push(
+        "loop-pin",
+        "loop-pin",
+        [dims.tail + 1, 0, 0],
+        [20, 2, 0],
+        { kind: "cylinder", radius: 0.8, height: body.width * 0.6, axis: "z" },
+        "metalShell",
+      );
+    }
+    if (config.optional.lightPipe) {
+      push(
+        "light-pipe",
+        "light-pipe",
+        [boardBack + 3.5, halfHeight - 2.3, 0],
+        [16, 12, 0],
+        { kind: "lightPipe", size: [11, 2.4, 4], bend: 1.3 },
+        "plasticClear",
+      );
+    }
+    plugAt(front + dims.shellLength / 2, [-24, 12, 0]);
+    boardAt([0, -7, 0]);
+    contactsAt(front + 3.9, [-20, 16, 0]);
+    nandAt(tongueEnd + 13.2, [4, 20, 0]);
+    controllerAt(tongueEnd + 1.6, [-4, 22, 0]);
+    crystalAt(tongueEnd + 1.6, pcb.width / 2 - 2, [-14, 20, 10]);
+    if (config.optional.led) ledAt(boardBack - 1.5, 0, [10, 18, 6]);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  One-piece metal body with a keyring bar: the BAR Plus             */
+  /* ------------------------------------------------------------------ */
+  if (config.build === "sleeve") {
+    // The tube draws back off the plug and the whole stack slides out of the
+    // open tail behind it: everything on the length axis, so the body keeps
+    // reading as the tube it is.
+    push(
+      "outer-shell",
+      "outer-shell",
+      [dims.bodyCentre, 0, 0],
+      [-14, 0, 0],
+      {
+        kind: "bezel",
+        width: body.width,
+        height: body.height,
+        depth: body.length,
+        wall: body.wall,
+        corner: body.corner,
+      },
+      "steelBrushed",
+    );
+    push(
+      "carrier",
+      "carrier",
+      [boardCentre, -1.55, 0],
+      [26, 0, 0],
+      { kind: "carriage", size: [cap.pcbLength - 4, 3.4, pcb.width + 1.6], rails: true, seat: true },
+      "plasticBody",
+    );
+    push(
+      "end-plug",
+      "end-plug",
+      [dims.tail - 1.3, 0, 0],
+      // Furthest along the axis of anything in the drive: the stack slides out
+      // behind the tube and the plug leads it clear of the board on the way.
+      [34, 0, 0],
+      { kind: "box", size: [2.6, body.height - body.wall * 2, body.width - body.wall * 2], chamfer: 0.1 },
+      "plasticBody",
+    );
+    if (config.optional.keyring) {
+      push(
+        "keyring",
+        "keyring-bar",
+        // Above the board's plane, through the milled slot in the tube.
+        [dims.tail - 6, 2.4, 0],
+        [18, 0, 8],
+        { kind: "cylinder", radius: 1.1, height: body.width - body.wall * 2 - 0.4, axis: "z" },
+        "steelBrushed",
+      );
+    }
+    plugAt(front + dims.shellLength / 2, [-22, 0, 0]);
+    boardAt([26, -2, 0]);
+    contactsAt(front + 3.9, [-20, 12, 0]);
+    // In a tube there is no seam to hide a chip beside, so the queue runs
+    // straight down the middle: controller, clock, then the flash package.
+    nandAt(tongueEnd + 15.8, [26, 8, 0]);
+    controllerAt(tongueEnd + 1.2, [26, 12, 0], [5, 1.1, 5]);
+    crystalAt(tongueEnd + 7, 0, [26, 6, 10]);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Two connectors on one board: the Ultra Dual Drive                 */
+  /* ------------------------------------------------------------------ */
+  if (config.build === "dual") {
+    const cShellX = boardBack + 2.75;
+    push(
+      "outer-shell",
+      "metal-frame",
+      [dims.bodyCentre, 0, 0],
+      [0, 18, 0],
+      {
+        kind: "bezel",
+        width: body.width,
+        height: body.height,
+        depth: body.length,
+        wall: body.wall,
+        corner: body.corner,
+      },
+      "steelBrushed",
+    );
+    push(
+      "carriage",
+      "spacer",
+      [dims.bodyCentre, -1.35, 0],
+      [0, -16, 0],
+      { kind: "carriage", size: [body.length - 4, 3, pcb.width + 1.6], rails: true, seat: true },
+      "plasticBody",
+    );
+    capAt(cShellX + 4.6, 9, [14, 0, 0], "-x", [4.4, 10.4]);
+    plugAt(front + dims.shellLength / 2, [-22, 0, 0]);
+    push(
+      "usb-c-shell",
+      "usb-c-shell",
+      [cShellX, 0.45, 0],
+      [22, 0, 0],
+      { kind: "cShell", length: 8.5, height: 2.4, width: 8.25, wall: 0.25 },
+      "metalShell",
+    );
+    push(
+      "usb-c-tongue",
+      "usb-c-tongue",
+      // Bonded onto the board's tip, standing on its top face so the two do
+      // not share the same millimetre.
+      [cShellX - 3.75, pcb.thickness / 2 + 0.4, 0],
+      [22, 4, 0],
+      { kind: "cTongue", length: 7.5, width: 8, thickness: 0.8, contacts: 12 },
+      "epoxy",
+    );
+    push(
+      "keyring",
+      "keyring-hole",
+      [cShellX + 7.3, 0, 0],
+      [20, 0, 8],
+      { kind: "ring", size: [7, 7], thickness: 0.9, wall: 1.6, corner: 3 },
+      "steelBrushed",
+    );
+    boardAt([0, -6, 0]);
+    contactsAt(front + 3.9, [-20, 12, 0]);
+    nandAt(tongueEnd + 12.0, [6, 20, 0]);
+    controllerAt(tongueEnd + 1.7, [-4, 22, 0], [6, 1.1, 6]);
+    push(
+      "esd-diode",
+      "esd-diode",
+      [boardFront + 2.6, pcb.thickness / 2 + 0.5, pcb.width / 2 - 3],
+      [-16, 18, 6],
+      { kind: "chip", size: [2.6, 0.9, 1.5], legs: "pads", pinDot: true },
+      "epoxy",
+    );
+    placements.push({
+      id: "esd",
+      role: "esd",
+      x: boardX(boardFront + 2.6),
+      z: pcb.width / 2 - 3,
+      length: 2.6,
+      width: 1.5,
+      side: "front",
+      designator: "D2",
+    });
+    resistorsAt(boardBack - 6, -(pcb.width / 2 - 2.5), [-8, -18, -12]);
+    crystalAt(tongueEnd + 1.7, 4.6, [-14, 20, 9]);
+    capsAt(tongueEnd + 3.5, -(pcb.width / 2 - 2.5), [-18, -16, -11]);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  Biometric: a sensor module on a flex, over two boards             */
+  /* ------------------------------------------------------------------ */
+  if (config.build === "biometric") {
+    const sensorX = dims.bodyCentre;
+    const sensorY = halfHeight - 2.2;
+    casingsAt(body.length, dims.bodyCentre, 20);
+    push(
+      "sensor-bezel",
+      "sensor-bezel",
+      [sensorX, halfHeight - 0.5, 0],
+      [0, 18, 0],
+      { kind: "ring", size: [16, 17], thickness: 1, wall: 1.6, corner: 3 },
+      "plasticBody",
+    );
+    push(
+      "sensor",
+      "sensor",
+      [sensorX, sensorY, 0],
+      [0, 16, 0],
+      { kind: "sensor", size: [13, 2.2, 14], die: 7 },
+      "epoxy",
+    );
+    push(
+      "flex",
+      "flex",
+      // Off the sensor's own tail, across the free strip of board behind the
+      // flash, and down into the socket.
+      [sensorX + 12, 3.2, -(pcb.width / 2 - 3)],
+      [4, 12, -4],
+      { kind: "flex", length: 10, width: 4, thickness: 0.25, bend: 1 },
+      "polyimide",
+    );
+    push(
+      "zif",
+      "zif",
+      [sensorX + 11, pcb.thickness / 2 + 0.75, -(pcb.width / 2 - 3)],
+      [6, 16, -8],
+      { kind: "connector", size: [9, 1.5, 6], contacts: 8 },
+      "plasticBody",
+    );
+    if (config.optional.slidingCover) {
+      push(
+        "sliding-cover",
+        "sliding-cover",
+        [front + 4.5, 0, 0],
+        [-20, 0, 0],
+        {
+          kind: "tube",
+          size: [9, plug.height + 1.5, plug.width + 1.5],
+          wall: 0.7,
+          open: "+x",
+          ribs: true,
+        },
+        "plasticShell",
+      );
+    }
+    plugAt(front + dims.shellLength / 2, [-22, 12, 0]);
+    boardAt([0, -7, 0]);
+    contactsAt(front + 3.9, [-20, 16, 0]);
+    nandAt(tongueEnd + 14.6, [4, 20, 0]);
+    controllerAt(tongueEnd + 1.6, [-4, 22, 0]);
+    if (config.optional.secureElement) {
+      push(
+        "secure-element",
+        "secure-element",
+        [tongueEnd + 6, pcb.thickness / 2 + 0.45, pcb.width / 2 - 2.25],
+        [-10, 20, 8],
+        { kind: "chip", size: [3, 0.9, 4], legs: "none", pinDot: true },
+        "epoxy",
+      );
+      placements.push({
+        id: "secure",
+        role: "secure",
+        x: boardX(tongueEnd + 6.5),
+        z: pcb.width / 2 - 3.5,
+        length: 3,
+        width: 4,
+        side: "front",
+        designator: "U3",
+        pinDot: true,
+      });
+    }
+    crystalAt(tongueEnd + 1.6, -(pcb.width / 2 - 4), [-14, 20, -10]);
+    if (config.optional.led) ledAt(boardBack - 8, 3, [12, 16, 6]);
+    if (config.optional.lightPipe) {
+      push(
+        "light-pipe",
+        "light-pipe",
+        [boardBack - 4.5, halfHeight - 2.4, 3],
+        [16, 12, 6],
+        { kind: "lightPipe", size: [10, 2.4, 3.6], bend: 1.4 },
+        "plasticClear",
+      );
+    }
+    capsAt(tongueEnd + 4, -(pcb.width / 2 - 2), [-18, -16, -11]);
+    if (config.optional.lanyardEye) eyeAt(dims.tail + dims.eyeLength / 2 - EYE_BITE, [22, 1, 0]);
+  }
+
+  return centreOnOrigin(parts);
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Devices                                                                   */
 /* -------------------------------------------------------------------------- */
 
@@ -1268,9 +3231,18 @@ export const PENDRIVE_DEVICES: Device[] = PENDRIVE_CONFIGS.map((config) => {
     kingston: { vendorId: "0951", productId: "1666", label: "Kingston DataTraveler" },
     alcor: { vendorId: "058f", productId: "6387", label: "Alcor Micro flash drive" },
     phison: { vendorId: "13fe", productId: "4200", label: "Phison USB flash drive" },
+    cruzer: { vendorId: "0781", productId: "5567", label: "SanDisk Cruzer Blade" },
+    exodia: { vendorId: "0951", productId: "1665", label: "Kingston DataTraveler Exodia" },
+    bar: { vendorId: "090c", productId: "1000", label: "Samsung BAR Plus" },
+    slide: { vendorId: "1f75", productId: "0917", label: "Retractable flash drive" },
+    dual: { vendorId: "0781", productId: "5599", label: "SanDisk Ultra Dual Drive" },
+    fingerprint: { vendorId: "346d", productId: "5678", label: "Biometric flash drive" },
+    card: { vendorId: "13fe", productId: "5523", label: "Credit-card flash drive" },
   }[config.family];
 
-  const parts = buildPendriveParts(config);
+  const parts = config.build && config.build !== "classic"
+    ? buildDriveParts(config)
+    : buildPendriveParts(config);
 
   return {
     id: config.id,
@@ -1289,6 +3261,12 @@ export const PENDRIVE_DEVICES: Device[] = PENDRIVE_CONFIGS.map((config) => {
     envelope: envelopeFor(parts),
     parts,
     usbIds: [ids],
+    // The card drive's whole selling point is how little it takes up, so its
+    // card shows the outline of the thing it is imitating.
+    scaleReference:
+      config.build === "card"
+        ? { label: "credit card", note: "85.6 × 54 × 2.2 mm" }
+        : undefined,
   };
 });
 

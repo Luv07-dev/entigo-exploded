@@ -74,5 +74,44 @@ export function shapeHalfExtent(shape: PartShape): [number, number, number] {
     }
     case "cluster":
       return [shape.size[0] / 2, shape.size[1] / 2, shape.size[2] / 2];
+    case "spring": {
+      // The wire stands proud of the coil radius in the two axes across the
+      // axis, and the closed end coils reach a little past the free length.
+      const across = shape.radius + shape.wire;
+      const along = shape.height / 2 + shape.wire / 2;
+      const axis = shape.axis ?? "x";
+      if (axis === "y") return [across, along, across];
+      if (axis === "z") return [across, across, along];
+      return [along, across, across];
+    }
+    case "sliderButton":
+      return [shape.size[0] / 2, shape.size[1] / 2 + 0.35, shape.size[2] / 2];
+    case "carriage":
+    case "pawl":
+    case "sensor":
+    case "connector":
+      return [shape.size[0] / 2, shape.size[1] / 2, shape.size[2] / 2];
+    case "bezel":
+      return [shape.depth / 2, shape.height / 2, shape.width / 2];
+    case "ring":
+      return [shape.size[0] / 2, shape.thickness / 2, shape.size[1] / 2];
+    case "lightPipe":
+      return [shape.size[0] / 2, shape.size[1] / 2, shape.size[2] / 2];
+    case "cShell":
+      return [shape.length / 2, shape.height / 2, shape.width / 2];
+    case "cTongue":
+      // The nose is chamfered and the pads stand proud of the plate.
+      return [shape.length / 2, shape.thickness / 2 + 0.12, shape.width / 2];
+    case "flex":
+      // A ribbon that steps sideways: the envelope has to allow for the step in
+      // Y as well as the thickness of the sweep.
+      return [shape.length / 2, shape.bend + shape.thickness, shape.width / 2 + 0.4];
+    case "cob":
+      // The dome's base sits at the bottom of the envelope, on the board.
+      return [shape.size[0] / 2, shape.height / 2, shape.size[1] / 2];
+    case "cardFrame":
+      return [shape.size[0] / 2, shape.thickness / 2, shape.size[1] / 2];
+    case "clip":
+      return [shape.size[0] / 2, shape.size[1] / 2, shape.size[2] / 2];
   }
 }

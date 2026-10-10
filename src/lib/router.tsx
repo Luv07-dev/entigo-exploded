@@ -25,6 +25,7 @@ import MyDevices from "@/pages/MyDevices";
 import About from "@/pages/About";
 import AuthPage from "@/pages/Auth";
 import MouseAssembly from "@/pages/MouseAssembly";
+import PendriveDebug from "@/pages/PendriveDebug";
 import NotFound from "@/pages/NotFound";
 
 function RouteChangeEffects() {
@@ -62,6 +63,7 @@ function AppRoutes() {
               page: it is public on purpose, because the model is the subject.
             */}
             <Route path="/debug/mouse-assembly" element={<MouseAssembly />} />
+            <Route path="/debug/pendrive" element={<PendriveDebug />} />
           </Route>
           <Route
             path="/auth"

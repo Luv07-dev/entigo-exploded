@@ -59,6 +59,12 @@ export type PartShape =
       plugExit?: { height: number; width: number };
       /** If true, the pocket is shown cut open along the seam so the seat reads. */
       cut?: boolean;
+      /**
+       * A window through the closed face, given as the aperture's own size:
+       * the sensor well in a biometric drive's top half, and the opening a
+       * light pipe shows through.
+       */
+      window?: { length: number; width: number };
     }
   /**
    * The stamped arm of a swivel drive: a flat steel plate with a pivot hole
@@ -177,6 +183,184 @@ export type PartShape =
       size: [number, number, number];
       count: number;
       body: "mlcc" | "resistor";
+    }
+  /**
+   * A compression spring, drawn as a real helix rather than a stack of rings:
+   * the pitch, the wire and the closed end coils are all real, which is what
+   * makes a return spring read as a spring at a glance.
+   */
+  | {
+      kind: "spring";
+      /** Coil radius, centre of the wire to the axis. */
+      radius: number;
+      /** Free length along the axis. */
+      height: number;
+      /** Wire diameter. */
+      wire: number;
+      coils: number;
+      axis?: "x" | "y" | "z";
+    }
+  /**
+   * The moulded thumb button of a push-slide drive: a ridged pad on a neck
+   * that rides through a slot in the upper casing.
+   */
+  | {
+      kind: "sliderButton";
+      /** [length along X, height, width along Z]. */
+      size: [number, number, number];
+      /** Grip ridges across the top. */
+      ribs?: number;
+    }
+  /**
+   * The sled the board rides on inside a sliding or tubular body: a floor, two
+   * guide rails and a seat the board is pressed down into.
+   */
+  | {
+      kind: "carriage";
+      size: [number, number, number];
+      /** Rails the sled runs along, one either side. */
+      rails?: boolean;
+      /** Ledges that hold the board flat, plus the stop at the front. */
+      seat?: boolean;
+    }
+  /**
+   * The latch that holds a push-slide drive open or shut: a leaf with a tooth
+   * that drops into a detent notch, pivoting on its own moulded boss.
+   */
+  | {
+      kind: "pawl";
+      size: [number, number, number];
+      /** How far the tooth stands proud of the leaf. */
+      tooth: number;
+      /** Local x of the pivot boss. */
+      pivot: number;
+    }
+  /**
+   * An extruded ring: a rounded-rectangle profile with the middle taken out and
+   * both ends open. A front bezel, a sensor trim ring and a one-piece metal
+   * sleeve are all this shape at different lengths.
+   */
+  | {
+      kind: "bezel";
+      /** Outer size of the profile: width along Z, height along Y. */
+      width: number;
+      height: number;
+      /** Length along X, so the axis of the ring is the drive's length axis. */
+      depth: number;
+      wall: number;
+      corner: number;
+    }
+  /**
+   * The clear acrylic pipe that carries an indicator's light to a window in the
+   * casing: a bar, a turned-down foot over the LED and a lens where it shows.
+   */
+  | {
+      kind: "lightPipe";
+      /** [length along X, height, width along Z]. */
+      size: [number, number, number];
+      /** How far the tail bends down towards the LED. */
+      bend: number;
+    }
+  /**
+   * A flat washer: a ring lying in the plane of the device, wall and hole real.
+   * A sensor trim ring and a moulded keyring eye are both this shape.
+   */
+  | {
+      kind: "ring";
+      /** Plan: [length along X, width along Z]. */
+      size: [number, number];
+      /** Height of the ring. */
+      thickness: number;
+      wall: number;
+      corner: number;
+    }
+  /**
+   * A USB Type-C plug shell: the same folded tube idea as Type-A, extruded from
+   * a stadium profile, at 8.25 × 2.4 mm.
+   */
+  | {
+      kind: "cShell";
+      length: number;
+      height: number;
+      width: number;
+      wall: number;
+    }
+  /**
+   * The tongue inside a Type-C plug: contacts on both faces, which is why a
+   * Type-C plug works either way up.
+   */
+  | {
+      kind: "cTongue";
+      length: number;
+      width: number;
+      thickness: number;
+      /** Contacts per face: twelve on a full 24-pin plug. */
+      contacts: number;
+    }
+  /**
+   * A flexible printed circuit: a thin ribbon that folds between two boards,
+   * drawn as a swept rectangle along a curve so it has a real bend radius.
+   */
+  | {
+      kind: "flex";
+      length: number;
+      width: number;
+      thickness: number;
+      /** How far the ribbon steps sideways from end to end. */
+      bend: number;
+    }
+  /**
+   * Chip-on-board flash or controller: the bare die glued straight to the board
+   * and sealed under a blob of epoxy, with the bond wires running out of it.
+   */
+  | {
+      kind: "cob";
+      /** Footprint on the board: [length along X, width along Z]. */
+      size: [number, number];
+      /** Height of the epoxy dome above the board. */
+      height: number;
+      /** Bond wires drawn around the die. */
+      bondWires?: number;
+    }
+  /**
+   * A fingerprint sensor module: a small carrier board with the capacitive die
+   * mounted proud of it, sitting under a bezel ring.
+   */
+  | {
+      kind: "sensor";
+      size: [number, number, number];
+      /** Side length of the square sensing die. */
+      die: number;
+    }
+  /**
+   * A zero-insertion-force connector: a body with a hinged lid that clamps a
+   * flex down onto its row of gold contacts.
+   */
+  | {
+      kind: "connector";
+      size: [number, number, number];
+      contacts: number;
+    }
+  /**
+   * A die-cut spacer: a thin plate with rectangular cut-outs, one per component
+   * it has to clear inside a wafer-thin card body.
+   */
+  | {
+      kind: "cardFrame";
+      /** Plan: [length along X, width along Z]. */
+      size: [number, number];
+      thickness: number;
+      /** Cut-outs in local board millimetres: [x, z, length, width]. */
+      cutouts: Array<[number, number, number, number]>;
+    }
+  /**
+   * A spring clip: the two arms inside a cap that grip the plug shell, or the
+   * ring that keeps a cap tethered to the body.
+   */
+  | {
+      kind: "clip";
+      size: [number, number, number];
+      arms: number;
     };
 
 export interface Part {
@@ -239,6 +423,11 @@ export interface Device {
   specs: SpecRow[];
   /** Rough assembled bounding box in mm: [length, height, width]. */
   envelope: [number, number, number];
+  /**
+   * A familiar object drawn beside the model in its library card, for the one
+   * device whose whole point is how little it takes up.
+   */
+  scaleReference?: { label: string; note: string };
   parts: Part[];
   usbIds: UsbId[];
 }
