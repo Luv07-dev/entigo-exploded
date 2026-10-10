@@ -108,6 +108,8 @@ export interface PcbPlacement {
   pins?: number;
   /** The reference the silkscreen prints. Defaults to the role's own code. */
   designator?: string;
+  /** Draw this package's pin-1 index dot on the silkscreen. */
+  pinDot?: boolean;
 }
 
 /**
@@ -198,6 +200,8 @@ export interface PcbPlan {
   rev: string;
   /** Board part number, printed on the silkscreen. */
   boardCode: string;
+  /** If true, the board itself forms the gold contact tongue. */
+  tongueFormedByBoard: boolean;
 }
 
 export interface PcbPlanInput {
@@ -316,7 +320,7 @@ function designatorFor(placement: PcbPlacement, index: number): string {
  * same plan, including the same random-looking detail placement.
  */
 export function pcbPlan(input: PcbPlanInput): PcbPlan {
-  const { contactCount, contactLength, contactThickness, contactSpan, contactStagger, contactStiffener, ...rest } = input;
+  const { count: contactCount, contactLength, contactThickness, contactSpan, contactStagger, contactStiffener, ...rest } = input;
   const _coords = { contactCount, contactLength, contactThickness, contactSpan, contactStagger, contactStiffener };
   const { length, width, fingers } = rest;
   const rng = makeRng(variantSeed(input.variant, input.salt ?? "board"));
@@ -515,7 +519,7 @@ export function pcbPlan(input: PcbPlanInput): PcbPlan {
       text: designator,
       size: 0.95,
     });
-    if (placement.role === "nand" || placement.role === "controller") {
+    if (placement.pinDot || placement.role === "nand" || placement.role === "controller") {
       silk.push({
         kind: "dot",
         x: placement.x - placement.length / 2 + 0.7,
@@ -604,6 +608,7 @@ export function pcbPlan(input: PcbPlanInput): PcbPlan {
     notch: true,
     rev: input.layers === 4 ? "1.4" : "1.2",
     boardCode: `ETG-${input.variant.slice(0, 6).toUpperCase()}-${input.layers}L`,
+    tongueFormedByBoard: Boolean(input.tongueFormedByBoard),
   };
 }
 

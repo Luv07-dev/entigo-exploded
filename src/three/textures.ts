@@ -170,21 +170,10 @@ function paintBoard(ctx: CanvasRenderingContext2D, plan: PcbPlan, channel: Chann
         // Chamfered gold lead-in visible at the front edge.
         ctx.fillStyle = ink.gold;
         ctx.beginPath();
-        ctx.moveTo(px(-plan.length / 2), py(-band * 0.5, side));          ctx.lineTo(px(-plan.length / 2 + 1.4), py(-band * 0.5, side));
-          ctx.lineTo(px(-plan.length / 2 + 0.7), py(band * 0.5, side));
-          ctx.lineTo(px(-plan.length / 2), py(band * 0.5, side));
-          ctx.closePath();
-          ctx.fill();
-      }
-      if (plan.tongueFormedByBoard) {
-        ctx.fillStyle = ink.mask;
-        ctx.beginPath();
         ctx.moveTo(px(-plan.length / 2), py(-band * 0.5, side));
-        ctx.lineTo(px(-plan.length / 2 + 1.8), py(-band * 0.5, side));
+        ctx.lineTo(px(-plan.length / 2 + 1.4), py(-band * 0.5, side));
+        ctx.lineTo(px(-plan.length / 2 + 0.7), py(band * 0.5, side));
         ctx.lineTo(px(-plan.length / 2), py(band * 0.5, side));
-        ctx.closePath();
-        ctx.fill();
-      }
         ctx.closePath();
         ctx.fill();
       }
@@ -320,8 +309,6 @@ export function pcbMaps(plan: PcbPlan): PcbMaps | null {
   const normalCtx = normalCanvas.getContext("2d");
   if (!normalCtx) return null;
 
-
-  if (!normalCtx) return null;
   const height = heightCtx.getImageData(0, 0, PCB_TEXTURE_WIDTH, PCB_TEXTURE_HEIGHT);
   const normal = normalCtx.createImageData(PCB_TEXTURE_WIDTH, PCB_TEXTURE_HEIGHT);
   const strength = 2.2;
@@ -340,9 +327,14 @@ export function pcbMaps(plan: PcbPlan): PcbMaps | null {
       normal.data[index + 1] = Math.round(((-dy / length) * 0.5 + 0.5) * 255);
       normal.data[index + 2] = Math.round((1 / length / 1) * 127 + 128);
       normal.data[index + 3] = 255;
-    }
-    normalCtx.putImageData(normal, 0, 0);
+    }    normalCtx.putImageData(normal, 0, 0);
   }
+
+  const map = texture(colorCanvas, `${key}:map`, { srgb: true });
+  const roughnessMap = texture(roughCanvas, `${key}:rough`);
+  const normalMap = texture(normalCanvas, `${key}:normal`);
+  return { map, roughnessMap, normalMap };
+}
 
 /* -------------------------------------------------------------------------- */
 /*  Packages                                                                   */
@@ -391,8 +383,6 @@ export function chipMarkMapImpl(mark: ChipMark, width: number, height: number, m
   const cached = cache.get(key);
   if (cached) return cached;
 
-  const width = 512;
-  const height = 256;
   const canvas = makeCanvas(width, height);
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
@@ -414,14 +404,14 @@ export function chipMarkMapImpl(mark: ChipMark, width: number, height: number, m
   ctx.fillStyle = ink;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = "600 34px ui-monospace, monospace";
+  ctx.font = `600 ${makerSize}px ui-monospace, monospace`;
   ctx.fillText(mark.maker, width * 0.5, height * 0.2);
-  ctx.font = "700 46px ui-monospace, monospace";
+  ctx.font = `700 ${partSize}px ui-monospace, monospace`;
   ctx.fillText(mark.part, width * 0.5, height * 0.48);
-  ctx.font = "500 30px ui-monospace, monospace";
+  ctx.font = `500 ${dateSize}px ui-monospace, monospace`;
   if (mark.date) ctx.fillText(mark.date, width * 0.5, height * 0.74);
   if (mark.extra) {
-    ctx.font = "500 22px ui-monospace, monospace";
+    ctx.font = `500 ${Math.round(dateSize * 0.7)}px ui-monospace, monospace`;
     ctx.fillText(mark.extra, width * 0.5, height * 0.9);
   }
 

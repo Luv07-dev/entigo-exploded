@@ -656,6 +656,30 @@ function plugShellPieces(shape: Extract<PartShape, { kind: "plugShell" }>): Piec
     }
   }
 
+  // USB 3.0 adds five more contacts on a step behind the first row, deeper in
+  // the shell where the port's own second spring finds them.
+  if (contactCount > 4) {
+    const stepZ = [-4.2, -2.1, 0, 2.1, 4.2];
+    pieces.push(
+      piece(
+        [1.4, 0.5, width * 0.78],
+        [2.6, -height / 2 + wall + 0.25, 0],
+        "contactBlock",
+        0.04,
+      ),
+    );
+    for (const z of stepZ) {
+      pieces.push(
+        piece(
+          [1.1, 0.18, 1.5],
+          [2.6, -height / 2 + wall + 0.56, z],
+          "gold",
+          0.03,
+        ),
+      );
+    }
+  }
+
   return pieces;
 }
 
@@ -733,6 +757,9 @@ function boardPieces(shape: Extract<PartShape, { kind: "board" }>): Piece[] {
             roughnessMap: maps.roughnessMap,
             normalMap: maps.normalMap,
             normalScale: 0.85,
+            // The mask colour is drawn into the map: a dark base pigment would
+            // crush every trace and via to nothing on top of it.
+            mapCarriesColor: true,
           }
         : undefined,
     },
@@ -767,7 +794,14 @@ function chipPieces(shape: Extract<PartShape, { kind: "chip" }>): Piece[] {
   const mark = shape.mark ? chipMarkMap(shape.mark) : null;
   if (mark) topFacingUV(body, length, width, 0.05);
 
-  const pieces: Piece[] = [{ geometry: body, maps: mark ? { map: mark } : undefined }];
+  const pieces: Piece[] = [
+    {
+      geometry: body,
+      // The mark canvas draws the whole body — epoxy black or metal lid — so
+      // the texture is the colour, not a decal over one.
+      maps: mark ? { map: mark, mapCarriesColor: true } : undefined,
+    },
+  ];
 
   if (legs === "gullwing") {
     const pins = shape.pins ?? Math.max(8, Math.round((length - 2.2) / 0.5));
@@ -825,7 +859,55 @@ function chipPieces(shape: Extract<PartShape, { kind: "chip" }>): Piece[] {
     lid.translate(0, height / 2 + 0.06, 0);
     pieces.push({
       geometry: lid,
-      maps: { map: lidMarkMap() },
+      maps: { map: lidMarkMap(), mapCarriesColor: true },
+    });
+  }
+
+  return pieces;
+}
+
+/**
+ * The stamped arm of a swivel drive: a flat steel plate with the pivot hole the
+ * rivet runs through, a bracket folded down at the nose to flank the plug, and
+ * a detent nub that clicks the arm shut against the casing. The daylight around
+ * the pivot — hole 1.7 mm over a 1.4 mm pin — is the hinge gap.
+ */
+function swivelPieces(shape: Extract<PartShape, { kind: "swivelArm" }>): Piece[] {
+  const [length, width] = shape.size;
+  const { thickness, pivot, hole, fold, detent } = shape;
+  const corner = Math.min(1.6, width / 6, length / 8);
+  const steel: MaterialMaps = { roughnessMap: brushedSteelRoughness(11), normalScale: 0.26 };
+
+  // The plate itself, with the pivot hole punched through it.
+  const plate = shapeFromPoints(roundedRectPoints(length, width, corner));
+  plate.holes.push(
+    shapeFromPoints(
+      circlePoints(hole, 24).map(([x, y]) => [x + pivot, y] as [number, number]),
+      true,
+    ),
+  );
+
+  const pieces: Piece[] = [{ geometry: extrudeFlat(plate, thickness), maps: steel }];
+
+  // The bracket, folded down at the nose: two side flanges that flank the
+  // plug's mouth without ever crossing it, which is why a swivel drive can be
+  // opened with the plug still out.
+  const flangeLength = Math.min(6, length * 0.35);
+  const flangeX = -length / 2 + flangeLength / 2;
+  for (const side of [-1, 1]) {
+    pieces.push({
+      geometry: roundedBoxGeometry([flangeLength, fold, thickness], 0.12, 2),
+      position: [flangeX, -thickness / 2 - fold / 2, side * (width / 2 - thickness / 2)],
+      maps: steel,
+    });
+  }
+
+  // The detent nub: the bump that clicks the arm shut against the casing.
+  if (detent) {
+    pieces.push({
+      geometry: cylinderGeometry(0.6, 0.5, 18),
+      position: [length / 2 - 4, -thickness / 2 - 0.25, 0],
+      maps: steel,
     });
   }
 
@@ -850,7 +932,7 @@ function clusterPieces(shape: Extract<PartShape, { kind: "cluster" }>): Piece[] 
     pieces.push({
       geometry: outline,
       position: [x, 0, z],
-      maps: markMap ? { map: markMap } : undefined,
+      maps: markMap ? { map: markMap, mapCarriesColor: true } : undefined,
     });
     // Exposed end caps: the metal terminations a passive actually solders through.
     for (const side of [-1, 1]) {
@@ -872,8 +954,22 @@ export function piecesFor(shape: PartShape): Piece[] {
     case "box": {
       const [x, y, z] = shape.size;
       const edge = Math.min(shape.chamfer ?? MOULD_EDGE, Math.min(x, y, z) * 0.4);
-      return [{ geometry: roundedBoxGeometry([x, y, z], edge, 3) }];
+      const pieces: Piece[] = [{ geometry: roundedBoxGeometry([x, y, z], edge, 3) }];
+      if (shape.slot) {
+        // The channel the slider rides in: a recessed dark track under the
+        // slider, showing how far it can still travel.
+        pieces.push(
+          piece([x * 0.9, y * 0.25, z * 0.9], [0, -y / 2 + 0.06, 0], "epoxy", 0.1),
+        );
+        // Grip ribs on the slider top, so a thumb finds them.
+        for (const side of [-1, 1]) {
+          pieces.push(piece([x * 0.42, 0.26, 0.5], [side * x * 0.2, y / 2 + 0.11, 0], undefined, 0.1));
+        }
+      }
+      return pieces;
     }
+    case "swivelArm":
+      return swivelPieces(shape);
     case "plate":
       return [{ geometry: slabGeometry(shape.size[0], shape.thickness, shape.size[1], shape.corner) }];
     case "cylinder":
@@ -899,12 +995,18 @@ export function piecesFor(shape: PartShape): Piece[] {
   }
 }
 
-export function buildPartShape(shape: PartShape): Group {
+export function buildPartShape(
+  shape: PartShape,
+  material?: MaterialId,
+  tint?: string,
+): Group {
   const group = new Group();
   for (const item of piecesFor(shape)) {
-    const id = item.material ?? "plasticBody";
-    const tint = undefined;
-    const build = mesh(item.geometry, id, tint, item.maps);
+    // A piece may name its own surface — gold on a contact, copper on a trace —
+    // but everything else carries the part's own material and pigment, which is
+    // what makes one drive's ABS shell read differently from another's.
+    const id = item.material ?? material ?? "plasticBody";
+    const build = mesh(item.geometry, id, item.tint ?? tint, withSurfaceMaps(id, item.maps));
     const pos = item.position ?? [0, 0, 0];
     group.add(at(build, pos[0], pos[1], pos[2]));
   }
@@ -937,7 +1039,7 @@ export function buildPart(part: Part, device: Device): Group {
     const builder = MOUSE_BUILDERS[part.id];
     if (builder) return builder(part, device);
   }
-  return buildPartShape(part.shape);
+  return buildPartShape(part.shape, part.material, part.tint);
 }
 
 export function partTopOffset(part: Part): number {
@@ -973,6 +1075,8 @@ export function partTopOffset(part: Part): number {
         return Math.max(s.size[0] / 2, s.size[1] / 2, s.size[2] / 2);
       case "cluster":
         return Math.max(s.size[0] / 2, s.size[1] / 2, s.size[2] / 2);
+      case "swivelArm":
+        return s.thickness / 2;
     }
   })();
   return half;

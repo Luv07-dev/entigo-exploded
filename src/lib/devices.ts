@@ -28,7 +28,9 @@ export type DeviceCategory =
  * camera framing and the device envelope can never disagree with the geometry.
  */
 export type PartShape =
-  | { kind: "box"; size: [number, number, number]; chamfer?: number }
+  | { kind: "box"; size: [number, number, number]; chamfer?: number;
+      /** A recessed channel under the box, for a slider that rides in a slot. */
+      slot?: boolean }
   | { kind: "plate"; size: [number, number]; thickness: number; corner: number }
   | { kind: "cylinder"; radius: number; height: number; axis?: "x" | "y" | "z"; hole?: number }
   | { kind: "torus"; radius: number; tube: number }
@@ -445,7 +447,7 @@ const PENDRIVE_PARTS: Part[] = [
     teardownOrder: 6,
     // A slider sitting mid-travel in its own slot: the channel in front of it
     // is the travel, which is what makes it read as a switch rather than a bump.
-    shape: { kind: "box", size: [6, 3.2, 2.4] },
+    shape: { kind: "box", size: [6, 3.2, 2.4], slot: true },
   },
   {
     id: "pcb",

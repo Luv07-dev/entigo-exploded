@@ -1075,6 +1075,8 @@ function shapeSize(shape: PartShape): string {
       return shape.size.map(mm).join(" × ");
     case "plate":
       return `${mm(shape.size[0])} × ${mm(shape.thickness)} × ${mm(shape.size[1])}`;
+    case "swivelArm":
+      return `${mm(shape.size[0])} × ${mm(shape.thickness)} × ${mm(shape.size[1])}`;
     case "tray":
       return `${mm(shape.size[0])} × ${mm(shape.height)} × ${mm(shape.size[1])}`;
     case "tube":
