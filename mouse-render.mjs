@@ -9,7 +9,7 @@
  * into another one, or a board with no room for its sensor all show up here.
  *
  * Usage: bun mouse-render.mjs [shot ...]
- *   shots: assembled exploded pcb wheel xray section
+ *   shots: assembled exploded pcb wheel xray hero section
  */
 import { createServer } from "vite";
 import { Matrix4, Vector3 } from "three";
@@ -24,6 +24,9 @@ const server = await createServer({
 });
 const { DEVICE_LIBRARY } = await server.ssrLoadModule("/src/lib/devices.ts");
 const { buildPart } = await server.ssrLoadModule("/src/three/build-part.ts");
+const { deviceFraming, fitDistance, FRAMING, HOME_DIRECTION } = await server.ssrLoadModule(
+  "/src/three/framing.ts",
+);
 
 const OUT = "renders";
 mkdirSync(OUT, { recursive: true });
@@ -32,6 +35,8 @@ const SCALE = 0.1; // the viewer's millimetres -> scene units
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const mice = DEVICE_LIBRARY.devices.filter((d) => d.category === "mouse");
 const byId = (id) => mice.find((d) => d.id === id);
+/** Any live device, for the shots that are about the hero rather than the mice. */
+const anyById = (id) => DEVICE_LIBRARY.devices.find((d) => d.id === id);
 
 /* -------------------------------------------------------------------------- */
 /*  Scene assembly: the viewer's own explode maths                            */
@@ -584,6 +589,45 @@ function fitCamera(triangles, { azimuth, elevation, fov = 32, pad = 1.16, distan
 
 const BG = [0.014, 0.015, 0.018];
 
+/**
+ * How the model sits in the frame: the largest projected offset from the centre
+ * and where the middle of the silhouette lands, both in half-frame units, where
+ * 1 is the edge of the frame. The camera is the app's own, so this measures the
+ * app's framing rather than a convenient one made up here — a device whose
+ * explosion offsets are lopsided renders off-centre in the hero even though its
+ * bounding sphere is correct.
+ */
+function frameUse(triangles, camera, aspect) {
+  const view = new Matrix4()
+    .lookAt(camera.eye, camera.target, new Vector3(0, 1, 0))
+    .setPosition(camera.eye)
+    .invert();
+  const f = 1 / Math.tan((camera.fov * Math.PI) / 360);
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const tri of triangles) {
+    for (const point of [tri.a, tri.b, tri.c]) {
+      const v = point.clone().applyMatrix4(view);
+      const w = -v.z;
+      if (w <= 0.001) continue;
+      const x = (f * v.x) / aspect / w;
+      const y = (f * v.y) / w;
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+    }
+  }
+  return {
+    x: Math.max(Math.abs(minX), Math.abs(maxX)),
+    y: Math.max(Math.abs(minY), Math.abs(maxY)),
+    cx: (minX + maxX) / 2,
+    cy: (minY + maxY) / 2,
+  };
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Shots                                                                     */
 /* -------------------------------------------------------------------------- */
@@ -686,6 +730,53 @@ add("xray", () => {
   const camera = fitCamera(triangles, { azimuth: 0.7, elevation: 0.44, pad: 1.16, aspect: 900 / 620 });
   writePng(`${OUT}/05-xray-luna-magic-white.png`, 900, 620, raster(triangles, { width: 900, height: 620, camera, background: BG }));
   console.log(`xray: ${triangles.length} triangles`);
+});
+
+/*
+ * The landing hero, at the framing the page itself uses: a camera on the hero's
+ * home direction at the hero's own distance, looking at the origin. The hero is
+ * a flash drive now, and this is the only check that can see whether the drive
+ * fills the column it is drawn in — a wrong framing radius renders a speck or
+ * clips the cap, and neither shows up in a typecheck.
+ */
+add("hero", () => {
+  // The landing hero's drive, or whatever HERO_ID names, so the same framing
+  // can be measured for another device without editing this file.
+  const heroId = process.env.HERO_ID ?? "cruzer-blade-16";
+  const device = anyById(heroId);
+  const framing = deviceFraming(device);
+
+  for (const [label, aspect, width, height] of [
+    ["desktop", 0.99, 900, 900],
+    ["phone", 1.5, 900, 600],
+  ]) {
+    for (const [state, radius] of [
+      [0, framing.assembled],
+      [1, framing.exploded],
+    ]) {
+      const triangles = collect(device, { explode: state });
+      const distance = fitDistance(radius, FRAMING.hero.fov, aspect, FRAMING.hero.margin);
+      const camera = {
+        eye: HOME_DIRECTION.clone().multiplyScalar(distance),
+        target: new Vector3(0, 0, 0),
+        fov: FRAMING.hero.fov,
+      };
+      const used = frameUse(triangles, camera, aspect);
+      const name = `${OUT}/07-hero-${device.id}-${label}-${state ? "exploded" : "assembled"}.png`;
+      writePng(name, width, height, raster(triangles, { width, height, camera, background: BG }));
+      const edge = Math.max(used.x, used.y);
+      const drift = Math.max(Math.abs(used.cx), Math.abs(used.cy));
+      const verdict = [
+        edge > 1 ? "CLIPPED" : edge < 0.3 ? "too small" : "fits the column",
+        drift > 0.15 ? `off centre by ${(drift * 100).toFixed(0)}%` : "centred",
+      ].join(", ");
+      console.log(
+        `hero ${label} ${state ? "exploded" : "assembled"}: ${(used.x * 100).toFixed(0)}% × ${
+          (used.y * 100).toFixed(0)
+        }% of the frame at ${distance.toFixed(2)} units — ${verdict}`,
+      );
+    }
+  }
 });
 
 add("section", () => {

@@ -55,12 +55,20 @@ export function CardStage({ device, hovered, reduced }: CardStageProps) {
     explode.current = hovered ? (reduced ? 0.22 : 0.42) : 0;
   }, [hovered, reduced]);
 
+  // A card is a preview, not the subject: the canvas is a few hundred pixels
+  // tall and there may be one or two of them on screen, so it draws at device
+  // pixel ratio 1 with the small environment bake and a small shadow buffer.
+  // That is roughly a quarter of the fill rate of the viewer, and nothing in
+  // the card is big enough for the difference to be visible.
   return (
     <ViewerCanvas
       className="canvas-frame"
       cameraPosition={[start.x, start.y, start.z]}
       fov={CARD_FOV}
       loadingLabel="Loading model"
+      maxDpr={1}
+      envResolution={128}
+      shadowResolution={160}
     >
       <CardRig distance={distance} reduced={reduced} />
       <DeviceModel device={device} target={explode} interactive={false} />

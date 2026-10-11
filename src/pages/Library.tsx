@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router";
 import { motion } from "motion/react";
 import { CardStage } from "@/three/CardStage";
+import { ViewerPlaceholder } from "@/three/ViewerCanvas";
 import { DeviceGlyph } from "@/components/DeviceGlyph";
 import { useSpotlight } from "@/components/Spotlight";
 import {
@@ -12,6 +13,7 @@ import {
   type DeviceCategory,
 } from "@/lib/devices";
 import { SPRING, useReducedMotion } from "@/lib/motion";
+import { useCanvasSlot } from "@/lib/use-canvas-slot";
 
 /* -------------------------------------------------------------------------- */
 
@@ -72,10 +74,30 @@ function ScaleReference({ device }: { device: Device }) {
 
 /* -------------------------------------------------------------------------- */
 
+/**
+ * What a live card shows before its model is drawn. Only the two cards nearest
+ * the viewport are allowed a WebGL context at any moment, so this is what the
+ * rest of the shelf looks like: the same frame, the same caption, no GPU work
+ * at all. It is replaced by the model as the card comes up the screen.
+ */
+function CardPlaceholder({ device }: { device: Device }) {
+  return (
+    <div className="canvas-frame canvas-frame-plain relative h-full w-full">
+      <ViewerPlaceholder label={`${device.parts.length} parts`} />
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+
 function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
   const [hovered, setHovered] = useState(false);
   const spotlight = useSpotlight<HTMLAnchorElement>();
   const parts = getPartsInTeardownOrder(device);
+  // Two models for the whole shelf: the cards scroll past far faster than the
+  // GPU can build nineteen of them, and a browser will not keep nineteen WebGL
+  // contexts alive anyway.
+  const stage = useCanvasSlot();
 
   return (
     <motion.div
@@ -95,8 +117,15 @@ function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
           transition: "border-color 200ms linear",
         }}
       >
-        <div className="relative h-[300px] w-full overflow-hidden sm:h-[380px]">
-          <CardStage device={device} hovered={hovered} reduced={reduced} />
+        <div
+          ref={stage.hostRef}
+          className="relative h-[300px] w-full overflow-hidden sm:h-[380px]"
+        >
+          {stage.granted ? (
+            <CardStage device={device} hovered={hovered} reduced={reduced} />
+          ) : (
+            <CardPlaceholder device={device} />
+          )}
           <div className="spotlight pointer-events-none absolute inset-0" />
 
           <div className="pointer-events-none absolute left-5 top-5 flex items-center gap-2">
@@ -238,7 +267,8 @@ export default function Library() {
             <div className="md:col-span-5 md:pt-2">
               <p className="lead">
                 Every model is drawn procedurally from real component dimensions — no downloads,
-                no model files. Six mice are finished, wired and wireless; the rest are queued.
+                no model files. Thirteen flash drives and six mice are finished; the rest are
+                queued.
               </p>
             </div>
           </div>

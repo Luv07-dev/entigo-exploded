@@ -476,6 +476,11 @@ function ModelPreviewStage({ device, reduced }: { device: Device; reduced: boole
       cameraPosition={[start.x, start.y, start.z]}
       fov={FRAMING.card.fov}
       loadingLabel="Assembling"
+      // A 190px preview: full-resolution rendering would be invisible here and
+      // the scan page can show two of these at once.
+      maxDpr={1}
+      envResolution={128}
+      shadowResolution={160}
     >
       <DeviceModel device={device} target={explode.current} interactive={false} />
     </ViewerCanvas>

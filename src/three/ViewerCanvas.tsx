@@ -131,22 +131,15 @@ export function StudioLights() {
   return (
     <>
       <ambientLight intensity={0.22} />
-      {/* Key light. Casts the shadow that seats the model on the floor. */}
-      <directionalLight
-        position={[6, 11, 7]}
-        intensity={2.4}
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-camera-near={0.5}
-        shadow-camera-far={40}
-        shadow-camera-left={-8}
-        shadow-camera-right={8}
-        shadow-camera-top={8}
-        shadow-camera-bottom={-8}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.02}
-      />
+      {/*
+        The key light does not cast a shadow. Nothing in these scenes receives
+        one: the floor is a texture on an unlit plane and the parts are opaque
+        with no `receiveShadow`, so a shadow map would render every mesh a
+        second time each frame and then be thrown away. The shadow that seats
+        the model on the floor is the contact shadow below, which is cheaper and
+        follows the exploded parts.
+      */}
+      <directionalLight position={[6, 11, 7]} intensity={2.4} />
       {/* Rim light: separates the dark casing from the black ground. */}
       <directionalLight position={[-7, 3, -6]} intensity={1.1} color="#bcd0ff" />
       {/* The rim highlight: a narrow, almost grazing white light from high and
@@ -204,7 +197,14 @@ function useFloorTexture() {
  * disc that fades to black let the model sit in a lit void instead, which is
  * also why every stage can afford a white glow behind it.
  */
-export function StudioGround() {
+export function StudioGround({
+  resolution = 256,
+  frames,
+}: {
+  resolution?: number;
+  /** `1` bakes the shadow once, for a stage where only the camera moves. */
+  frames?: number;
+}) {
   const floor = useFloorTexture();
 
   return (
@@ -215,7 +215,8 @@ export function StudioGround() {
         scale={13}
         blur={2.6}
         far={5}
-        resolution={512}
+        resolution={resolution}
+        frames={frames}
         color="#000000"
       />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.63, 0]}>
@@ -239,6 +240,16 @@ export interface ViewerCanvasProps {
   loadingLabel?: string;
   /** Turn off the built-in lights when a stage provides its own. */
   lights?: boolean;
+  /**
+   * Pixel-ratio ceiling for this canvas. A model that fills the window can
+   * afford 1.5; a shelf of small previews should ask for 1, because fill rate
+   * is what an integrated GPU runs out of first.
+   */
+  maxDpr?: number;
+  /** Cube-map size of the baked studio environment. */
+  envResolution?: number;
+  /** Contact-shadow buffer size. Smaller is blurrier and much cheaper. */
+  shadowResolution?: number;
   onReady?: () => void;
   /** Fired when a click lands on nothing, used to clear a selection. */
   onPointerMissed?: () => void;
@@ -251,6 +262,9 @@ export function ViewerCanvas({
   className,
   loadingLabel = "Building the model",
   lights = true,
+  maxDpr = 1.5,
+  envResolution = 256,
+  shadowResolution = 256,
   onReady,
   onPointerMissed,
 }: ViewerCanvasProps) {
@@ -302,15 +316,7 @@ export function ViewerCanvas({
 
   return (
     <div ref={hostRef} className={className ?? "canvas-frame"}>
-      {!ready && !failure && (
-        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3">
-          <span className="label-mono skeleton-pulse">{loadingLabel}</span>
-          <div
-            className="h-px w-24 skeleton-pulse"
-            style={{ background: "linear-gradient(90deg, transparent, #444, transparent)" }}
-          />
-        </div>
-      )}
+      {!ready && !failure && <ViewerPlaceholder label={loadingLabel} />}
 
       <CanvasErrorBoundary
         renderFallback={fallback}
@@ -318,8 +324,7 @@ export function ViewerCanvas({
       >
         <Canvas
           frameloop={frameloop}
-          dpr={[1, 2]}
-          shadows
+          dpr={[1, maxDpr]}
           gl={{
             antialias: true,
             alpha: true,
@@ -344,8 +349,8 @@ export function ViewerCanvas({
         >
           <Suspense fallback={null}>
             {lights && <StudioLights />}
-            <StudioEnvironment />
-            <StudioGround />
+            <StudioEnvironment resolution={envResolution} />
+            <StudioGround resolution={shadowResolution} />
             {children}
           </Suspense>
         </Canvas>
@@ -384,6 +389,25 @@ export function SectionCut({ at }: { at: number | null }) {
   }, [gl, at]);
 
   return null;
+}
+
+/**
+ * The plate shown while a model is on its way: the same caption and the same
+ * pulse the canvas itself draws, so a page that holds a canvas back until a
+ * GPU slot is free does not look like a different page while it waits.
+ */
+export function ViewerPlaceholder({ label }: { label: string }) {
+  return (
+    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3">
+      <span className="label-mono skeleton-pulse" style={{ color: "var(--text-tertiary)" }}>
+        {label}
+      </span>
+      <div
+        className="h-px w-24 skeleton-pulse"
+        style={{ background: "linear-gradient(90deg, transparent, #444, transparent)" }}
+      />
+    </div>
+  );
 }
 
 export function ViewerFallback({

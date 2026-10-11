@@ -428,21 +428,29 @@ check(
 );
 
 /*
- * The landing page opens one mouse by id, and it renders nothing without it:
- * when the library was rebuilt with these five mice the hero still named the
- * mouse it used to, so the page came up blank. The id the page names has to be
- * a live mouse, and the page has to have a fallback for when it is not.
+ * The landing page opens one device by id, and it renders nothing without it:
+ * when the library was rebuilt the hero still named the device it used to, so
+ * the page came up blank. The id the page names has to be a live device, and
+ * the page has to have its own fallback for when it is not. The hero is a cap
+ * drive rather than a mouse now, so this is checked against the library rather
+ * than against the mice.
  */
 const landingSource = readFileSync(new URL("./src/pages/Landing.tsx", import.meta.url), "utf8");
-const heroId = landingSource.match(/const FIRST_MOUSE = "([^"]+)"/)?.[1] ?? "";
+const heroId = landingSource.match(/const FIRST_DRIVE = "([^"]+)"/)?.[1] ?? "";
+const heroDevice = DEVICE_LIBRARY.devices.find((device) => device.id === heroId);
 check(
-  `${heroId}: the landing page opens a mouse that exists`,
-  mice.some((device) => device.id === heroId),
-  heroId || "no FIRST_MOUSE found",
+  `${heroId}: the landing page opens a live device`,
+  heroDevice?.status === "live",
+  heroId || "no FIRST_DRIVE found",
 );
 check(
-  "the landing page falls back to a live mouse rather than rendering nothing",
-  /DEVICE_LIBRARY\.devices\.find\(\(d\) => d\.category === "mouse" && d\.status === "live"\)/.test(
+  "the landing page opens a flash drive",
+  heroDevice?.category === "pendrive",
+  heroDevice?.category ?? "no device",
+);
+check(
+  "the landing page falls back to a live drive rather than rendering nothing",
+  /DEVICE_LIBRARY\.devices\.find\(\s*\(d\) => d\.category === "pendrive" && d\.status === "live",?\s*\)/.test(
     landingSource,
   ),
 );

@@ -434,7 +434,13 @@
       rgba(255, 255, 255, 0.04) 44%,
       rgba(255, 255, 255, 0) 70%
     );
-    filter: blur(40px);
+    /*
+     * 18px, not 40: the gradient already fades to nothing at 70%, so most of a
+     * 40px blur was spreading a soft edge that no one can see, and a blurred
+     * layer this wide is re-rastered on every frame the drift animation scales
+     * it. Below 20px the glow is identical to the eye on black.
+     */
+    filter: blur(18px);
   }
 
   /* The closing glow is the faintest of the three: 5% white. */

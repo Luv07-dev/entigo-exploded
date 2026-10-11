@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { HeroStage } from "@/three/HeroStage";
+import { ViewerPlaceholder } from "@/three/ViewerCanvas";
+import { useCanvasSlot } from "@/lib/use-canvas-slot";
 import { Section, SectionHeader, SectionLabel } from "@/components/Section";
 import { DeviceGlyph } from "@/components/DeviceGlyph";
 import { useSpotlight } from "@/components/Spotlight";
@@ -26,44 +28,48 @@ interface Stage {
 }
 
 /**
- * The mouse the page opens with. The library ids are the config ids, so this is
- * the same model the explorer, the library card and the scan fallback open.
+ * The drive the page opens with, and the simplest peripheral in the library: a
+ * cap, a clip, two moulded halves, a folded steel plug and one board. The
+ * library ids are the config ids, so this is the same model the explorer, the
+ * library card and the scan fallback open.
  */
-const FIRST_MOUSE = "dusk-matte-100";
+const FIRST_DRIVE = "cruzer-blade-16";
 
 /**
  * The hero needs a model to draw, and the page is the product: if the id above
- * ever stops naming a live mouse, open the first one in the library rather than
+ * ever stops naming a live drive, open the first one in the library rather than
  * rendering nothing at all.
  */
 function heroDevice(): Device {
-  const named = getDevice(FIRST_MOUSE);
+  const named = getDevice(FIRST_DRIVE);
   if (named) return named;
-  const fallback = DEVICE_LIBRARY.devices.find((d) => d.category === "mouse" && d.status === "live");
-  if (!fallback) throw new Error("The device library has no live mouse to open.");
+  const fallback = DEVICE_LIBRARY.devices.find(
+    (d) => d.category === "pendrive" && d.status === "live",
+  );
+  if (!fallback) throw new Error("The device library has no live flash drive to open.");
   return fallback;
 }
 
 const STAGES: Stage[] = [
   {
     label: "Assembled",
-    title: "A mouse, closed.",
-    body: "Two moulded halves, four hidden screws under the feet, and a fixed cord clipped inside. Nothing inside is visible yet.",
+    title: "A flash drive, closed.",
+    body: "Two glossy halves clipped together, a red cap on the plug, and the board held inside on its ribs. Nothing inside is visible yet.",
   },
   {
-    label: "Shell and buttons",
-    title: "The outside is a hand, not a box.",
-    body: "The top shell is a lofted curve — low at the front, a hump under the palm, a soft tail at the back. The two buttons are separate plates under it, not sculpted into the shell.",
+    label: "Cap and clip",
+    title: "The cap is the only part that moves.",
+    body: "A moulded polycarbonate cap, and a strip of spring steel pressed into it. The clip pinches the plug shell, and that pinch is the only thing holding the cap on.",
   },
   {
-    label: "Board and sensor",
-    title: "One small board does most of it.",
-    body: "A PCB the length of the body, two microswitches, a slotted scroll encoder, and a downward-facing optical sensor looking out through a window in the shell.",
+    label: "Shell, plug and board",
+    title: "Two halves around a folded tube.",
+    body: "The casings meet on a seam along both long edges. The plug is a folded steel shell soldered to the front of the board, which sits on the ribs inside the lower half.",
   },
   {
     label: "Everything",
-    title: "Seventeen parts, under a hand.",
-    body: "PTFE feet, four hidden screws, the cable clamp, the wordmark printed on the crown, the cable and its USB-A plug. That is the whole mouse.",
+    title: "Thirteen parts, one of them a chip.",
+    body: "A lanyard eye, a contact plate, six passives, a crystal, an activity LED, one TSOP-48 flash package and a QFN-32 controller. That is the whole drive.",
   },
 ];
 
@@ -166,12 +172,12 @@ function Hero({
 
                 <p className="lead mt-6 max-w-md">
                   Entigo pulls peripherals apart in 3D and explains what each piece
-                  does. Start with a wired office mouse.
+                  does. Start with the flash drive in your pocket.
                 </p>
 
                 <div className="mt-9 flex flex-wrap items-center gap-3">
                   <Link to={`/explorer/${device.id}`} className="btn btn-primary">
-                    Open the mouse
+                    Open the drive
                   </Link>
                   <Link to="/library" className="btn btn-ghost">
                     Browse the library
@@ -364,6 +370,10 @@ function InsideSection({ device }: { device: Device }) {
 function HowItWorks({ device, reduced }: { device: Device; reduced: boolean }) {
   // One number explodes the whole device; here it is simply held open.
   const explode = useRef(0.34);
+  // The page already has a live canvas at the top of it, so this second one is
+  // held back until the section is nearly on screen. Opening the page therefore
+  // builds one model and one WebGL context, not two.
+  const stage = useCanvasSlot({ margin: "240px" });
 
   return (
     <Section id="how">
@@ -372,8 +382,8 @@ function HowItWorks({ device, reduced }: { device: Device; reduced: boolean }) {
           <SectionLabel>How the models are made</SectionLabel>
           <h2 className="display-2 headline-fade mt-5">Real dimensions.</h2>
           <p className="lead mt-6 max-w-lg">
-            A USB-A plug is 12.0 × 4.5 × 12.0 mm. A mouse PCB is about 108 × 1.1 mm. A
-            microswitch is about 5.5 × 4.5 × 5 mm. Every part uses the size of the real
+            A USB-A plug is 12.0 × 4.5 × 12.0 mm. A flash drive board is about 30 × 0.8 mm.
+            A TSOP-48 flash package is 15 × 11 mm. Every part uses the size of the real
             component.
           </p>
           <p className="body-quiet mt-6 max-w-lg">
@@ -385,21 +395,28 @@ function HowItWorks({ device, reduced }: { device: Device; reduced: boolean }) {
             className="mono mt-10 flex flex-wrap gap-x-6 gap-y-2 text-[11px] uppercase tracking-widest"
             style={{ color: "var(--text-tertiary)" }}
           >
-            <span>plate 1.1 mm FR-4</span>
-            <span>microswitch 5.5 × 4.5 mm</span>
+            <span>plate 0.8 mm FR-4</span>
+            <span>TSOP-48 15 × 11 mm</span>
             <span>tolerance ±0.2 mm</span>
           </div>
         </div>
 
         <div className="md:col-span-5 md:col-start-8">
           <div className="md:sticky md:top-[calc(var(--nav-height)+40px)]">
-            <div className="relative h-[300px] w-full md:h-[440px]">
-              <HeroStage
-                device={device}
-                explode={explode}
-                reduced={reduced}
-                className="canvas-frame canvas-frame-plain relative h-full w-full"
-              />
+            <div
+              ref={stage.hostRef}
+              className="canvas-frame canvas-frame-plain relative h-[300px] w-full md:h-[440px]"
+            >
+              {stage.granted ? (
+                <HeroStage
+                  device={device}
+                  explode={explode}
+                  reduced={reduced}
+                  className="canvas-frame canvas-frame-plain h-full w-full"
+                />
+              ) : (
+                <ViewerPlaceholder label="Exploded view" />
+              )}
             </div>
             <p className="label-mono mt-5">Exploded · drag to rotate</p>
           </div>
@@ -470,7 +487,7 @@ function CategoriesSection() {
     <Section id="categories">
       <SectionHeader
         label="The library"
-        title="One live. Five next."
+        title="Two live. Four next."
         body="The viewer, the part list and the teardown guide are all device-agnostic. Adding a category is a data change."
         aside={
           <div className="flex md:justify-end">
@@ -562,8 +579,8 @@ function FinalCTA() {
       <div className="relative flex flex-col items-center text-center">
         <h2 className="display-2 headline-fade">Pick a peripheral. Pull it apart.</h2>
         <div className="mt-10">
-          <Link to={`/explorer/${FIRST_MOUSE}`} className="btn btn-primary">
-            Open the mouse
+          <Link to={`/explorer/${FIRST_DRIVE}`} className="btn btn-primary">
+            Open the drive
           </Link>
         </div>
       </div>

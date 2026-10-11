@@ -18,9 +18,13 @@ export function SiteNav() {
     <header
       className="sticky top-0 z-50 w-full"
       style={{
-        backdropFilter: "saturate(180%) blur(14px)",
-        WebkitBackdropFilter: "saturate(180%) blur(14px)",
-        backgroundColor: "rgba(0,0,0,0.7)",
+        // A frosted bar over a page with a live 3D canvas behind it is one of
+        // the most expensive things on the site: the browser re-filters the
+        // strip every frame the model moves. 8px is still glass, and it costs
+        // a fraction of what 14px does on a machine without a discrete GPU.
+        backdropFilter: "saturate(150%) blur(8px)",
+        WebkitBackdropFilter: "saturate(150%) blur(8px)",
+        backgroundColor: "rgba(0,0,0,0.8)",
         borderBottom: "1px solid var(--hairline)",
       }}
     >
