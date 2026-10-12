@@ -13,7 +13,7 @@
  *   4. every part's position/normal/index ranges are contiguous and the right
  *      size for its declared vertex and triangle count.
  *
- * Run: bun g502-verify.mjs
+ * Run: bun g502-verify.mjs [path]   (default mouse-g502.js)
  */
 import { readFileSync } from "node:fs";
 import { inflateRawSync } from "node:zlib";
@@ -26,7 +26,8 @@ function check(name, condition, detail = "") {
   else failures.push(`${name}${detail ? ` — ${detail}` : ""}`);
 }
 
-const source = readFileSync(new URL("./mouse-g502.js", import.meta.url), "utf8");
+const target = process.argv[2] ?? "mouse-g502.js";
+const source = readFileSync(target, "utf8");
 
 /* 1. The file must be a complete statement. */
 const sandbox = { window: {} };
@@ -35,7 +36,7 @@ try {
   runInNewContext(source, sandbox);
 } catch (error) {
   parsed = false;
-  failures.push(`mouse-g502.js does not parse — ${error.message}`);
+  failures.push(`${target} does not parse — ${error.message}`);
 }
 check("file parses as JavaScript", parsed);
 
@@ -87,7 +88,13 @@ if (model) {
     check(`${name}: position range is nv * ${width}`, part.p[1] === part.nv * width, `${part.p[1]} vs ${part.nv * width}`);
     check(`${name}: normal range is nv * 2`, part.q[1] === part.nv * 2, `${part.q[1]} vs ${part.nv * 2}`);
     check(`${name}: normals follow positions`, part.q[0] === part.p[0] + part.p[1], `${part.q[0]} vs ${part.p[0] + part.p[1]}`);
-    check(`${name}: indices follow normals`, part.i[0] === part.q[0] + part.q[1], `${part.i[0]} vs ${part.q[0] + part.q[1]}`);
+    // The index segment is padded to an even byte count, so it starts at the
+    // end of the normals or within a byte or two of it — never before.
+    check(
+      `${name}: indices follow normals`,
+      part.i[0] >= part.q[0] + part.q[1] && part.i[0] <= part.q[0] + part.q[1] + 2,
+      `${part.i[0]} vs ${part.q[0] + part.q[1]}`,
+    );
     // A varint index stream takes at least one byte per index and at most two
     // for any delta a 16-bit vertex count can hold; segments are padded, so a
     // part may start a byte or two past the previous one but never inside it.
@@ -103,7 +110,7 @@ if (model) {
   check("last part ends at the declared buffer end", cursor === declaredBytes, `${cursor} vs ${declaredBytes}`);
 
   console.log(
-    `${parts.length} parts · ${parts.reduce((n, p) => n + p.nv, 0)} vertices · ${parts.reduce((n, p) => n + p.nt, 0)} triangles · ${declaredBytes} buffer bytes declared`,
+    `${target}: ${parts.length} parts · ${parts.reduce((n, p) => n + p.nv, 0)} vertices · ${parts.reduce((n, p) => n + p.nt, 0)} triangles · ${declaredBytes} buffer bytes declared`,
   );
 }
 
