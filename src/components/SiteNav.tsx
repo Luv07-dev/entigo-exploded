@@ -18,13 +18,13 @@ export function SiteNav() {
     <header
       className="sticky top-0 z-50 w-full"
       style={{
-        // A frosted bar over a page with a live 3D canvas behind it is one of
-        // the most expensive things on the site: the browser re-filters the
-        // strip every frame the model moves. 8px is still glass, and it costs
-        // a fraction of what 14px does on a machine without a discrete GPU.
-        backdropFilter: "saturate(150%) blur(8px)",
-        WebkitBackdropFilter: "saturate(150%) blur(8px)",
-        backgroundColor: "rgba(0,0,0,0.8)",
+        // No backdrop filter. A frosted bar over a page with a live 3D canvas
+        // behind it is one of the most expensive things on the site: the
+        // browser re-filters the whole strip every single frame the model
+        // moves, and this one is pinned over every page. Opaque black is what
+        // the blur was resolving to anyway — there is nothing behind it but
+        // the page's own black.
+        backgroundColor: "rgba(0,0,0,0.94)",
         borderBottom: "1px solid var(--hairline)",
       }}
     >

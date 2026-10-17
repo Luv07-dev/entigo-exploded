@@ -76,6 +76,16 @@ export function stepSpring(
 export const clamp = (value: number, min = 0, max = 1): number =>
   value < min ? min : value > max ? max : value;
 
+/**
+ * True once a spring has come to rest with nothing left to do. `stepSpring`
+ * snaps to the target when it is within tolerance, so an at-rest spring reads
+ * exactly equal to its target — which is what lets a render loop stop instead
+ * of drawing the same frame at 60 Hz forever.
+ */
+export function springSettled(state: SpringState): boolean {
+  return state.value === state.target && state.velocity === 0;
+}
+
 export const clamp01 = (value: number): number => clamp(value, 0, 1);
 
 export const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;

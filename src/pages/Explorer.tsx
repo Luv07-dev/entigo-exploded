@@ -80,9 +80,10 @@ function ExplodeControl({
     <div
       className="flex items-center gap-3 rounded-full px-3 py-2"
       style={{
-        background: "rgba(10,10,12,0.82)",
-        backdropFilter: "blur(14px)",
-        WebkitBackdropFilter: "blur(14px)",
+        // Opaque, not frosted: a backdrop filter under a live canvas is
+        // re-filtered every frame the model turns, and this bar sits directly
+        // over it.
+        background: "rgba(10,10,12,0.97)",
         border: "1px solid var(--hairline)",
       }}
     >

@@ -2,34 +2,48 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import type { PerspectiveCamera } from "three";
 import { DeviceModel } from "./DeviceModel";
-import { ViewerCanvas } from "./ViewerCanvas";
+import { ViewerCanvas, type CaptureRequest } from "./ViewerCanvas";
 import { FRAMING, HOME_DIRECTION, deviceFraming, fitDistance } from "./framing";
 import type { Device } from "@/lib/devices";
 
 const CARD_FOV = FRAMING.card.fov;
 const CARD_MARGIN = FRAMING.card.margin;
 
-function CardRig({
-  distance,
-  reduced,
-}: {
-  distance: number;
-  reduced: boolean;
-}) {
+/** The card's one camera pose, shared by the live rig and the still image. */
+const CARD_ANGLE = 0.85;
+const CARD_POLAR = 1.18;
+
+function placeCardCamera(camera: PerspectiveCamera, distance: number, angle: number) {
+  camera.position.set(
+    distance * Math.sin(CARD_POLAR) * Math.sin(angle),
+    distance * Math.cos(CARD_POLAR),
+    distance * Math.sin(CARD_POLAR) * Math.cos(angle),
+  );
+  camera.lookAt(0, 0, 0);
+}
+
+/**
+ * The card's camera. A spinning card is a live card — the cursor is over it —
+ * and while it spins it keeps asking for frames; the moment it stops (a still,
+ * or reduced motion) it places the camera once and asks for nothing.
+ */
+function CardRig({ distance, spin }: { distance: number; spin: boolean }) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
-  const angle = useRef(0.85);
+  const invalidate = useThree((state) => state.invalidate);
+  const angle = useRef(CARD_ANGLE);
+
+  useEffect(() => {
+    if (spin) return;
+    placeCardCamera(camera, distance, angle.current);
+    invalidate();
+  }, [spin, camera, distance, invalidate]);
 
   useFrame((_state, delta) => {
+    if (!spin) return;
     const dt = Math.min(delta, 1 / 20);
-    if (!reduced) angle.current += dt * 0.16;
-
-    const polar = 1.18;
-    camera.position.set(
-      distance * Math.sin(polar) * Math.sin(angle.current),
-      distance * Math.cos(polar),
-      distance * Math.sin(polar) * Math.cos(angle.current),
-    );
-    camera.lookAt(0, 0, 0);
+    angle.current += dt * 0.16;
+    placeCardCamera(camera, distance, angle.current);
+    invalidate();
   });
 
   return null;
@@ -39,13 +53,33 @@ export interface CardStageProps {
   device: Device;
   hovered: boolean;
   reduced: boolean;
+  /** Set to take a still image of this card instead of running it live. */
+  capture?: CaptureRequest;
+  /** Fired once the canvas has drawn its first frame. */
+  onReady?: () => void;
+  /**
+   * Frame class for the canvas. The library passes the transparent one, so the
+   * still image behind it stays visible until the live model has drawn and can
+   * cross-fade in, rather than a black plate appearing under the cursor.
+   */
+  className?: string;
 }
 
 /**
- * The live card on the library page. Same model, same headroom: hovering lifts
- * the cap and shell off so the card previews what the explorer does.
+ * A card on the library page. It is only ever mounted for the card the cursor
+ * is over: the still image holds the shelf, and this is what appears on top of
+ * it, spins, and takes the cap and shell off so the card previews what the
+ * explorer does. Unmounting it takes the renderer, every geometry, every
+ * material and the WebGL context with it — see `ViewerCanvas`.
  */
-export function CardStage({ device, hovered, reduced }: CardStageProps) {
+export function CardStage({
+  device,
+  hovered,
+  reduced,
+  capture,
+  onReady,
+  className = "canvas-frame",
+}: CardStageProps) {
   const framing = useMemo(() => deviceFraming(device), [device]);
   const distance = fitDistance(framing.assembled, CARD_FOV, 1.35, CARD_MARGIN);
   const explode = useRef(0);
@@ -55,23 +89,29 @@ export function CardStage({ device, hovered, reduced }: CardStageProps) {
     explode.current = hovered ? (reduced ? 0.22 : 0.42) : 0;
   }, [hovered, reduced]);
 
-  // A card is a preview, not the subject: the canvas is a few hundred pixels
-  // tall and there may be one or two of them on screen, so it draws at device
-  // pixel ratio 1 with the small environment bake and a small shadow buffer.
-  // That is roughly a quarter of the fill rate of the viewer, and nothing in
-  // the card is big enough for the difference to be visible.
+  // 1.5, not 2: a card is a preview and fill rate is what an integrated GPU
+  // runs out of first. No contact shadow either — it is a second pass over the
+  // whole model every frame, and the card already sits on a black plate.
   return (
     <ViewerCanvas
-      className="canvas-frame"
+      className={className}
       cameraPosition={[start.x, start.y, start.z]}
       fov={CARD_FOV}
       loadingLabel="Loading model"
-      maxDpr={1}
+      maxDpr={1.5}
       envResolution={128}
       shadowResolution={160}
+      shadows={false}
+      capture={capture}
+      onReady={onReady}
     >
-      <CardRig distance={distance} reduced={reduced} />
-      <DeviceModel device={device} target={explode} interactive={false} />
+      <CardRig distance={distance} spin={capture === undefined && !reduced} />
+      <DeviceModel
+        device={device}
+        target={explode}
+        interactive={false}
+        snap={capture !== undefined}
+      />
     </ViewerCanvas>
   );
 }

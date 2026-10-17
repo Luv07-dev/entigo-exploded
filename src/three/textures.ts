@@ -265,6 +265,62 @@ function paintBoard(ctx: CanvasRenderingContext2D, plan: PcbPlan, channel: Chann
   }
 }
 
+/*
+ * v / 255 for every byte value, so the finite difference below does not divide
+ * four times per pixel. A table lookup is the same double the division would
+ * produce, so the map that comes out is unchanged to the last byte.
+ */
+const OVER_255 = new Float64Array(256);
+for (let value = 0; value < 256; value += 1) OVER_255[value] = value / 255;
+
+/**
+ * Height → normal, by finite difference over the height plane.
+ *
+ * A 2048 x 2048 board is four million pixels, generated on the main thread the
+ * first time a device is drawn, so this loop is the single most expensive piece
+ * of code in the app: it has to run at the speed of a memory walk, not of a
+ * function call per sample. Three things make it do that — the height plane is
+ * read once into a byte per pixel, so no sample is a call and no read steps four
+ * bytes at a time; the neighbouring offsets are clamped once per row and once
+ * per pixel instead of inside the sampler; and `/ 255` comes from a table.
+ *
+ * The output is byte-for-byte what the straightforward version produced, which
+ * is checked in perf-check.mjs: same picture, a fraction of the time.
+ */
+export function boardNormalMap(
+  height: Uint8ClampedArray,
+  width: number,
+  tall: number,
+  strength = 2.2,
+): Uint8ClampedArray {
+  const out = new Uint8ClampedArray(width * tall * 4);
+  const plane = new Uint8Array(width * tall);
+  for (let i = 0; i < plane.length; i += 1) plane[i] = height[i * 4];
+
+  for (let y = 0; y < tall; y += 1) {
+    const row = y * width;
+    // Clamped neighbours, so the border samples the edge pixel the way the
+    // sampler used to: the map cannot darken at the edges of the board.
+    const up = (y > 0 ? y - 1 : 0) * width;
+    const down = (y < tall - 1 ? y + 1 : tall - 1) * width;
+
+    for (let x = 0; x < width; x += 1) {
+      const left = x > 0 ? x - 1 : 0;
+      const right = x < width - 1 ? x + 1 : width - 1;
+      const dx = (OVER_255[plane[row + right]] - OVER_255[plane[row + left]]) * strength;
+      const dy = (OVER_255[plane[down + x]] - OVER_255[plane[up + x]]) * strength;
+      const length = Math.sqrt(dx * dx + dy * dy + 1);
+      const index = (row + x) * 4;
+      out[index] = Math.round(((-dx / length) * 0.5 + 0.5) * 255);
+      out[index + 1] = Math.round(((-dy / length) * 0.5 + 0.5) * 255);
+      out[index + 2] = Math.round((1 / length) * 127 + 128);
+      out[index + 3] = 255;
+    }
+  }
+
+  return out;
+}
+
 export interface PcbMaps {
   map: Texture;
   roughnessMap: Texture;
@@ -311,24 +367,15 @@ export function pcbMaps(plan: PcbPlan): PcbMaps | null {
 
   const height = heightCtx.getImageData(0, 0, PCB_TEXTURE_WIDTH, PCB_TEXTURE_HEIGHT);
   const normal = normalCtx.createImageData(PCB_TEXTURE_WIDTH, PCB_TEXTURE_HEIGHT);
-  const strength = 2.2;
-  const at = (x: number, y: number) => {
-    const cx0 = Math.max(0, Math.min(PCB_TEXTURE_WIDTH - 1, x));
-    const cy0 = Math.max(0, Math.min(PCB_TEXTURE_HEIGHT - 1, y));
-    return height.data[(cy0 * PCB_TEXTURE_WIDTH + cx0) * 4] / 255;
-  };
-  for (let y = 0; y < PCB_TEXTURE_HEIGHT; y += 1) {
-    for (let x = 0; x < PCB_TEXTURE_WIDTH; x += 1) {
-      const dx = (at(x + 1, y) - at(x - 1, y)) * strength;
-      const dy = (at(x, y + 1) - at(x, y - 1)) * strength;
-      const length = Math.hypot(dx, dy, 1);
-      const index = (y * PCB_TEXTURE_WIDTH + x) * 4;
-      normal.data[index] = Math.round(((-dx / length) * 0.5 + 0.5) * 255);
-      normal.data[index + 1] = Math.round(((-dy / length) * 0.5 + 0.5) * 255);
-      normal.data[index + 2] = Math.round((1 / length / 1) * 127 + 128);
-      normal.data[index + 3] = 255;
-    }    normalCtx.putImageData(normal, 0, 0);
-  }
+  normal.data.set(boardNormalMap(height.data, PCB_TEXTURE_WIDTH, PCB_TEXTURE_HEIGHT));
+  /*
+   * One upload for the whole map. This used to sit inside the row loop: the
+   * entire 2048 x 2048 buffer was pushed into the canvas once per row, 2048
+   * times over, which is 34 GB of canvas writes for a single board and seconds
+   * of blocked main thread every time one was drawn. That was the freeze — the
+   * library photographs a board per card and the home page one at load.
+   */
+  normalCtx.putImageData(normal, 0, 0);
 
   const map = texture(colorCanvas, `${key}:map`, { srgb: true });
   const roughnessMap = texture(roughCanvas, `${key}:rough`);

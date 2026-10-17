@@ -1,4 +1,4 @@
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import {
   Component,
@@ -25,17 +25,29 @@ import { MODEL_SCALE } from "./framing";
 
 export function detectWebGL(): boolean {
   if (typeof window === "undefined") return false;
+  // Once per session, not once per canvas. The probe itself takes a WebGL
+  // context, and a browser keeps only a handful alive: a page that asked this
+  // question five times used to hold five of them before it drew anything.
+  if (webglSupport !== null) return webglSupport;
   try {
     const canvas = document.createElement("canvas");
     const context =
       canvas.getContext("webgl2") ??
       canvas.getContext("webgl") ??
       canvas.getContext("experimental-webgl");
-    return Boolean(context);
+    webglSupport = Boolean(context);
+    if (context) {
+      // Hand the probe's context straight back. It is never drawn into.
+      const lose = (context as WebGLRenderingContext).getExtension("WEBGL_lose_context");
+      lose?.loseContext();
+    }
   } catch {
-    return false;
+    webglSupport = false;
   }
+  return webglSupport;
 }
+
+let webglSupport: boolean | null = null;
 
 /* -------------------------------------------------------------------------- */
 /*  Error boundary for the canvas                                             */
@@ -162,7 +174,7 @@ export function StudioLights() {
  * an edge you can see, and the point of this one is that you cannot.
  */
 function useFloorTexture() {
-  return useMemo(() => {
+  const texture = useMemo(() => {
     const size = 512;
     const canvas = document.createElement("canvas");
     canvas.width = size;
@@ -183,10 +195,28 @@ function useFloorTexture() {
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, size, size);
     }
-    const texture = new CanvasTexture(canvas);
-    texture.colorSpace = SRGBColorSpace;
-    return texture;
+    const map = new CanvasTexture(canvas);
+    map.colorSpace = SRGBColorSpace;
+    return map;
   }, []);
+
+  // The floor is drawn into a canvas per canvas host, so it has to go back when
+  // the host does — it is the one texture in a stage that is not shared. The
+  // deferred check is the same one `DeviceModel` uses: React's StrictMode
+  // mount/unmount/mount must not tear it down on the way through.
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    const owned = texture;
+    return () => {
+      alive.current = false;
+      queueMicrotask(() => {
+        if (!alive.current) owned.dispose();
+      });
+    };
+  }, [texture]);
+
+  return texture;
 }
 
 /**
@@ -196,29 +226,37 @@ function useFloorTexture() {
  * square with a hard edge once the camera was framed correctly. A shadow and a
  * disc that fades to black let the model sit in a lit void instead, which is
  * also why every stage can afford a white glow behind it.
+ *
+ * `shadows={false}` keeps the disc and drops the shadow pass: a shelf of card
+ * previews does not need one, and a contact shadow is a second render of the
+ * whole model from below, every frame.
  */
 export function StudioGround({
   resolution = 256,
   frames,
+  shadows = true,
 }: {
   resolution?: number;
   /** `1` bakes the shadow once, for a stage where only the camera moves. */
   frames?: number;
+  shadows?: boolean;
 }) {
   const floor = useFloorTexture();
 
   return (
     <>
-      <ContactShadows
-        position={[0, -0.62, 0]}
-        opacity={0.7}
-        scale={13}
-        blur={2.6}
-        far={5}
-        resolution={resolution}
-        frames={frames}
-        color="#000000"
-      />
+      {shadows && (
+        <ContactShadows
+          position={[0, -0.62, 0]}
+          opacity={0.7}
+          scale={13}
+          blur={2.6}
+          far={5}
+          resolution={resolution}
+          frames={frames}
+          color="#000000"
+        />
+      )}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.63, 0]}>
         <circleGeometry args={[4.4, 64]} />
         <meshBasicMaterial map={floor} transparent depthWrite={false} toneMapped={false} />
@@ -231,6 +269,18 @@ export function StudioGround({
 /*  Canvas wrapper                                                            */
 /* -------------------------------------------------------------------------- */
 
+export interface CaptureRequest {
+  /**
+   * Frames drawn before the still is taken. The model needs a frame or two to
+   * settle (parts are placed by the frame loop, the environment is baked on the
+   * first frame), and the drawing buffer is read from the frame before, so a
+   * couple of frames of headroom is the difference between a still and a blur.
+   */
+  frames?: number;
+  /** Called once with an object URL for the captured PNG. */
+  onCaptured: (url: string) => void;
+}
+
 export interface ViewerCanvasProps {
   children: ReactNode;
   cameraPosition?: [number, number, number];
@@ -241,18 +291,73 @@ export interface ViewerCanvasProps {
   /** Turn off the built-in lights when a stage provides its own. */
   lights?: boolean;
   /**
-   * Pixel-ratio ceiling for this canvas. A model that fills the window can
-   * afford 1.5; a shelf of small previews should ask for 1, because fill rate
-   * is what an integrated GPU runs out of first.
+   * Pixel-ratio ceiling for this canvas. The main viewer is allowed 2; a card or
+   * any preview is held at 1.5, because fill rate is what an integrated GPU runs
+   * out of first and a preview is never worth the third pixel.
    */
   maxDpr?: number;
   /** Cube-map size of the baked studio environment. */
   envResolution?: number;
   /** Contact-shadow buffer size. Smaller is blurrier and much cheaper. */
   shadowResolution?: number;
+  /** Off for cards and thumbnails: a contact shadow is a second pass per frame. */
+  shadows?: boolean;
+  /**
+   * Render a handful of frames and hand back the pixels, then stop. This is how
+   * a card gets its still image: one real render of the real model, captured
+   * once, after which the canvas can be thrown away entirely.
+   */
+  capture?: CaptureRequest;
   onReady?: () => void;
   /** Fired when a click lands on nothing, used to clear a selection. */
   onPointerMissed?: () => void;
+}
+
+/**
+ * One frame whenever the canvas becomes live again.
+ *
+ * A demand loop stops itself dead when nothing asks for a frame, and nothing
+ * asks on the way back: scrolling a card up the page, or bringing a tab to the
+ * front, would otherwise show whatever was last drawn — or nothing at all.
+ */
+function DemandWake({ live }: { live: boolean }) {
+  const invalidate = useThree((state) => state.invalidate);
+
+  useEffect(() => {
+    if (live) invalidate();
+  }, [live, invalidate]);
+
+  return null;
+}
+
+/**
+ * Draws a fixed number of frames and hands the pixels over.
+ *
+ * It reads the canvas rather than the render target because a card's still is a
+ * picture of exactly what the live canvas shows, at the size it is shown in —
+ * no second scene, no second camera, no chance of the still drifting away from
+ * the model it stands in for.
+ */
+function CaptureFrames({ frames, onCaptured }: { frames: number; onCaptured: (url: string) => void }) {
+  const gl = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
+  const drawn = useRef(0);
+  const done = useRef(false);
+
+  useFrame(() => {
+    if (done.current) return;
+    drawn.current += 1;
+    if (drawn.current < frames) {
+      invalidate();
+      return;
+    }
+    done.current = true;
+    gl.domElement.toBlob((blob) => {
+      if (blob) onCaptured(URL.createObjectURL(blob));
+    }, "image/png");
+  });
+
+  return null;
 }
 
 export function ViewerCanvas({
@@ -262,26 +367,34 @@ export function ViewerCanvas({
   className,
   loadingLabel = "Building the model",
   lights = true,
-  maxDpr = 1.5,
+  maxDpr = 2,
   envResolution = 256,
   shadowResolution = 256,
+  shadows = true,
+  capture,
   onReady,
   onPointerMissed,
 }: ViewerCanvasProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [supported] = useState(detectWebGL);
-  const [inView, setInView] = useState(true);
+  const [inView, setInView] = useState(false);
   const [tabVisible, setTabVisible] = useState(true);
   const [ready, setReady] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
-  // Pause rendering when the canvas scrolls out of view or the tab is hidden.
+  // Nothing renders until the canvas is on screen and the tab is in front of
+  // the user. Both are edges, not polls: the observer fires on scroll and the
+  // visibility event fires on a tab switch, so a backgrounded page is drawing
+  // nothing at all.
   useEffect(() => {
     const el = hostRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setInView(true);
+      return;
+    }
     const observer = new IntersectionObserver(
       (entries) => setInView(entries.some((entry) => entry.isIntersecting)),
-      { rootMargin: "160px" },
+      { rootMargin: "120px" },
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -294,7 +407,13 @@ export function ViewerCanvas({
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
 
-  const frameloop = inView && tabVisible ? "always" : "never";
+  const live = inView && tabVisible;
+  // Demand, not always: a frame is drawn when something asks for one. A stage
+  // asks while it is actually moving and stops asking when it is not, so a
+  // still scene costs nothing after its first frame. Off screen or in a hidden
+  // tab the loop is not merely idle, it is stopped.
+  const frameloop = live ? "demand" : "never";
+  const dpr = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio || 1, maxDpr);
 
   const fallback = (message: string) => (
     <ViewerFallback
@@ -324,12 +443,14 @@ export function ViewerCanvas({
       >
         <Canvas
           frameloop={frameloop}
-          dpr={[1, maxDpr]}
+          dpr={dpr}
           gl={{
             antialias: true,
             alpha: true,
             powerPreference: "high-performance",
             failIfMajorPerformanceCaveat: false,
+            // Only a capture needs the buffer after the frame that drew it.
+            preserveDrawingBuffer: Boolean(capture),
           }}
           camera={{ position: cameraPosition, fov, near: 0.1, far: 200 }}
           onPointerMissed={onPointerMissed}
@@ -348,10 +469,14 @@ export function ViewerCanvas({
           }}
         >
           <Suspense fallback={null}>
+            <DemandWake live={live} />
             {lights && <StudioLights />}
             <StudioEnvironment resolution={envResolution} />
-            <StudioGround resolution={shadowResolution} />
+            <StudioGround resolution={shadowResolution} shadows={shadows} />
             {children}
+            {capture && (
+              <CaptureFrames frames={capture.frames ?? 4} onCaptured={capture.onCaptured} />
+            )}
           </Suspense>
         </Canvas>
       </CanvasErrorBoundary>

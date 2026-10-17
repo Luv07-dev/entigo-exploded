@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { HeroStage } from "@/three/HeroStage";
-import { ViewerPlaceholder } from "@/three/ViewerCanvas";
-import { useCanvasSlot } from "@/lib/use-canvas-slot";
+import { PanelStill } from "@/three/StillStage";
 import { Section, SectionHeader, SectionLabel } from "@/components/Section";
 import { DeviceGlyph } from "@/components/DeviceGlyph";
 import { useSpotlight } from "@/components/Spotlight";
@@ -240,7 +239,7 @@ function Hero({
                 across on a desktop, never wider than the column on a phone. */}
             <div
               aria-hidden
-              className="glow glow-drift inset-0 m-auto h-[420px] w-[420px] md:h-[720px] md:w-[720px]"
+              className="glow inset-0 m-auto h-[420px] w-[420px] md:h-[720px] md:w-[720px]"
             />
             <HeroStage
               device={device}
@@ -367,13 +366,7 @@ function InsideSection({ device }: { device: Device }) {
   );
 }
 
-function HowItWorks({ device, reduced }: { device: Device; reduced: boolean }) {
-  // One number explodes the whole device; here it is simply held open.
-  const explode = useRef(0.34);
-  // The page already has a live canvas at the top of it, so this second one is
-  // held back until the section is nearly on screen. Opening the page therefore
-  // builds one model and one WebGL context, not two.
-  const stage = useCanvasSlot({ margin: "240px" });
+function HowItWorks({ device }: { device: Device }) {
 
   return (
     <Section id="how">
@@ -403,22 +396,14 @@ function HowItWorks({ device, reduced }: { device: Device; reduced: boolean }) {
 
         <div className="md:col-span-5 md:col-start-8">
           <div className="md:sticky md:top-[calc(var(--nav-height)+40px)]">
-            <div
-              ref={stage.hostRef}
-              className="canvas-frame canvas-frame-plain relative h-[300px] w-full md:h-[440px]"
-            >
-              {stage.granted ? (
-                <HeroStage
-                  device={device}
-                  explode={explode}
-                  reduced={reduced}
-                  className="canvas-frame canvas-frame-plain h-full w-full"
-                />
-              ) : (
-                <ViewerPlaceholder label="Exploded view" />
-              )}
+            {/* One live scene on the whole page, at the top of it. This panel
+                is the same model in the same studio, photographed once — it
+                used to be a second canvas that ran from the moment the section
+                came near the viewport. */}
+            <div className="canvas-frame canvas-frame-plain relative h-[300px] w-full md:h-[440px]">
+              <PanelStill device={device} label="Exploded view" />
             </div>
-            <p className="label-mono mt-5">Exploded · drag to rotate</p>
+            <p className="label-mono mt-5">Exploded</p>
           </div>
         </div>
       </div>
@@ -574,7 +559,7 @@ function FinalCTA() {
     <Section id="start">
       <div
         aria-hidden
-        className="glow glow-soft glow-drift inset-0 -z-10 m-auto h-[280px] w-[320px] sm:w-[620px]"
+        className="glow glow-soft inset-0 -z-10 m-auto h-[280px] w-[320px] sm:w-[620px]"
       />
       <div className="relative flex flex-col items-center text-center">
         <h2 className="display-2 headline-fade">Pick a peripheral. Pull it apart.</h2>
@@ -602,7 +587,7 @@ export default function Landing() {
       <Hero device={device} reduced={reduced} wide={wide} />
       <PartMarquee device={device} />
       <InsideSection device={device} />
-      <HowItWorks device={device} reduced={reduced} />
+      <HowItWorks device={device} />
       <CategoriesSection />
       <DeviceSection />
       <FinalCTA />

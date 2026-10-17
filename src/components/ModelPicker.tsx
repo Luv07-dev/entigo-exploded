@@ -291,12 +291,12 @@ export function ModelPicker() {
               exit={{ opacity: 0, scale: 0.98, y: 4, transition: CLOSE_TRANSITION }}
               transition={reduced ? { duration: 0.12 } : OPEN_SPRING}
               style={{ transformOrigin: "top center" }}
-              className="absolute inset-x-0 top-[calc(100%+6px)] z-30 max-h-[320px] overflow-y-auto rounded-lg bg-black/85 backdrop-blur-md"
+              className="absolute inset-x-0 top-[calc(100%+6px)] z-30 max-h-[320px] overflow-y-auto rounded-lg bg-black/95"
               tabIndex={-1}
             >
               {groups.map((group) => (
                 <div key={group.label} className="relative">
-                  <div className="sticky top-0 z-10 bg-black/85 px-3 pb-1.5 pt-3 backdrop-blur-md">
+                  <div className="sticky top-0 z-10 bg-black/95 px-3 pb-1.5 pt-3">
                     <span className="label-mono" style={{ color: "var(--text-tertiary)" }}>
                       {group.label}
                     </span>

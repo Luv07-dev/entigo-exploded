@@ -1,9 +1,16 @@
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { Color, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
 import { buildPart } from "./build-part";
 import type { Device, Part } from "@/lib/devices";
-import { SPRING, clamp01, createSpringState, stepSpring, type SpringState } from "@/lib/motion";
+import {
+  SPRING,
+  clamp01,
+  createSpringState,
+  springSettled,
+  stepSpring,
+  type SpringState,
+} from "@/lib/motion";
 
 export type ViewMode = "normal" | "xray";
 
@@ -51,6 +58,21 @@ export interface DeviceModelProps {
   onSelectPart?: (id: string) => void;
   /** Rendered inside the selected part's group, for a projected callout. */
   renderCallout?: (part: Part) => React.ReactNode;
+  /**
+   * Start every part already at the position the current explosion value calls
+   * for, instead of animating out to it. Used for a still image: the camera is
+   * about to take a photograph a couple of frames from now, and a cascade that
+   * has not finished would be photographed halfway through.
+   */
+  snap?: boolean;
+}
+
+/** Parts leave in a cascade 20-40 ms apart, as a fraction of the 0..1 travel. */
+const STAGGER = 0.028;
+
+function staggeredProgress(index: number, count: number, progress: number): number {
+  const span = Math.max(0.25, 1 - STAGGER * (count - 1));
+  return clamp01((progress - index * STAGGER) / span);
 }
 
 function disposeInstances(instances: PartInstance[]) {
@@ -89,13 +111,26 @@ export function DeviceModel({
   onHoverPart,
   onSelectPart,
   renderCallout,
+  snap = false,
 }: DeviceModelProps) {
+  const invalidate = useThree((state) => state.invalidate);
   const explode = useMemo(() => createSpringState(clamp01(target?.current ?? 0)), []);
   const xray = useMemo(() => createSpringState(mode === "xray" ? 1 : 0), []);
   const live = useRef(true);
 
+  /**
+   * The explosion target and the hover/selection are not three props, so a
+   * React render that only changed one of them would not ask for a frame on its
+   * own. Every render of the model does.
+   */
+  useEffect(() => {
+    invalidate();
+  });
+
   const instances = useMemo<PartInstance[]>(() => {
     const halfWidth = Math.max(1, device.envelope[2] / 2);
+    const count = device.parts.length;
+    const rest = clamp01(target?.current ?? 0);
 
     return device.parts.map((part, index) => {
       const group = buildPart(part, device);
@@ -127,7 +162,7 @@ export function DeviceModel({
         baseEmissiveIntensity,
         baseOpacity,
         depth: 1 + (part.position[2] / halfWidth) * 0.09,
-        local: createSpringState(0),
+        local: createSpringState(snap ? staggeredProgress(index, count, rest) : 0),
         highlight: createSpringState(0),
         presence: createSpringState(1),
         opacity: createSpringState(1),
@@ -155,30 +190,44 @@ export function DeviceModel({
 
   useFrame((_state, delta) => {
     const dt = Math.min(delta, 1 / 20);
+    // Set while anything at all is still moving; the loop is asked for another
+    // frame at the end of this one only if it is. A settled model — assembled,
+    // unhovered, nothing selected — draws nothing at all.
+    let animating = false;
 
     // ---------- shared explosion value ----------
-    if (target) explode.target = clamp01(target.current);
+    if (target) {
+      const next = clamp01(target.current);
+      if (next !== explode.target) animating = true;
+      explode.target = next;
+    }
     stepSpring(explode, explode.target, dt, SPRING.ui);
+    if (!springSettled(explode)) animating = true;
     const progress = explode.value;
 
     stepSpring(xray, xray.target, dt, SPRING.ui);
+    if (!springSettled(xray)) animating = true;
     const xrayAmount = xray.value;
 
     const count = instances.length;
-    // 20–40 ms apart, expressed as a fraction of the 0..1 travel.
-    const stagger = 0.028;
-    const span = Math.max(0.25, 1 - stagger * (count - 1));
 
     for (const instance of instances) {
       const { part } = instance;
 
       // ---------- staggered local progress ----------
-      stepSpring(instance.local, clamp01((progress - instance.index * stagger) / span), dt, SPRING.ui);
+      stepSpring(
+        instance.local,
+        staggeredProgress(instance.index, count, progress),
+        dt,
+        SPRING.ui,
+      );
+      if (!springSettled(instance.local)) animating = true;
       const local = instance.local.value;
 
       // ---------- presence: teardown removal and the hide control ----------
       const away = (removedIds?.has(part.id) ?? false) || (hiddenIds?.has(part.id) ?? false);
       stepSpring(instance.presence, away ? 0 : 1, dt, SPRING.ui);
+      if (!springSettled(instance.presence)) animating = true;
       const presence = Math.max(0, instance.presence.value);
 
       const visible = presence > 0.02;
@@ -205,6 +254,7 @@ export function DeviceModel({
       const isHovered = hoveredId === part.id;
       const highlightTarget = isSelected ? 1 : isHovered ? 0.6 : 0;
       stepSpring(instance.highlight, highlightTarget, dt, SPRING.ui);
+      if (!springSettled(instance.highlight)) animating = true;
       const highlight = clamp01(instance.highlight.value);
 
       // ---------- opacity: x-ray and isolate ----------
@@ -216,6 +266,7 @@ export function DeviceModel({
         opacityTarget = 0.06;
       }
       stepSpring(instance.opacity, opacityTarget, dt, SPRING.ui);
+      if (!springSettled(instance.opacity)) animating = true;
       const opacity = clamp01(instance.opacity.value);
 
       for (let i = 0; i < instance.materials.length; i += 1) {
@@ -236,6 +287,8 @@ export function DeviceModel({
         material.depthWrite = resolved > 0.55;
       }
     }
+
+    if (animating) invalidate();
   });
 
   return (

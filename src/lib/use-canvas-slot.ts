@@ -21,8 +21,19 @@ import { useEffect, useRef, useState } from "react";
  * being able to test on its own.
  */
 
-/** Two canvases: enough for a card either side of the fold, small enough to render. */
+/**
+ * Two canvases on a page, and never a third: the browser's own ceiling is lower
+ * than people expect, and every context costs a scene build and a full render.
+ */
 export const CANVAS_SLOT_LIMIT = 2;
+
+/**
+ * One at a time, for the things that must not overlap: the still-image capture
+ * on the library page, and the single live card scene the cursor is over. Both
+ * ask exclusively, so a hovered card and a capture in flight can never be
+ * holding a canvas at the same moment.
+ */
+export const EXCLUSIVE_SLOT_LIMIT = 1;
 
 const holders = new Set<symbol>();
 const waiters = new Set<() => void>();
@@ -70,7 +81,13 @@ export interface CanvasSlot {
 export function useCanvasSlot({
   limit = CANVAS_SLOT_LIMIT,
   margin = "300px",
-}: { limit?: number; margin?: string } = {}): CanvasSlot {
+  /**
+   * Whether this component wants a slot at all. A library card only wants one
+   * while the cursor is over it, so the canvas is created on hover and the slot
+   * — and with it the whole context — is handed back the moment it leaves.
+   */
+  enabled = true,
+}: { limit?: number; margin?: string; enabled?: boolean } = {}): CanvasSlot {
   const token = useRef<symbol>(Symbol("canvas-slot"));
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [near, setNear] = useState(false);
@@ -79,7 +96,7 @@ export function useCanvasSlot({
   // Near is a band wider than the screen, so a card one flick away keeps its
   // model and scrolling back and forth does not rebuild geometry each time.
   useEffect(() => {
-    if (!host) {
+    if (!enabled || !host) {
       setNear(false);
       return;
     }
@@ -94,8 +111,11 @@ export function useCanvasSlot({
       { rootMargin: `${margin} 0px` },
     );
     observer.observe(host);
-    return () => observer.disconnect();
-  }, [host, margin]);
+    return () => {
+      observer.disconnect();
+      setNear(false);
+    };
+  }, [enabled, host, margin]);
 
   useEffect(() => {
     const id = token.current;
@@ -115,5 +135,5 @@ export function useCanvasSlot({
     };
   }, [near, limit]);
 
-  return { hostRef: setHost, granted: near && granted };
+  return { hostRef: setHost, granted: enabled && near && granted };
 }

@@ -45,6 +45,7 @@ function ArcFocus({
   const controls = useThree((state) => state.controls) as unknown as OrbitLike | null;
   const scene = useThree((state) => state.scene);
   const gl = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
   const size = useThree((state) => state.size);
   const aspect = size.width / Math.max(1, size.height);
 
@@ -134,7 +135,9 @@ function ArcFocus({
       .add(new Vector3(0, to.current.distanceTo(from.current) * 0.2, 0));
 
     active.current = true;
-  }, [selectedId, focusNonce, enabled, camera, controls, scene, flight, home]);
+    // A flight is a ref, not a prop, so the demand loop has to be told.
+    invalidate();
+  }, [selectedId, focusNonce, enabled, camera, controls, scene, flight, home, invalidate]);
 
   useFrame((_state, delta) => {
     if (!active.current || !controls) return;
@@ -168,6 +171,9 @@ function ArcFocus({
       active.current = false;
       camera.fov = toFov.current;
       camera.updateProjectionMatrix();
+    } else {
+      // Still in flight: keep the loop alive until it lands.
+      invalidate();
     }
   });
 

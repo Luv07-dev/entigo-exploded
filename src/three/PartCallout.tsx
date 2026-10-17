@@ -22,10 +22,10 @@ export function PartCallout({ part }: { part: Part }) {
         <div
           className="flex flex-col items-center gap-0.5 rounded-lg px-3 py-2"
           style={{
-            background: "rgba(8,8,10,0.86)",
+            // An opaque chip: a label pinned over a live canvas that asked the
+            // browser for a backdrop filter was re-filtered on every frame.
+            background: "rgba(8,8,10,0.96)",
             border: "1px solid #2f2f2f",
-            backdropFilter: "blur(10px)",
-            WebkitBackdropFilter: "blur(10px)",
             boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.04)",
           }}
         >

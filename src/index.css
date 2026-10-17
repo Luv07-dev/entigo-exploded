@@ -423,6 +423,13 @@
    * apart so two are never on screen at once. No colour, ever: this is a lit
    * studio, not a decorated page. 8% white at the centre, blurred 40px.
    */
+  /*
+   * No `filter: blur()` on these. A blurred layer 720px across is a full
+   * offscreen pass every time it is composited, and it bought nothing: the
+   * gradient underneath already falls off smoothly. The extra stops below
+   * carry the fade out to 88% in place of the blur, so the edge stays as soft
+   * as it was and the glow is now a plain painted gradient.
+   */
   .glow {
     position: absolute;
     pointer-events: none;
@@ -432,24 +439,14 @@
       circle,
       rgba(255, 255, 255, 0.08) 0%,
       rgba(255, 255, 255, 0.04) 44%,
-      rgba(255, 255, 255, 0) 70%
+      rgba(255, 255, 255, 0.02) 68%,
+      rgba(255, 255, 255, 0) 88%
     );
-    /*
-     * 18px, not 40: the gradient already fades to nothing at 70%, so most of a
-     * 40px blur was spreading a soft edge that no one can see, and a blurred
-     * layer this wide is re-rastered on every frame the drift animation scales
-     * it. Below 20px the glow is identical to the eye on black.
-     */
-    filter: blur(18px);
   }
 
   /* The closing glow is the faintest of the three: 5% white. */
   .glow-soft {
     --glow-opacity: 0.62;
-  }
-
-  .glow-drift {
-    animation: entigo-drift 34s ease-in-out infinite alternate;
   }
 
   /*
@@ -479,6 +476,11 @@
       rgba(255, 255, 255, 0) 100%
     );
   }
+  /*
+   * The bloom under the line is a radial gradient rather than a blurred band:
+   * a 20px blur stretched across a section's full width is another wide
+   * offscreen pass, and the gradient is the same soft light to the eye.
+   */
   .light-leak::after {
     content: "";
     position: absolute;
@@ -487,11 +489,10 @@
     top: 0;
     height: 56px;
     opacity: 0.06;
-    filter: blur(20px);
-    background: linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0) 0%,
-      rgba(255, 255, 255, 1) 50%,
+    background: radial-gradient(
+      55% 130% at 50% 0%,
+      rgba(255, 255, 255, 0.9) 0%,
+      rgba(255, 255, 255, 0.3) 48%,
       rgba(255, 255, 255, 0) 100%
     );
   }
@@ -683,20 +684,6 @@
   }
 }
 
-@keyframes entigo-drift {
-  from {
-    transform: translate3d(-2%, 1%, 0) scale(1);
-  }
-  to {
-    transform: translate3d(2%, -1.5%, 0) scale(1.05);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .glow-drift {
-    animation: none;
-  }
-}
 
 /* A thin line sweeping across the connected-devices panel while a chooser is
    open. It is the only thing on the page that says "the browser is waiting". */
@@ -732,15 +719,13 @@
   }
 }
 
-@keyframes entigo-marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
+/*
+ * The part marquee no longer scrolls. It was a 42-second infinite animation
+ * across the full width of the window: a composited layer that wide being
+ * re-rastered for as long as the page was open, to repeat names the section
+ * underneath already lists in full. The strip is kept exactly as it lays out,
+ * it simply holds still.
+ */
 .marquee-track {
-  animation: entigo-marquee 42s linear infinite;
+  animation: none;
 }

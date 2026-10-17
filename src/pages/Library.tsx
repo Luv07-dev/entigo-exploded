@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { motion } from "motion/react";
 import { CardStage } from "@/three/CardStage";
-import { ViewerPlaceholder } from "@/three/ViewerCanvas";
+import { CardStill } from "@/three/StillStage";
 import { DeviceGlyph } from "@/components/DeviceGlyph";
 import { useSpotlight } from "@/components/Spotlight";
 import {
@@ -13,9 +13,15 @@ import {
   type DeviceCategory,
 } from "@/lib/devices";
 import { SPRING, useReducedMotion } from "@/lib/motion";
-import { useCanvasSlot } from "@/lib/use-canvas-slot";
+import { EXCLUSIVE_SLOT_LIMIT, useCanvasSlot } from "@/lib/use-canvas-slot";
 
 /* -------------------------------------------------------------------------- */
+
+/**
+ * How long the cursor has to rest on a card before its model is built. Long
+ * enough that crossing the shelf opens nothing, short enough to feel immediate.
+ */
+const HOVER_INTENT = 140;
 
 /**
  * A bank card drawn beside the model at the same scale, for the one drive whose
@@ -74,37 +80,61 @@ function ScaleReference({ device }: { device: Device }) {
 
 /* -------------------------------------------------------------------------- */
 
-/**
- * What a live card shows before its model is drawn. Only the two cards nearest
- * the viewport are allowed a WebGL context at any moment, so this is what the
- * rest of the shelf looks like: the same frame, the same caption, no GPU work
- * at all. It is replaced by the model as the card comes up the screen.
- */
-function CardPlaceholder({ device }: { device: Device }) {
-  return (
-    <div className="canvas-frame canvas-frame-plain relative h-full w-full">
-      <ViewerPlaceholder label={`${device.parts.length} parts`} />
-    </div>
-  );
-}
-
 /* -------------------------------------------------------------------------- */
 
+/**
+ * A card on the shelf.
+ *
+ * What it shows is a still image of the model, captured once by the same stage
+ * that would have run it live (see `StillStage`). Only the card under the mouse
+ * gets a real scene, and it is created on hover and thrown away — renderer,
+ * geometries, materials, textures and WebGL context — the moment the pointer
+ * leaves. One card, one context, and the rest of the shelf is a picture.
+ */
 function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
   const [hovered, setHovered] = useState(false);
+  const [armed, setArmed] = useState(false);
+  const [drawn, setDrawn] = useState(false);
   const spotlight = useSpotlight<HTMLAnchorElement>();
   const parts = getPartsInTeardownOrder(device);
-  // Two models for the whole shelf: the cards scroll past far faster than the
-  // GPU can build nineteen of them, and a browser will not keep nineteen WebGL
-  // contexts alive anyway.
-  const stage = useCanvasSlot();
+
+  // The card lifts the moment the cursor arrives, but the scene waits a beat.
+  // A canvas cannot be built in less than the time it takes to compile its
+  // shaders, so crossing the shelf used to build and throw away one whole
+  // context per card the pointer swept over. `HOVER_INTENT` is longer than a
+  // sweep and far shorter than a read, so a card someone actually stops on
+  // still opens at once, and the rest of the shelf costs nothing.
+  useEffect(() => {
+    if (!hovered) {
+      setArmed(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setArmed(true), HOVER_INTENT);
+    return () => window.clearTimeout(timer);
+  }, [hovered]);
+
+  // Armed *and* exclusive: the pool hands this card the canvas only when no
+  // capture — and no other card — is holding one.
+  const stage = useCanvasSlot({
+    limit: EXCLUSIVE_SLOT_LIMIT,
+    margin: "0px",
+    enabled: armed,
+  });
+
+  // The still steps aside only once the live scene has drawn a frame, so the
+  // two are never on screen together: the pointer leaving takes the canvas —
+  // and `granted` — away, and the picture is simply back.
+  const showLive = stage.granted && drawn;
 
   return (
     <motion.div
       initial={false}
       animate={{ y: hovered ? -4 : 0 }}
       transition={{ type: "spring", ...SPRING.ui }}
-      onMouseEnter={() => setHovered(true)}
+      onMouseEnter={() => {
+        setHovered(true);
+        setDrawn(false);
+      }}
       onMouseLeave={() => setHovered(false)}
     >
       <Link
@@ -121,10 +151,26 @@ function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
           ref={stage.hostRef}
           className="relative h-[300px] w-full overflow-hidden sm:h-[380px]"
         >
-          {stage.granted ? (
-            <CardStage device={device} hovered={hovered} reduced={reduced} />
-          ) : (
-            <CardPlaceholder device={device} />
+          <div
+            className="absolute inset-0"
+            style={{
+              opacity: showLive ? 0 : 1,
+              transition: "opacity 180ms linear",
+            }}
+          >
+            <CardStill device={device} label={`${device.parts.length} parts`} />
+          </div>
+
+          {stage.granted && (
+            <div className="absolute inset-0">
+              <CardStage
+                device={device}
+                hovered={hovered}
+                reduced={reduced}
+                className="canvas-frame canvas-frame-plain"
+                onReady={() => setDrawn(true)}
+              />
+            </div>
           )}
           <div className="spotlight pointer-events-none absolute inset-0" />
 

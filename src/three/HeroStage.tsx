@@ -10,7 +10,7 @@ import {
   type DeviceFraming,
 } from "./framing";
 import type { Device } from "@/lib/devices";
-import { SPRING, clamp, createSpringState, lerp, stepSpring } from "@/lib/motion";
+import { SPRING, clamp, createSpringState, lerp, springSettled, stepSpring } from "@/lib/motion";
 
 // The drive is meant to fill about 60% of the model column here, so the margin
 // is deliberately loose: a hero that fits edge to edge reads as a test render.
@@ -43,6 +43,7 @@ function HeroCamera({
 }) {
   const camera = useThree((state) => state.camera);
   const gl = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
   const size = useThree((state) => state.size);
   const aspect = size.width / Math.max(1, size.height);
   const dolly = useMemo(() => createSpringState(framing.assembled), []);
@@ -122,7 +123,9 @@ function HeroCamera({
     // so the outermost parts stay in shot through the whole scrub.
     const near = fitDistance(framing.assembled, HERO_FOV, aspect, HERO_MARGIN);
     const far = fitDistance(framing.exploded, HERO_FOV, aspect, HERO_MARGIN);
-    dolly.target = lerp(near, far, clamp(explode.current));
+    const wanted = lerp(near, far, clamp(explode.current));
+    const scrolling = wanted !== dolly.target;
+    dolly.target = wanted;
     stepSpring(dolly, dolly.target, dt, SPRING.camera);
 
     const distance = dolly.value;
@@ -133,6 +136,20 @@ function HeroCamera({
       distance * sinPolar * Math.cos(current.azimuth),
     );
     camera.lookAt(0, 0, 0);
+
+    // Keep asking for frames while the camera is actually moving: the idle
+    // turn, a drag, the momentum after one, or the dolly following the scroll.
+    // With reduced motion — where there is no idle turn — the hero draws once
+    // and then stops until something touches it.
+    if (
+      current.dragging ||
+      current.spin !== 0 ||
+      current.autoSpin !== 0 ||
+      scrolling ||
+      !springSettled(dolly)
+    ) {
+      invalidate();
+    }
   });
 
   return null;
@@ -159,6 +176,10 @@ export function HeroStage({ device, explode, reduced, className, onSelectPart }:
       cameraPosition={[start.x, start.y, start.z]}
       fov={HERO_FOV}
       loadingLabel="Assembling the drive"
+      // Deliberately lighter than the device page: the hero is what a visitor
+      // sees first, and a 128px contact shadow reads the same as a 256px one at
+      // the scale the whole drive is drawn at.
+      shadowResolution={128}
     >
       <HeroCamera
         explode={explode}
