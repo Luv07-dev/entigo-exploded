@@ -523,12 +523,14 @@ const PENDRIVE_PARTS: Part[] = [
       "A friction cap. Two small ridges on the inside grip the metal shell, which is why it clicks when you push it on and why it loosens after a few hundred pulls.",
     connectsTo:
       "Slides over the USB shell. Touches nothing electrical — it exists only to keep the plug clean.",
-    position: [-22, 0, 0],
-    explode: [-30, 3, 0],
+    position: [-23.6, 0, 0],
+    explode: [-40, 0, 0],
     teardownOrder: 1,
     // Hollow, open towards the body, with the two ridges and the retention bump
     // that grip the shell — and the reason a cap clicks on and then rots loose.
-    shape: { kind: "tube", size: [15, 6.4, 13.6], wall: 0.8, open: "+x", ribs: true, bumps: true },
+    // The open end stops a tenth short of the nose; the cavity is the plug plus
+    // two tenths, behind a full one-millimetre wall.
+    shape: { kind: "tube", size: [15, 6.7, 14.2], wall: 1, open: "+x", ribs: true, bumps: true },
   },
   {
     id: "casing-upper",
@@ -542,13 +544,13 @@ const PENDRIVE_PARTS: Part[] = [
     connectsTo:
       "Snaps onto the lower casing along the whole seam. Presses on the top of the PCB.",
     position: [9, 2.6, 0],
-    explode: [3, 26, 0],
+    explode: [0, 34, 0],
     teardownOrder: 2,
     shape: {
       kind: "tray",
       size: [50, 18],
       height: 5.2,
-      wall: 0.8,
+      wall: 1,
       corner: 3.6,
       open: "down",
       seatWidth: 13.5,
@@ -570,13 +572,13 @@ const PENDRIVE_PARTS: Part[] = [
     connectsTo:
       "The PCB sits in its rails. The USB shell is pressed into the front opening.",
     position: [9, -2.6, 0],
-    explode: [3, -26, 0],
+    explode: [0, -34, 0],
     teardownOrder: 3,
     shape: {
       kind: "tray",
       size: [50, 18],
       height: 5.2,
-      wall: 0.8,
+      wall: 1,
       corner: 3.6,
       open: "up",
       seatWidth: 13.5,
@@ -597,8 +599,8 @@ const PENDRIVE_PARTS: Part[] = [
       "A split ring posted through a moulded eye at the tail of the casing. It is the part that fails first in real life: the plastic eye cracks before the ring does.",
     connectsTo:
       "Posted through the tail eye of the lower casing. Nothing electrical.",
-    position: [36, 0, 0],
-    explode: [26, 2, 0],
+    position: [38.6, 0, 0],
+    explode: [30, 0, 0],
     teardownOrder: 4,
     shape: { kind: "torus", radius: 3.4, tube: 1.1 },
   },
@@ -615,7 +617,7 @@ const PENDRIVE_PARTS: Part[] = [
       "Pressed into the front opening of the casing. Slips over the contact tongue. Ties to PCB ground.",
     features: ["flared lip", "retention dimples", "folded seam", "rear solder tabs"],
     position: [-22, 0, 0],
-    explode: [-30, 14, 0],
+    explode: [-26, 0, 0],
     teardownOrder: 5,
     // Outer 12.0 × 4.5 mm, 0.3 mm wall, hollow, open at the front.
     shape: { kind: "plugShell", length: 12, height: 4.5, width: 12, wall: 0.3, dimples: true },
@@ -632,7 +634,7 @@ const PENDRIVE_PARTS: Part[] = [
     connectsTo:
       "Slides in a slot in the upper casing. Its foot presses on a pad on the PCB.",
     position: [8, 0, -9.4],
-    explode: [6, -16, -22],
+    explode: [6, -22, -26],
     teardownOrder: 6,
     // A slider sitting mid-travel in its own slot: the channel in front of it
     // is the travel, which is what makes it read as a switch rather than a bump.
@@ -650,8 +652,9 @@ const PENDRIVE_PARTS: Part[] = [
     connectsTo:
       "Stacks on the lower casing rails. Front edge becomes the tongue. Every component is soldered to its pads.",
     features: ["gold fingers", "NAND pad", "crystal pad", "vias", "silkscreen", "test points"],
-    position: [5, 0, 0],
-    explode: [0, -8, 0],
+    // The front of the board is the tongue that runs inside the plug shell.
+    position: [-5, 0, 0],
+    explode: [20, 0, 0],
     teardownOrder: 7,
     // Board-local millimetres: every component below is at its own rest position
     // minus the board's own, so the plan draws around the parts that are there.
@@ -661,7 +664,7 @@ const PENDRIVE_PARTS: Part[] = [
       thickness: 0.9,
       width: 13.5,
       tongue: 11.5,
-      tongueWidth: 11.6,
+      tongueWidth: 11.2,
       variant: "kingston-dt",
       mask: "#1b5c3b",
       fingers: 9,
@@ -677,7 +680,7 @@ const PENDRIVE_PARTS: Part[] = [
         { id: "r-1", role: "resistor", x: -9.9, z: -6.475, length: 1, width: 0.55, side: "front", designator: "R1" },
         { id: "r-2", role: "resistor", x: -5.1, z: -6.475, length: 1, width: 0.55, side: "front", designator: "R2" },
         { id: "r-3", role: "resistor", x: -9.9, z: -2.725, length: 1, width: 0.55, side: "front", designator: "R3" },
-        { id: "led", role: "led", x: 21.5, z: 0, length: 1.6, width: 0.8, side: "front", designator: "D1" },
+        { id: "led", role: "led", x: 21.5, z: 0, length: 1.6, width: 0.8, side: "back", designator: "D1" },
       ],
     },
   },
@@ -696,12 +699,20 @@ const PENDRIVE_PARTS: Part[] = [
     // The contact block hangs from the top wall of the shell: looking into the
     // opening you see its 1.7 mm of moulded plastic, the gold row on its
     // underside, and the clear gap below where the port's tongue slides in.
-    position: [-24.1, 1.1, 0],
-    explode: [-26, 20, 0],
+    position: [-22.4, 0.56, 0],
+    explode: [20, 8, 0],
     teardownOrder: 8,
     // Nine: four USB 2.0 contacts, and the second row of five behind them that
     // is the only visible difference between a 2.0 and a 3.0 plug.
-    shape: { kind: "fingers", count: 9, length: 6, thickness: 1.7, span: 11.6, stagger: 1.6 },
+    shape: {
+      kind: "fingers",
+      count: 9,
+      length: 6,
+      thickness: 0.1,
+      span: 9.2,
+      stagger: 2.5,
+      stiffener: false,
+    },
   },
   {
     id: "nand",
@@ -715,7 +726,7 @@ const PENDRIVE_PARTS: Part[] = [
     connectsTo:
       "Soldered to the board by 48 legs. Talks to the controller over an 8-bit parallel bus.",
     features: ["laser marking", "pin-1 dot", "gull-wing leads", "bevelled package"],
-    position: [20, 1.05, 0],
+    position: [10, 1.05, 0],
     explode: [8, 24, 0],
     teardownOrder: 9,
     shape: {
@@ -739,7 +750,7 @@ const PENDRIVE_PARTS: Part[] = [
     connectsTo:
       "Sits between the four USB contacts and the NAND. Reads the crystal for its clock and the LED for status.",
     features: ["exposed pads", "pin-1 dot", "part marking", "ground pad"],
-    position: [7, 1.0, 0],
+    position: [-3, 1.0, 0],
     explode: [-2, 28, 0],
     teardownOrder: 10,
     shape: {
@@ -763,7 +774,7 @@ const PENDRIVE_PARTS: Part[] = [
     connectsTo:
       "Two pads beside the controller, plus two load capacitors to ground.",
     features: ["stamped frequency", "drawn-can seam", "end pads"],
-    position: [-2, 0.85, 4.2],
+    position: [-12, 0.85, 4.2],
     explode: [-18, 22, 12],
     teardownOrder: 11,
     // Two end pads and a seam across the lid, stamped with the frequency.
@@ -785,11 +796,11 @@ const PENDRIVE_PARTS: Part[] = [
       "One or two millimetres of ceramic that behaves like a very fast, very small battery. Every time a chip switches, it draws a spike of current; without these the supply dips and the logic glitches. They sit as close to the chip pins as the layout allows.",
     connectsTo:
       "One end to the 3.3 V rail, the other to ground. Placed within a millimetre of the controller.",
-    position: [-7, 0.9, -3.6],
-    explode: [-20, -20, -14],
+    position: [-13.6, 0.74, -4.8],
+    explode: [-18, -16, -11],
     teardownOrder: 12,
     // Four packages in one place: the cluster is the footprint, not the part.
-    shape: { kind: "cluster", size: [6.4, 0.55, 3.2], count: 4, body: "mlcc" },
+    shape: { kind: "cluster", size: [3.6, 0.55, 1.1], count: 4, body: "mlcc" },
   },
   {
     id: "resistors",
@@ -802,10 +813,10 @@ const PENDRIVE_PARTS: Part[] = [
       "The boring parts, and the ones that make everything else behave. Without the pull-up resistor on the data line, the controller would read noise instead of a signal. Values are usually a few hundred ohms to a few kilohms.",
     connectsTo:
       "Inline between the controller and the LED, and from signal lines to 3.3 V.",
-    position: [-2.5, 0.75, -4.6],
-    explode: [-6, -22, -16],
+    position: [-8.4, 0.75, -4.8],
+    explode: [-8, -18, -12],
     teardownOrder: 13,
-    shape: { kind: "cluster", size: [5.8, 0.6, 4.3], count: 3, body: "resistor" },
+    shape: { kind: "cluster", size: [3.2, 0.6, 1.0], count: 3, body: "resistor" },
   },
   {
     id: "led",
@@ -818,8 +829,10 @@ const PENDRIVE_PARTS: Part[] = [
       "Blinking is not decoration: it is the controller reporting that it is busy. You should treat that flicker as a warning — pulling the drive while it is lit is how people lose a file mid-write.",
     connectsTo:
       "Driven by the controller through a series resistor, grounded on its other end.",
-    position: [26, 0.7, 0],
-    explode: [20, 20, 10],
+    // On the underside of the board, opposite the flash: it can then sit at the
+    // tail without occupying the NAND package's shadow.
+    position: [16, -0.86, 6.0],
+    explode: [6, -20, -14],
     teardownOrder: 14,
     shape: { kind: "chip", size: [1.6, 0.7, 0.8], legs: "none", lens: true },
   },

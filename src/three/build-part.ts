@@ -377,6 +377,26 @@ function trayPieces(shape: Extract<PartShape, { kind: "tray" }>): Piece[] {
   }
 
   if (shape.weld) {
+    // The seam is a lap, not two flat rims butted together: the lip stands
+    // 0.35 mm proud of the join and the other half's groove closes over it, so
+    // the assembled drive has a real edge to catch the light instead of a
+    // hairline where two surfaces happen to meet.
+    const lip = shapeFromPoints(roundedRectPoints(length - 0.2, width - 0.2, corner));
+    lip.holes.push(
+      shapeFromPoints(
+        roundedRectPoints(
+          length - 2 * wall - 0.2,
+          width - 2 * wall - 0.2,
+          Math.max(0.15, corner - wall),
+        ),
+        true,
+      ),
+    );
+    pieces.push({
+      geometry: extrudeFlat(lip, 0.35),
+      position: [0, seam + into * 0.12, 0],
+    });
+
     const weldOuter = shapeFromPoints(
       roundedRectPoints(length - 2 * wall - 0.2, width - 2 * wall - 0.2, Math.max(0.15, corner - wall)),
     );
@@ -388,7 +408,7 @@ function trayPieces(shape: Extract<PartShape, { kind: "tray" }>): Piece[] {
     );
     pieces.push({
       geometry: extrudeFlat(weldOuter, 0.16),
-      position: [0, seam + into * 0.08, 0],
+      position: [0, seam + into * 0.22, 0],
     });
   }
 
@@ -413,25 +433,25 @@ function trayPieces(shape: Extract<PartShape, { kind: "tray" }>): Piece[] {
   }
 
   if (shape.plugExit) {
+    /*
+     * The opening the plug leaves through is the one real cutout in the front
+     * wall: 12.4 × 4.9 mm, with a 0.5 mm lead-in, so the 12.0 × 4.5 shell and
+     * the 11.2 mm tongue pass through with clearance on every side instead of
+     * being pressed into the moulding.
+     */
     const { height: plugHeight, width: plugWidth } = shape.plugExit;
-    const gap = 0.18;
-    const outerHeight = plugHeight / 2 + 1.3;
-    const outerCentre = seam + into * (outerHeight / 2);
-    const holeHeight = Math.max(0.6, plugHeight / 2 - gap);
-    const holeCentre = seam + into * (gap + holeHeight / 2);
-    const outerWidth = Math.min(plugWidth + 2.6, width - 2 * wall);
+    const holeHeight = plugHeight / 2 + 0.2;
+    const holeCentre = seam + into * (holeHeight / 2);
+    const outerWidth = Math.min(plugWidth + 2.4, width - 2 * wall);
+    const outerHeight = holeHeight + 0.8;
+    const holeWidth = Math.min(plugWidth + 0.4, Math.max(1, outerWidth - 1));
     const collar = shapeFromPoints(roundedRectPoints(outerWidth, outerHeight, 1, 8));
     collar.holes.push(
-      shapeFromPoints(
-        roundedRectPoints(Math.max(1, outerWidth - 2.6), holeHeight, 0.8, 8).map(
-          ([x, y]) => [x, y + (holeCentre - outerCentre)] as [number, number],
-        ),
-        true,
-      ),
+      shapeFromPoints(roundedRectPoints(holeWidth, holeHeight, 0.5, 8), true),
     );
     pieces.push({
       geometry: extrudeAlongX(collar, 1.6),
-      position: [-length / 2 + wall + 0.9, outerCentre, 0],
+      position: [-length / 2 + wall + 0.9, holeCentre, 0],
     });
   }
 
@@ -648,61 +668,13 @@ function plugShellPieces(shape: Extract<PartShape, { kind: "plugShell" }>): Piec
     );
   }
 
-  // The contact block sits on the interior floor of the shell, fixed to one wall.
-  // It is the amber stiffener, and when the shell is sliced the user can see
-  // beside it the gap where a port's tongue slides.
-  // The block spans the tongue's own contact rows, so it has to be almost as
-  // wide as the shell's interior — it is held against one wall, and its far
-  // edge stops short of the other one.
-  const blockWidth = width - 1.2;
-  pieces.push(
-    piece(
-      [length * 0.55, 0.7, blockWidth],
-      [0.6, -height / 2 + wall + 0.35, -(width / 2 - blockWidth / 2)],
-      "contactBlock",
-      0.05,
-    ),
-  );
-
-  // Four gold contact pads on the block, in a row at USB's own pitch.
-  const contactCount = shape.count ?? 4;
-  if (contactCount >= 4) {
-    for (let i = 0; i < 4; i += 1) {
-      const z = -3.9 + i * 2.6;
-      pieces.push(
-        piece(
-          [1.6, 0.22, 1.7],
-          [0.9, -height / 2 + wall + 0.7, z],
-          "gold",
-          0.03,
-        ),
-      );
-    }
-  }
-
-  // USB 3.0 adds five more contacts on a step behind the first row, deeper in
-  // the shell where the port's own second spring finds them.
-  if (contactCount > 4) {
-    const stepZ = [-4.2, -2.1, 0, 2.1, 4.2];
-    pieces.push(
-      piece(
-        [1.4, 0.5, width * 0.78],
-        [2.6, -height / 2 + wall + 0.25, 0],
-        "contactBlock",
-        0.04,
-      ),
-    );
-    for (const z of stepZ) {
-      pieces.push(
-        piece(
-          [1.1, 0.18, 1.5],
-          [2.6, -height / 2 + wall + 0.56, z],
-          "gold",
-          0.03,
-        ),
-      );
-    }
-  }
+  /*
+   * The shell is empty on purpose. The contact tongue is the board's own
+   * front end and the gold pads are printed on top of it (the `fingers`
+   * part), so a moulded block and a second set of pads inside the shell would
+   * be a second, floating contact assembly — exactly what made the assembled
+   * drive look like parts had been dropped inside one another.
+   */
 
   return pieces;
 }
@@ -918,12 +890,14 @@ function swivelPieces(shape: Extract<PartShape, { kind: "swivelArm" }>): Piece[]
   // opened with the plug still out.
   const flangeLength = Math.min(6, length * 0.35);
   const flangeX = -length / 2 + flangeLength / 2;
-  for (const side of [-1, 1]) {
-    pieces.push({
-      geometry: roundedBoxGeometry([flangeLength, fold, thickness], 0.12, 2),
-      position: [flangeX, -thickness / 2 - fold / 2, side * (width / 2 - thickness / 2)],
-      maps: steel,
-    });
+  if (fold > 0.2) {
+    for (const side of [-1, 1]) {
+      pieces.push({
+        geometry: roundedBoxGeometry([flangeLength, fold, thickness], 0.12, 2),
+        position: [flangeX, -thickness / 2 - fold / 2, side * (width / 2 - thickness / 2)],
+        maps: steel,
+      });
+    }
   }
 
   // The detent nub: the bump that clicks the arm shut against the casing.
