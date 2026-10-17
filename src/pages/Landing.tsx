@@ -111,12 +111,15 @@ function Hero({
         el.style.transform = `translate3d(0, ${(1 - opacity) * 12}px, 0)`;
         el.style.pointerEvents = opacity > 0.6 ? "auto" : "none";
       });
-      const nearest = Math.min(
-        STAGES.length - 1,
-        Math.max(0, Math.floor(progress * STAGES.length)),
-      );
-      setStaticStage((prev) => (prev === nearest ? prev : nearest));
     }
+    // The stacked layout has no animated copies to fade — it shows one stage
+    // at a time — but it still follows the scroll, so the index is computed
+    // whether or not the desktop copies are mounted.
+    const nearest = Math.min(
+      STAGES.length - 1,
+      Math.max(0, Math.floor(progress * STAGES.length)),
+    );
+    setStaticStage((prev) => (prev === nearest ? prev : nearest));
   };
 
   useEffect(() => {
@@ -150,110 +153,126 @@ function Hero({
     <div ref={pinRef} className="relative" style={{ height: pinHeight }}>
       <div
         className={wide && !reduced ? "sticky top-[var(--nav-height)]" : "relative"}
-        style={{ height: wide && !reduced ? "calc(100vh - var(--nav-height))" : undefined }}
+        style={{ height: wide ? "calc(100vh - var(--nav-height))" : undefined }}
       >
-        <div className="relative flex h-full flex-col overflow-hidden">
-          <div className="shell relative z-20 flex flex-1 flex-col justify-center py-10 md:py-0">
-            <div className="grid gap-8 md:grid-cols-12 md:gap-6">
-              <div className="md:col-span-6 lg:col-span-5">
-                <div className="flex items-center gap-2.5">
-                  <span className="live-dot" />
-                  <span className="label-mono">
-                    {device.name} · {device.parts.length} parts
-                  </span>
-                </div>
+        <div className="relative h-full overflow-hidden">
+          {/*
+           * Two columns, never overlapping: copy on the left at a 44-character
+           * measure, the model in its own 55% column on the right. The canvas
+           * is the column, so the camera's target — the centre of the canvas —
+           * is also the centre of the column, and the drive can never be
+           * hidden behind a paragraph. Below 900px the same grid stacks, with
+           * the model first and the copy underneath.
+           */}
+          <div className="mx-auto flex h-full w-full max-w-[1180px] flex-col px-5 md:px-8 min-[900px]:grid min-[900px]:grid-cols-[minmax(0,1fr)_55%] min-[900px]:gap-x-10 min-[900px]:px-10">
+            {/* The model column. First in the source, so phones get the canvas
+                above the copy without touching the reading order on desktop. */}
+            <div className="relative order-1 h-[46vh] min-h-[300px] w-full overflow-hidden min-[900px]:order-2 min-[900px]:h-full">
+              {/* Glow 1 of three: the light the drive is standing in. Bounded
+                  by the column, so it cannot spill behind the copy. */}
+              <div
+                aria-hidden
+                className="glow absolute left-1/2 top-1/2 aspect-square w-[86%] max-w-[720px] -translate-x-1/2 -translate-y-1/2"
+              />
+              <HeroStage
+                device={device}
+                explode={explode}
+                reduced={reduced}
+                className="canvas-frame canvas-frame-plain relative z-10 h-full w-full"
+                onSelectPart={(id) => navigate(`/explorer/${device.id}?part=${id}`)}
+              />
 
-                <h1 className="display-1 headline-fade mt-6">
-                  Open any peripheral.
-                  <br />
-                  See every part.
-                </h1>
+              {/* The readout lives inside the canvas container, pinned to its
+                  bottom-left corner. It has its own inset, so it never sits on
+                  the copy and never runs off the canvas. */}
+              <div
+                className="pointer-events-none absolute bottom-4 left-4 right-4 z-20 flex flex-wrap items-center gap-x-3 gap-y-1 mono text-[11px] sm:bottom-6 sm:left-6 sm:right-6"
+                style={{ color: "var(--text-tertiary)" }}
+              >
+                <span>explode</span>
+                <span className="tnum text-white">
+                  <span ref={counterRef}>000</span>%
+                </span>
+                <span>· drag to rotate</span>
+              </div>
 
-                <p className="lead mt-6 max-w-md">
-                  Entigo pulls peripherals apart in 3D and explains what each piece
-                  does. Start with the flash drive in your pocket.
-                </p>
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 top-0 z-20 h-16 min-[900px]:hidden"
+                style={{
+                  background: "linear-gradient(to bottom, #000 0%, transparent 100%)",
+                }}
+              />
+            </div>
 
-                <div className="mt-9 flex flex-wrap items-center gap-3">
-                  <Link to={`/explorer/${device.id}`} className="btn btn-primary">
-                    Open the drive
-                  </Link>
-                  <Link to="/library" className="btn btn-ghost">
-                    Browse the library
-                  </Link>
-                </div>
+            {/* The copy column: one readable measure for the headline, the
+                paragraph and the scroll story. */}
+            <div className="order-2 flex w-full max-w-[44ch] flex-col justify-center pb-10 pt-8 min-[900px]:order-1 min-[900px]:py-0">
+              <div className="flex items-center gap-2.5">
+                <span className="live-dot" />
+                <span className="label-mono">
+                  {device.name} · {device.parts.length} parts
+                </span>
+              </div>
+
+              {/* Capped just below the display default: at the 44ch measure the
+                  longest word in this headline would otherwise paint into the
+                  gap between the columns. */}
+              <h1 className="display-1 headline-fade mt-5 min-[900px]:text-[clamp(2.75rem,7.5vw,4.75rem)]">
+                Open any peripheral.
+                <br />
+                See every part.
+              </h1>
+
+              <p className="lead mt-5">
+                Entigo pulls peripherals apart in 3D and explains what each piece
+                does. Start with the flash drive in your pocket.
+              </p>
+
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <Link to={`/explorer/${device.id}`} className="btn btn-primary">
+                  Open the drive
+                </Link>
+                <Link to="/library" className="btn btn-ghost">
+                  Browse the library
+                </Link>
+              </div>
+
+              {/* Stage copy: one line of text per scroll stage, in the same
+                  column as the headline. */}
+              <div className="relative mt-7 h-[168px]">
+                {wide &&
+                  !reduced &&
+                  STAGES.map((stage, i) => (
+                    <div
+                      key={stage.label}
+                      ref={(el) => {
+                        copyRefs.current[i] = el;
+                      }}
+                      className="absolute inset-0"
+                      style={{
+                        opacity: i === 0 ? 1 : 0,
+                        transform: "translate3d(0,0,0)",
+                      }}
+                    >
+                      <span className="label-mono">{stage.label}</span>
+                      <p className="display-3 mt-3">{stage.title}</p>
+                      <p className="body-quiet mt-2">{stage.body}</p>
+                    </div>
+                  ))}
+
+                {/* Static fallback for mobile and reduced motion. */}
+                {(reduced || !wide) && (
+                  <div className="absolute inset-0">
+                    <span className="label-mono">{STAGES[reduced ? 3 : staticStage].label}</span>
+                    <p className="display-3 mt-3">{STAGES[reduced ? 3 : staticStage].title}</p>
+                    <p className="body-quiet mt-2">
+                      {STAGES[reduced ? 3 : staticStage].body}
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
-          </div>
-
-          {/* Stage copy: one line of text per scroll stage. */}
-          <div className="shell relative z-20 pb-12 md:pb-14">
-            <div className="relative h-[132px] max-w-md md:h-[120px]">
-              {STAGES.map((stage, i) => (
-                <div
-                  key={stage.label}
-                  ref={(el) => {
-                    copyRefs.current[i] = el;
-                  }}
-                  className="absolute inset-0"
-                  style={{
-                    opacity: reduced || !wide ? 0 : i === 0 ? 1 : 0,
-                    transform: "translate3d(0,0,0)",
-                  }}
-                >
-                  <span className="label-mono">{stage.label}</span>
-                  <p className="display-3 mt-3">{stage.title}</p>
-                  <p className="body-quiet mt-2 max-w-sm">{stage.body}</p>
-                </div>
-              ))}
-
-              {/* Static fallback for mobile and reduced motion. */}
-              {(reduced || !wide) && (
-                <div className="absolute inset-0">
-                  <span className="label-mono">{STAGES[reduced ? 3 : staticStage].label}</span>
-                  <p className="display-3 mt-3">{STAGES[reduced ? 3 : staticStage].title}</p>
-                  <p className="body-quiet mt-2 max-w-sm">
-                    {STAGES[reduced ? 3 : staticStage].body}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* Explosion readout, engineering-drawing style. */}
-            <div
-              className="mono mt-6 flex items-center gap-3 text-[11px]"
-              style={{ color: "var(--text-tertiary)" }}
-            >
-              <span>explode</span>
-              <span className="tnum text-white">
-                <span ref={counterRef}>000</span>%
-              </span>
-              <span className="hidden sm:inline">· drag to rotate</span>
-            </div>
-          </div>
-
-          {/* The model. Full-bleed below the copy on phones, bleeding off the
-              right edge from md up so it overlaps nothing. */}
-          <div className="relative h-[44vh] w-full md:absolute md:inset-y-0 md:right-0 md:h-full md:w-[58%]">
-            {/* Glow 1 of three: the light the drive is standing in. 720px
-                across on a desktop, never wider than the column on a phone. */}
-            <div
-              aria-hidden
-              className="glow inset-0 m-auto h-[420px] w-[420px] md:h-[720px] md:w-[720px]"
-            />
-            <HeroStage
-              device={device}
-              explode={explode}
-              reduced={reduced}
-              className="canvas-frame canvas-frame-plain h-full w-full"
-              onSelectPart={(id) => navigate(`/explorer/${device.id}?part=${id}`)}
-            />
-            <div
-              className="pointer-events-none absolute inset-0 md:hidden"
-              style={{
-                background: "linear-gradient(to bottom, #000 0%, transparent 22%)",
-              }}
-            />
           </div>
         </div>
       </div>
@@ -366,6 +385,92 @@ function InsideSection({ device }: { device: Device }) {
   );
 }
 
+/**
+ * Dimension lines over the photographed exploded view.
+ *
+ * The plate is the model's own proportions: at the diagram's framing the drive
+ * spans roughly 16–88% of the width and 33–74% of the height, so the three
+ * groups sit over the plug, the flash package and the board they describe.
+ * The viewBox matches the panel's 560 × 520 proportions; `meet` keeps the
+ * labels from being stretched when the column is narrower than that.
+ */
+function DimensionOverlay() {
+  const rule = "rgba(255,255,255,0.4)";
+  const tick = 7;
+  const dimensions = [
+    {
+      from: 140,
+      to: 242,
+      y: 168,
+      labelY: 150,
+      label: "USB-A plug 12.0 × 4.5 mm",
+    },
+    {
+      from: 258,
+      to: 370,
+      y: 300,
+      labelY: 322,
+      label: "flash package 15 × 11 mm",
+    },
+    {
+      from: 180,
+      to: 396,
+      y: 372,
+      labelY: 394,
+      label: "board 30 × 0.8 mm",
+    },
+  ];
+
+  return (
+    <svg
+      aria-hidden
+      focusable="false"
+      viewBox="0 0 560 520"
+      preserveAspectRatio="xMidYMid meet"
+      className="pointer-events-none absolute inset-0 h-full w-full"
+    >
+      {dimensions.map((dimension) => (
+        <g key={dimension.label}>
+          <line
+            x1={dimension.from}
+            y1={dimension.y}
+            x2={dimension.to}
+            y2={dimension.y}
+            stroke={rule}
+            strokeWidth={1}
+          />
+          {[dimension.from, dimension.to].map((x) => (
+            <line
+              key={x}
+              x1={x}
+              y1={dimension.y - tick}
+              x2={x}
+              y2={dimension.y + tick}
+              stroke={rule}
+              strokeWidth={1}
+            />
+          ))}
+          <text
+            x={(dimension.from + dimension.to) / 2}
+            y={dimension.labelY}
+            className="mono"
+            fontSize={12}
+            letterSpacing="0.02em"
+            textAnchor="middle"
+            fill="var(--text-secondary)"
+            stroke="#000"
+            strokeWidth={3}
+            strokeLinejoin="round"
+            paintOrder="stroke"
+          >
+            {dimension.label}
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 function HowItWorks({ device }: { device: Device }) {
 
   return (
@@ -394,17 +499,22 @@ function HowItWorks({ device }: { device: Device }) {
           </div>
         </div>
 
-        <div className="md:col-span-5 md:col-start-8">
-          <div className="md:sticky md:top-[calc(var(--nav-height)+40px)]">
+        <div className="md:col-span-6 md:col-start-7">
+          <figure className="md:sticky md:top-[calc(var(--nav-height)+40px)]">
             {/* One live scene on the whole page, at the top of it. This panel
                 is the same model in the same studio, photographed once — it
                 used to be a second canvas that ran from the moment the section
-                came near the viewport. */}
-            <div className="canvas-frame canvas-frame-plain relative h-[300px] w-full md:h-[440px]">
-              <PanelStill device={device} label="Exploded view" />
+                came near the viewport. The diagram variant is framed tighter,
+                so the drive fills about 70% of the plate instead of sitting
+                in it as a thumbnail. */}
+            <div className="relative h-[520px] w-full">
+              <div className="absolute inset-0 overflow-hidden">
+                <PanelStill device={device} label="Exploded view" variant="diagram" />
+              </div>
+              <DimensionOverlay />
             </div>
-            <p className="label-mono mt-5">Exploded</p>
-          </div>
+            <figcaption className="label-mono mt-4 text-center">Exploded</figcaption>
+          </figure>
         </div>
       </div>
     </Section>
@@ -579,7 +689,8 @@ function FinalCTA() {
 
 export default function Landing() {
   const reduced = useReducedMotion();
-  const wide = useMediaQuery("(min-width: 768px)");
+  // The hero splits at 900px: below that the model stacks above the copy.
+  const wide = useMediaQuery("(min-width: 900px)");
   const device = heroDevice();
 
   return (

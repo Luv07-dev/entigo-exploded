@@ -341,11 +341,18 @@ function DemandWake({ live }: { live: boolean }) {
 function CaptureFrames({ frames, onCaptured }: { frames: number; onCaptured: (url: string) => void }) {
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
+  const size = useThree((state) => state.size);
   const drawn = useRef(0);
   const done = useRef(false);
 
   useFrame(() => {
     if (done.current) return;
+    // A canvas that has not been measured yet is a blank frame, and the frame
+    // count would be spent before the rig had a size to fit the camera to.
+    if (size.width < 2 || size.height < 2) {
+      invalidate();
+      return;
+    }
     drawn.current += 1;
     if (drawn.current < frames) {
       invalidate();

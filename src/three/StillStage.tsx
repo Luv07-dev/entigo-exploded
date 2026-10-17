@@ -159,74 +159,133 @@ export function CardStill({ device, label }: { device: Device; label: string }) 
 // The panel holds the drive open at a third of the way out, from the hero's own
 // viewing angle, so it reads as the hero a moment later rather than a different
 // object. Shadowless and at 1.5, like every other preview.
-const PANEL = { fov: FRAMING.hero.fov, margin: FRAMING.hero.margin, aspect: 1.2 };
-const PANEL_EXPLODE = 0.34;
-const PANEL_AZIMUTH = 0.72;
-const PANEL_POLAR = 1.17;
-
-function panelDistance(device: Device): number {
-  const framing = deviceFraming(device);
-  const radius = lerp(framing.assembled, framing.exploded, PANEL_EXPLODE);
-  return fitDistance(radius, PANEL.fov, PANEL.aspect, PANEL.margin);
+//
+// The diagram framing is deliberately tighter: the measured panel needs the
+// drive to fill about 70% of its own width, where the decorative panel wanted a
+// loose margin so it did not compete with the headline. `aspect` is only the
+// starting guess — the rig below re-fits against the canvas the card actually
+// got, so the drive is never cropped in a narrow column.
+interface PanelFrame {
+  fov: number;
+  margin: number;
+  aspect: number;
+  explode: number;
+  azimuth: number;
+  polar: number;
 }
 
-/** Places the panel's camera once. Nothing here moves, so nothing re-renders. */
-function PanelRig({ distance }: { distance: number }) {
+const PANEL: PanelFrame = {
+  fov: FRAMING.hero.fov,
+  margin: FRAMING.hero.margin,
+  aspect: 1.2,
+  explode: 0.34,
+  azimuth: 0.72,
+  polar: 1.17,
+};
+
+// A 1.12 fit margin puts the exploded drive at about 70% of the 560 × 520
+// plate: tight enough to read, with the cap clear of the edge.
+const DIAGRAM: PanelFrame = { ...PANEL, margin: 1.12, aspect: 560 / 520 };
+
+function panelRadius(device: Device, frame: PanelFrame): number {
+  const framing = deviceFraming(device);
+  return lerp(framing.assembled, framing.exploded, frame.explode);
+}
+
+function panelDistance(device: Device, frame: PanelFrame): number {
+  return fitDistance(panelRadius(device, frame), frame.fov, frame.aspect, frame.margin);
+}
+
+/**
+ * Places the panel's camera once, at the centre of the canvas it was given.
+ * The distance is re-solved when the container is measured, because fitting a
+ * wide drive into a narrow column is exactly the case a fixed aspect gets
+ * wrong — it either crops the cap or leaves it as a speck.
+ */
+function PanelRig({ device, frame }: { device: Device; frame: PanelFrame }) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
+  const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
+  const aspect = Math.max(0.4, size.width / Math.max(1, size.height));
+  const distance = useMemo(
+    () => fitDistance(panelRadius(device, frame), frame.fov, aspect, frame.margin),
+    [device, frame, aspect],
+  );
 
   useEffect(() => {
-    const sinPolar = Math.sin(PANEL_POLAR);
+    const sinPolar = Math.sin(frame.polar);
     camera.position.set(
-      distance * sinPolar * Math.sin(PANEL_AZIMUTH),
-      distance * Math.cos(PANEL_POLAR),
-      distance * sinPolar * Math.cos(PANEL_AZIMUTH),
+      distance * sinPolar * Math.sin(frame.azimuth),
+      distance * Math.cos(frame.polar),
+      distance * sinPolar * Math.cos(frame.azimuth),
     );
     camera.lookAt(0, 0, 0);
     invalidate();
-  }, [camera, distance, invalidate]);
+  }, [camera, distance, frame, invalidate]);
 
   return null;
 }
 
-function PanelCapture({ device, capture }: { device: Device; capture: CaptureRequest }) {
-  const distance = useMemo(() => panelDistance(device), [device]);
-  const explode = useRef(PANEL_EXPLODE);
+function PanelCapture({
+  device,
+  frame,
+  capture,
+}: {
+  device: Device;
+  frame: PanelFrame;
+  capture: CaptureRequest;
+}) {
+  const explode = useRef(frame.explode);
   const start = useMemo(() => {
-    const sinPolar = Math.sin(PANEL_POLAR);
+    const distance = panelDistance(device, frame);
+    const sinPolar = Math.sin(frame.polar);
     return [
-      distance * sinPolar * Math.sin(PANEL_AZIMUTH),
-      distance * Math.cos(PANEL_POLAR),
-      distance * sinPolar * Math.cos(PANEL_AZIMUTH),
+      distance * sinPolar * Math.sin(frame.azimuth),
+      distance * Math.cos(frame.polar),
+      distance * sinPolar * Math.cos(frame.azimuth),
     ] as [number, number, number];
-  }, [distance]);
+  }, [device, frame]);
 
   return (
     <ViewerCanvas
       className="canvas-frame canvas-frame-plain"
       cameraPosition={start}
-      fov={PANEL.fov}
+      fov={frame.fov}
       maxDpr={1.5}
       envResolution={128}
       shadowResolution={128}
       shadows={false}
       capture={capture}
     >
-      <PanelRig distance={distance} />
+      <PanelRig device={device} frame={frame} />
       <DeviceModel device={device} target={explode} interactive={false} snap />
     </ViewerCanvas>
   );
 }
 
-export function PanelStill({ device, label }: { device: Device; label: string }) {
-  const { url, capture, hostRef, granted } = useStill(`panel:${device.id}`);
+/**
+ * A photographed panel. `variant="diagram"` is the measured view on the home
+ * page: the same model and studio, framed tightly enough to carry dimension
+ * lines, cached separately from the loose decorative panel.
+ */
+export function PanelStill({
+  device,
+  label,
+  variant = "panel",
+}: {
+  device: Device;
+  label: string;
+  variant?: "panel" | "diagram";
+}) {
+  const frame = variant === "diagram" ? DIAGRAM : PANEL;
+  const { url, capture, hostRef, granted } = useStill(`panel:${variant}:${device.id}`);
 
   return (
     <div ref={hostRef} className="relative h-full w-full">
       {url ? (
         <StillImage url={url} />
       ) : capture && granted ? (
-        <PanelCapture device={device} capture={capture} />
+        <PanelCapture device={device} frame={frame} capture={capture} />
       ) : (
         <ViewerPlaceholder label={label} />
       )}
