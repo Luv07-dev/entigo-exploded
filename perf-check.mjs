@@ -367,11 +367,18 @@ for (const [label, width, tall, seed] of [
   );
 }
 
+/* Best of five, alternating is not possible here, so the fastest run of each is
+   used: the JIT warms up over the first calls and a single sample swings by a
+   factor of two on a busy machine. */
 const elapsed = (fn) => {
   fn();
-  const started = performance.now();
-  fn();
-  return performance.now() - started;
+  let best = Infinity;
+  for (let i = 0; i < 5; i += 1) {
+    const started = performance.now();
+    fn();
+    best = Math.min(best, performance.now() - started);
+  }
+  return best;
 };
 
 const big = makeHeight(2048, 2048, 3);
@@ -401,9 +408,15 @@ check(
   "and not from inside the pixel loop",
   !/\}\s*normalCtx\.putImageData/.test(sources.textures),
 );
+/* Every upload sits at function-body indentation. Anything nested one level
+   deeper would be inside a row loop, which is the freeze being ruled out. */
+const uploadLines = sources.textures
+  .split("\n")
+  .filter((line) => line.includes("putImageData"));
 check(
-  "nothing else uploads a whole buffer per row either",
-  !/\}\s*ctx\.putImageData/.test(sources.textures),
+  "every upload is outside the pixel loops",
+  uploadLines.length === 2 && uploadLines.every((line) => /^ {2}\w+\.putImageData\(/.test(line)),
+  uploadLines.map((line) => line.trim()).join(" | "),
 );
 
 await server.close();

@@ -297,6 +297,21 @@ export function boardNormalMap(
   const plane = new Uint8Array(width * tall);
   for (let i = 0; i < plane.length; i += 1) plane[i] = height[i * 4];
 
+  /*
+   * One pixel. Kept exactly as the straightforward loop wrote it — same order
+   * of operations, same `Math.round` — because the map has to stay
+   * byte-identical; only the loop around it got faster.
+   */
+  const write = (index: number, left: number, right: number, above: number, below: number) => {
+    const dx = (OVER_255[right] - OVER_255[left]) * strength;
+    const dy = (OVER_255[below] - OVER_255[above]) * strength;
+    const length = Math.sqrt(dx * dx + dy * dy + 1);
+    out[index] = Math.round(((-dx / length) * 0.5 + 0.5) * 255);
+    out[index + 1] = Math.round(((-dy / length) * 0.5 + 0.5) * 255);
+    out[index + 2] = Math.round((1 / length) * 127 + 128);
+    out[index + 3] = 255;
+  };
+
   for (let y = 0; y < tall; y += 1) {
     const row = y * width;
     // Clamped neighbours, so the border samples the edge pixel the way the
@@ -304,17 +319,27 @@ export function boardNormalMap(
     const up = (y > 0 ? y - 1 : 0) * width;
     const down = (y < tall - 1 ? y + 1 : tall - 1) * width;
 
-    for (let x = 0; x < width; x += 1) {
-      const left = x > 0 ? x - 1 : 0;
-      const right = x < width - 1 ? x + 1 : width - 1;
-      const dx = (OVER_255[plane[row + right]] - OVER_255[plane[row + left]]) * strength;
-      const dy = (OVER_255[plane[down + x]] - OVER_255[plane[up + x]]) * strength;
-      const length = Math.sqrt(dx * dx + dy * dy + 1);
-      const index = (row + x) * 4;
-      out[index] = Math.round(((-dx / length) * 0.5 + 0.5) * 255);
-      out[index + 1] = Math.round(((-dy / length) * 0.5 + 0.5) * 255);
-      out[index + 2] = Math.round((1 / length) * 127 + 128);
-      out[index + 3] = 255;
+    if (width > 1) {
+      // The two edge columns are the only pixels that need clamping, so they
+      // are drawn here and the interior below runs without a branch per pixel.
+      write(row * 4, plane[row], plane[row + 1], plane[up], plane[down]);
+      const last = row + width - 1;
+      write(last * 4, plane[last - 1], plane[last], plane[up + width - 1], plane[down + width - 1]);
+
+      /* The interior, with the same arithmetic as `write` spelled out: this is
+         the four-million-pixel path, so it should not be a call per pixel. */
+      const end = row + width - 1;
+      for (let p = row + 1, u = up + 1, d = down + 1, o = p * 4; p < end; p += 1, u += 1, d += 1, o += 4) {
+        const dx = (OVER_255[plane[p + 1]] - OVER_255[plane[p - 1]]) * strength;
+        const dy = (OVER_255[plane[d]] - OVER_255[plane[u]]) * strength;
+        const length = Math.sqrt(dx * dx + dy * dy + 1);
+        out[o] = Math.round(((-dx / length) * 0.5 + 0.5) * 255);
+        out[o + 1] = Math.round(((-dy / length) * 0.5 + 0.5) * 255);
+        out[o + 2] = Math.round((1 / length) * 127 + 128);
+        out[o + 3] = 255;
+      }
+    } else {
+      write(row * 4, plane[row], plane[row], plane[up], plane[down]);
     }
   }
 
