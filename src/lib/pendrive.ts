@@ -3091,7 +3091,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     plugAt(front + dims.shellLength / 2, [-26, 0, 0]);
     // The board clears the tube's tail when it slides out the back.
     boardAt([40, 0, 0]);
-    contactsAt(dims.boardFront + 5.8, [26, 8, 0]);
+    contactsAt(dims.boardFront + 5.8, [34, 8, 0]);
     // In a tube there is no seam to hide a chip beside, so the queue runs
     // straight down the middle: controller, clock, then the flash package.
     nandAt(tongueEnd + 15.8, [26, 8, 0]);
