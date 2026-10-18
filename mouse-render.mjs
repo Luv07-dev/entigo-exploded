@@ -641,15 +641,11 @@ function add(name, run) {
 }
 
 add("assembled", () => {
-  const order = [
-    "dusk-matte-100",
-    "luna-magic-white",
-    "orb-silver-edge",
-    "fnatic-orange-fbx",
-    "flick-midnight-fx",
-  ];
+  // Every live mouse, in library order, so the sheet cannot go stale when a
+  // config is retired or added.
+  const order = mice.map((mouse) => mouse.id);
   const columns = 3;
-  const rows = 2;
+  const rows = Math.max(1, Math.ceil(order.length / columns));
   const sheet = Buffer.alloc(CELL.width * columns * CELL.height * rows * 3);
   const sheetW = CELL.width * columns;
   const sheetH = CELL.height * rows;
@@ -780,7 +776,7 @@ add("hero", () => {
 });
 
 add("section", () => {
-  const device = byId("orb-silver-edge");
+  const device = byId("luna-magic-white");
   const half = Math.max(6, device.envelope[0] / 2);
   for (const [label, t] of [["42", 0.42], ["50", 0.5]]) {
     for (const side of ["tail", "nose"]) {
@@ -794,7 +790,7 @@ add("section", () => {
       const triangles = collect(device, { clip });
       const camera = fitCamera(collect(device, {}), { azimuth: 0.66, elevation: 0.34, pad: 1.14, aspect: 900 / 620 });
       writePng(
-        `${OUT}/06-section-orb-silver-edge-${label}pct-keep-${side}.png`,
+        `${OUT}/06-section-luna-magic-white-${label}pct-keep-${side}.png`,
         900,
         620,
         raster(triangles, { width: 900, height: 620, camera, background: BG }),

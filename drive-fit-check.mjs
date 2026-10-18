@@ -13,6 +13,9 @@
  *
  *   PCB inside a housing        board inside its casing
  *   plug shell around PCB       USB-A shell / Type-C shell over the tongue
+ *   sleeve in the nose          the rear of the sleeve pressed into the
+ *                               housing's opening, wrapped around the board
+ *                               where the board runs through it
  *   cap around plug             cap over the plug and the tongue
  *   casing halves at the seam   the moulded lip that joins them
  *   component on the PCB        a chip or passive soldered to its own board
@@ -42,6 +45,15 @@ const SHOW_ALLOWED = process.argv.includes("--all");
 
 /** Interpenetration below this on any axis is contact, not overlap. */
 const TOUCH = 0.02;
+
+/**
+ * Millimetres of sleeve pressed into the housing's opening. A folded sleeve is
+ * hollow: its bounding box swallows whatever runs through its bore, so the hull
+ * is allowed to share space with the housing and with the board's own parts for
+ * exactly this depth and no more. A shell further in than this is through the
+ * nose and into the cavity, which is what the check is for.
+ */
+const SLEEVE_BITE = 1.7;
 
 const HOUSING = new Set([
   "body-upper",
@@ -196,6 +208,23 @@ function allowed(ids, boxA, boxB, housingUnion) {
   if (ids.includes("pcb") && (MOUNTED.has(a) || MOUNTED.has(b))) return "component on PCB";
   if (ids.includes("usb-c-tongue") && ids.includes("pcb")) return "type-C tongue on PCB";
   if (ids.includes("usb-c-shell") && ids.includes("usb-c-tongue")) return "type-C shell over tongue";
+
+  // The sleeve enters the housing through the opening cut for it, and the last
+  // millimetre and a half of it wraps the board and whatever is soldered to it
+  // there. Only that much: deeper than the bite, the sleeve is through the nose.
+  if (PLUG.has(a) || PLUG.has(b)) {
+    const sleeve = PLUG.has(a) ? boxA : boxB;
+    const otherId = PLUG.has(a) ? b : a;
+    const carriesTheBoard =
+      HOUSING.has(otherId) ||
+      MOUNTED.has(otherId) ||
+      otherId === "pcb" ||
+      otherId === "carriage" ||
+      otherId === "carrier";
+    if (carriesTheBoard && overlapSize(sleeve, PLUG.has(a) ? boxB : boxA).x <= SLEEVE_BITE) {
+      return "sleeve in the nose";
+    }
+  }
 
   return null;
 }

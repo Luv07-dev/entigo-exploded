@@ -505,167 +505,114 @@ function tubePieces(shape: Extract<PartShape, { kind: "tube" }>): Piece[] {
 }
 
 /**
- * The USB Type-A plug shell.
+ * The USB Type-A plug shell — one builder for every plug in the library.
  *
- * Not a box: a stamped and folded steel tube, outer 12.0 × 4.5 mm with a
- * 0.3 mm wall, extruded from a rounded-rectangle profile with a hole through it
- * so the opening is real. Everything a real shell has is here — the flared lip
- * around the mouth, four retention dimples that catch the port's spring
- * fingers, the folded seam down one side, and the two tabs at the back that
- * solder the shell to the board and tie it to ground.
+ * A real plug is a thin folded sleeve, not a block: a 12.0 × 4.5 mm rounded
+ * rectangle with a 0.3 mm wall and a 0.35 mm corner radius, extruded along X
+ * with a hole through the middle so the mouth really is open. Look into it and
+ * you see the wall's own cross-section, the tongue with its gold pads, and the
+ * dark air above and below that a port's tongue slides into.
+ *
+ * Everything the shape carries is here and nothing is invented per model: the
+ * lead-in chamfer on the lip, the seam where the sheet was folded and welded,
+ * two pressed oval dimples on each wide face, and the flanged, notched last
+ * three millimetres that disappear into the housing.
  */
-function plugShellPieces(shape: Extract<PartShape, { kind: "plugShell" }>): Piece[] {
-  const { length, height, width, section } = shape;
+function buildUsbAPlug(shape: Extract<PartShape, { kind: "plugShell" }>): Piece[] {
+  const { length, height, width } = shape;
   const wall = Math.min(shape.wall, Math.min(height, width) / 4);
-  const corner = Math.min(0.7, width / 7, height / 4);
-  const steel: MaterialMaps = { roughnessMap: brushedSteelRoughness(7), normalScale: 0.28 };
+  // 0.35 mm on all four long edges: enough that no corner is sharp, small
+  // enough that the section still reads as a rectangle.
+  const corner = Math.min(shape.corner ?? 0.35, height / 2 - wall, width / 2 - wall);
+  const chamfer = Math.min(shape.chamfer ?? 0.15, wall * 0.6, corner * 0.6);
+  const innerCorner = Math.max(0.04, corner - 0.1);
+  const steel: MaterialMaps = { roughnessMap: brushedSteelRoughness(7), normalScale: 0.26 };
 
-  // The outer mouth of the shell is the rounded rectangle the user looks into.
-  const outer = shapeFromPoints(roundedRectPoints(width, height, corner));
-  outer.holes.push(
-    shapeFromPoints(roundedRectPoints(width - wall * 2, height - wall * 2, Math.max(0.12, corner - wall)), true),
-  );
-  // A narrower rounded rectangle for the interior surfaces: the contact block,
-  // the gap beside it, and the far wall the tongue runs against.
-  const inner = (inset: number): Array<[number, number]> =>
-    roundedRectPoints(width - inset * 2, height - inset * 2, Math.max(0.12, corner - inset));
+  /** The inner face of the sleeve, as a rounded rectangle of its own. */
+  const borePoints = (inset: number): Array<[number, number]> =>
+    roundedRectPoints(width - inset * 2, height - inset * 2, Math.max(0.04, corner - inset * 0.5));
+  /** A closed ring: the sleeve seen end-on. */
+  const ring = (outerPoints: Array<[number, number]>, bore: number): Shape => {
+    const shape2 = shapeFromPoints(outerPoints);
+    shape2.holes.push(shapeFromPoints(borePoints(bore), true));
+    return shape2;
+  };
 
-  // Whether to cut the shell lengthwise. When true, the canvas keyframes the
-  // same kind of clip the explorer exposes — a slice through x so the inside of
-  // the tube is visible from the front rather than only once the camera orbits.
-  const sliced = Boolean(section);
-  // The mouth face that survives the slice. A lengthwise cut removes one side,
-  // so the front face we keep is only the half still present.
-  const mouthHalfWidth = sliced ? width / 2 - wall - 0.05 : width / 2;
-
+  // The mouth sits at the part's front (−X); the tube runs back from there,
+  // shorter than the nominal length by the lead-in band in front of it.
+  const tubeLength = Math.max(1, length - chamfer);
   const pieces: Piece[] = [
-    // The tube itself: a closed rounded-rectangle ring extruded along X, so
-    // the wall thickness you see at the mouth is real geometry.
-    { geometry: extrudeAlongX(outer, length), material: "metalShell", maps: steel },
+    {
+      geometry: extrudeAlongX(ring(roundedRectPoints(width, height, corner), wall), tubeLength),
+      position: [chamfer / 2, 0, 0],
+      material: "metalShell",
+      maps: steel,
+    },
+    // The lead-in: the mouth is drawn 0.15 mm smaller all round over its last
+    // 0.15 mm, which is the chamfer that lets a shell find a port instead of
+    // catching on the port's own lip.
+    {
+      geometry: extrudeAlongX(
+        ring(roundedRectPoints(width - chamfer * 2, height - chamfer * 2, Math.max(0.05, corner - chamfer)), wall),
+        chamfer,
+      ),
+      position: [-length / 2 + chamfer / 2, 0, 0],
+      material: "metalShell",
+      maps: steel,
+    },
+    // The flange: the last three millimetres stand 0.15 mm proud all round,
+    // which fills the casing's own opening (12.4 × 4.9) so the sleeve enters
+    // the housing through the moulding with no ring of daylight around it and
+    // no step you can see from outside.
+    {
+      geometry: extrudeAlongX(
+        ring(roundedRectPoints(width + 0.3, height + 0.3, corner + 0.05), wall),
+        3,
+      ),
+      position: [length / 2 - 1.5, 0, 0],
+      material: "metalShell",
+      maps: steel,
+    },
   ];
 
-  // The flared lip: the rolled rim around the opening, standing 0.08 mm proud
-  // of the walls, which is what catches the port's own shell as the plug goes in.
-  const lip = shapeFromPoints(
-    roundedRectPoints(width + 0.16, height + 0.16, corner + 0.05),
-  );
-  lip.holes.push(shapeFromPoints(inner(wall), true));
-  pieces.push({
-    geometry: extrudeAlongX(lip, 0.9),
-    position: [-length / 2 + 0.45, 0, 0],
-    material: "metalShell",
-    maps: steel,
-  });
-
-  // The step where the shell meets the moulding: pressed 0.11 mm proud over
-  // the last stretch before it enters the housing nose, so the junction reads
-  // as one part pressed into another instead of two shapes butted together.
-  const step = shapeFromPoints(
-    roundedRectPoints(width + 0.22, height + 0.22, corner + 0.05),
-  );
-  step.holes.push(
-    shapeFromPoints(
-      roundedRectPoints(width - 0.04, height - 0.04, Math.max(0.12, corner - 0.02)),
-      true,
-    ),
-  );
-  pieces.push({
-    geometry: extrudeAlongX(step, 1.4),
-    position: [length / 2 - 2.7, 0, 0],
-    material: "metalShell",
-    maps: steel,
-  });
-
-  // The solder line: a thin bead of tin around the shell where it is bonded
-  // to the rear tabs and the housing's ground.
-  const crimp = shapeFromPoints(
-    roundedRectPoints(width + 0.05, height + 0.05, corner),
-  );
-  crimp.holes.push(
-    shapeFromPoints(
-      roundedRectPoints(width - 0.1, height - 0.1, Math.max(0.12, corner - 0.05)),
-      true,
-    ),
-  );
-  pieces.push({
-    geometry: extrudeAlongX(crimp, 0.35),
-    position: [length / 2 - 4.6, 0, 0],
-    material: "metalShell",
-    maps: steel,
-  });
-
-  // The folded seam down one side, where the sheet was folded over itself.
-  pieces.push({
-    geometry: piece([length - 1.2, 0.18, 0.42], [0, 0, -width / 2 + 0.05], "metalShell", 0.02)
-      .geometry,
-    material: "metalShell",
-    maps: steel,
-  });
-
-  if (sliced) {
-    // The section cut removes the far half of the mouth, so the interior is
-    // exposed directly from the front. Keep the near mouth, the far wall, and the
-    // interior platform the contact block sits on.
-    const nearMouth = shapeFromPoints(roundedRectPoints(width, height, corner));
-    nearMouth.holes.push(
-      shapeFromPoints(
-        roundedRectPoints(width - wall * 2, height - wall * 2, Math.max(0.12, corner - wall)),
-        true,
-      ),
-    );
+  // Two notches in the flange, top and bottom, where the housing's ribs drop
+  // into the sleeve and hold it: dark slots in the pressed lip, not holes
+  // through the wall.
+  for (const side of [-1, 1]) {
     pieces.push({
-      geometry: extrudeAlongX(nearMouth, 0.25),
-      position: [length / 2 - 0.15, 0, 0],
-      material: "metalShell",
-      maps: steel,
-    });
-
-    // The back wall of the cut shell: the solid wall the tongue runs against at
-    // the rear, shown as a short stub so the depth inside reads.
-    const backWall = shapeFromPoints(
-      roundedRectPoints(mouthHalfWidth * 2, height - wall * 2, Math.max(0.12, corner - wall)),
-    );
-    pieces.push({
-      geometry: extrudeAlongX(backWall, 0.4),
-      position: [-length / 2 + 0.2, 0, 0],
-      material: "metalShell",
-      maps: steel,
-    });
-
-    // The interior floor: the shallow platform the contact block rests on, now
-    // visible because the top half of the shell is gone.
-    const interiorFloor = shapeFromPoints(
-      roundedRectPoints(mouthHalfWidth * 2, wall * 1.6, Math.max(0.12, corner - wall)),
-    );
-    pieces.push({
-      geometry: extrudeAlongX(interiorFloor, 0.18),
-      position: [0, -height / 2 + wall + 0.08, 0],
-      material: "metalShell",
-      maps: steel,
+      geometry: roundedBoxGeometry([0.9, 0.34, 0.7], 0.04, 2),
+      position: [length / 2 - 1.1, side * (height / 2 - 0.03), 0],
+      material: "plasticShell",
+      tint: "#15171a",
     });
   }
 
+  // The seam: the sheet was folded on one long edge and welded, and the weld
+  // is a hairline down that side rather than a groove you can see through.
+  pieces.push({
+    geometry: roundedBoxGeometry([length - 1.6, 0.05, 0.02], 0.006, 1),
+    position: [0, 0, -width / 2 + 0.005],
+    material: "plasticShell",
+    tint: "#2a2d31",
+  });
+
+  // The retention dimples: two small ovals pressed into each wide face, where
+  // the port's spring fingers ride over them and click. They are dents — the
+  // rim of each one is drawn, the face itself is untouched.
   if (shape.dimples !== false) {
     for (const side of [-1, 1]) {
-      for (const z of [-2, 2]) {
+      for (const x of [-length / 2 + 3.4, -length / 2 + 6.4]) {
+        const dent = new TorusGeometry(0.55, 0.045, 6, 20);
+        dent.rotateX(Math.PI / 2);
+        dent.scale(1, 1, 0.55);
         pieces.push({
-          geometry: cylinderGeometry(0.42, 0.5, 20),
-          position: [-length / 2 + 3.6, side * (height / 2 - wall - 0.08), z],
+          geometry: dent,
+          position: [x, side * (height / 2 - 0.005), 0],
           material: "metalShell",
+          maps: steel,
         });
       }
     }
-  }
-
-  for (const side of [-1, 1]) {
-    pieces.push(
-      piece(
-        [1.5, 0.26, 1.7],
-        [length / 2 - 0.9, side * (height / 2 - 0.2), 1.4],
-        "metalShell",
-        0.03,
-      ),
-    );
   }
 
   /*
@@ -683,6 +630,10 @@ function plugShellPieces(shape: Extract<PartShape, { kind: "plugShell" }>): Piec
 function fingersPieces(shape: Extract<PartShape, { kind: "fingers" }>): Piece[] {
   const { count, length, thickness, span } = shape;
   const stagger = shape.stagger ?? 1.6;
+  // 1.5 mm of gold on USB's own 2.5 mm pitch: the four power and data pads
+  // are the same size on every drive, and only the second row of a USB 3.0
+  // tongue is set back.
+  const padWidth = shape.padWidth ?? 1.5;
   const pieces: Piece[] = [];
   if (shape.stiffener !== false) {
     pieces.push(
@@ -692,7 +643,7 @@ function fingersPieces(shape: Extract<PartShape, { kind: "fingers" }>): Piece[] 
   for (let i = 0; i < count; i += 1) {
     const row = i < 4 ? 0 : 1;
     pieces.push(
-      piece([length, thickness, 1.7], [row * stagger, 0, fingerZ(i, count)], "gold", 0.03),
+      piece([length, thickness, padWidth], [row * stagger, 0, fingerZ(i, count)], "gold", 0.03),
     );
   }
   return pieces;
@@ -1015,13 +966,14 @@ function carriagePieces(shape: Extract<PartShape, { kind: "carriage" }>): Piece[
     ),
   ];
   if (shape.rails !== false) {
-    // Rails run the full height of the pocket and stand just proud of the seat,
-    // one either side of the board.
+    // Rails run the full height of the pocket, one either side of the board,
+    // and stop at the seat: their tops are the plane the board's underside
+    // rests on, so a board of any thickness lands on them and never into them.
     for (const side of [-1, 1]) {
       pieces.push(
         piece(
-          [length, Math.max(0.6, seat + 0.1 - floorTop), 0.7],
-          [0, (floorTop + seat + 0.1) / 2, side * (width / 2 - 0.35)],
+          [length, Math.max(0.6, seat - floorTop), 0.7],
+          [0, (floorTop + seat) / 2, side * (width / 2 - 0.35)],
           undefined,
           0.06,
         ),
@@ -1514,7 +1466,7 @@ export function piecesFor(shape: PartShape): Piece[] {
     case "tube":
       return tubePieces(shape);
     case "plugShell":
-      return plugShellPieces(shape);
+      return buildUsbAPlug(shape);
     case "fingers":
       return fingersPieces(shape);
     case "board":

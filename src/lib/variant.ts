@@ -282,8 +282,10 @@ function route(from: [number, number], to: [number, number], rng: Rng): Array<[n
  * spaced like the first.
  */
 export function fingerZ(index: number, fingers: number): number {
-  if (fingers <= 4) return -3.9 + index * 2.6;
-  return index < 4 ? -3.9 + index * 2.6 : -4.8 + (index - 4) * 2.4;
+  // 2.5 mm: USB's own contact pitch, and the same four pads on every drive —
+  // USB 2.0 stops there, USB 3.0 adds its second row behind them.
+  if (fingers <= 4) return -3.75 + index * 2.5;
+  return index < 4 ? -3.75 + index * 2.5 : -4.6 + (index - 4) * 2.3;
 }
 
 /**

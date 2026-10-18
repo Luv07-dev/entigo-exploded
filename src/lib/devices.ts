@@ -1,5 +1,6 @@
 import { PENDRIVE_DEVICES } from "./pendrive";
 import { buildMouse, CLOSEST_MATCH_MOUSE, MOUSE_VARIANTS } from "./mouse";
+import { USB_A_PLUG, usbAPlugContacts, usbAPlugShell, usbAPlugTongue } from "./usb-a-plug";
 import type { MaterialId } from "./materials";
 import type { ChipMark, PcbPlacement } from "./variant";
 
@@ -110,6 +111,10 @@ export type PartShape =
       height: number;
       width: number;
       wall: number;
+      /** Radius of the four long edges, so the section is a rounded rectangle. */
+      corner?: number;
+      /** Lead-in chamfer around the mouth. */
+      chamfer?: number;
       /** The four pressed dents that catch a port's spring fingers. */
       dimples?: boolean;
       /** How many gold contacts sit on the block inside this shell. */
@@ -129,6 +134,8 @@ export type PartShape =
       span: number;
       /** How far a second row is set back from the first, in millimetres. */
       stagger?: number;
+      /** Width of one gold pad. */
+      padWidth?: number;
       /** The amber stiffener the pads are plated onto. */
       stiffener?: boolean;
     }
@@ -141,6 +148,12 @@ export type PartShape =
       /** Length of the narrow front section that slides inside the plug shell. */
       tongue: number;
       tongueWidth: number;
+      /**
+       * Thickness of the tongue where it runs inside a Type-A sleeve. A 0.8 mm
+       * board cannot be 1.0 mm thick, so the tongue is built up to the plug's
+       * 1.0 mm on both faces over the part that enters the shell.
+       */
+      tongueThickness?: number;
       /**
        * Which drive this board belongs to. It seeds the whole surface — mask,
        * copper, vias, silkscreen — so two boards are never the same drawing.
@@ -504,7 +517,7 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
  * A 32 GB USB 3.0 flash drive with a slider-less cap. Everything is in
  * millimetres and matches real component packages: a USB Type-A plug is
  * 12.0 × 4.5 × 12.0 mm, the body is 50 × 7.2 × 18 mm, and the chips sit on a
- * 0.9 mm FR-4 board.
+ * 1.0 mm FR-4 board.
  *
  * The part order below is the explosion cascade order: outer surfaces leave
  * first, then the plug hardware, then the chips, then the passives, then the
@@ -607,7 +620,7 @@ const PENDRIVE_PARTS: Part[] = [
   {
     id: "usb-shell",
     name: "USB Type-A shell",
-    spec: "Steel · 12.0 × 4.5 × 12.0 mm",
+    spec: "Steel · 12.0 × 4.5 × 13.5 mm",
     material: "metalShell",
     materialUse: "0.3 mm stamped and folded steel",
     summary: "The four metal walls that hold the plug square inside a USB port.",
@@ -615,12 +628,13 @@ const PENDRIVE_PARTS: Part[] = [
       "Stamped from one sheet and folded into a tube. The two small dimples on the top wall are what you feel as a click when the drive seats: they catch the port's spring fingers. The shell is also the ground connection.",
     connectsTo:
       "Pressed into the front opening of the casing. Slips over the contact tongue. Ties to PCB ground.",
-    features: ["flared lip", "retention dimples", "folded seam", "rear solder tabs"],
-    position: [-22, 0, 0],
+    features: ["lead-in chamfer", "retention dimples", "folded seam", "rear flange"],
+    position: [-21.25, 0, 0],
     explode: [-26, 0, 0],
     teardownOrder: 5,
-    // Outer 12.0 × 4.5 mm, 0.3 mm wall, hollow, open at the front.
-    shape: { kind: "plugShell", length: 12, height: 4.5, width: 12, wall: 0.3, dimples: true },
+    // Outer 12.0 × 4.5 mm, 0.3 mm wall, hollow and open at the front, with the
+    // last 1.5 mm inside the casing's opening. The shared plug builder draws it.
+    shape: usbAPlugShell(13.5),
   },
   {
     id: "write-protect",
@@ -643,17 +657,18 @@ const PENDRIVE_PARTS: Part[] = [
   {
     id: "pcb",
     name: "PCB",
-    spec: "FR-4 · 46 × 0.9 × 13.5 mm, 2 layer",
+    spec: "FR-4 · 46 × 1.0 × 13.5 mm, 2 layer",
     material: "solderMask",
-    materialUse: "0.9 mm FR-4 with green solder mask",
+    materialUse: "1.0 mm FR-4 with green solder mask",
     summary: "Holds every chip and wires them to the four USB contacts.",
     detail:
       "Two copper layers on a fibreglass core. The front narrows to 11.8 mm so it fits inside the metal shell — that narrow end is the contact tongue. The white lines are silkscreen: part numbers for whoever has to repair it.",
     connectsTo:
       "Stacks on the lower casing rails. Front edge becomes the tongue. Every component is soldered to its pads.",
     features: ["gold fingers", "NAND pad", "crystal pad", "vias", "silkscreen", "test points"],
-    // The front of the board is the tongue that runs inside the plug shell.
-    position: [-5, 0, 0],
+    // The front of the board is the tongue that runs inside the plug shell,
+    // stopping half a millimetre short of its mouth.
+    position: [-4.5, 0, 0],
     explode: [20, 0, 0],
     teardownOrder: 7,
     // Board-local millimetres: every component below is at its own rest position
@@ -661,10 +676,10 @@ const PENDRIVE_PARTS: Part[] = [
     shape: {
       kind: "board",
       length: 46,
-      thickness: 0.9,
       width: 13.5,
       tongue: 11.5,
-      tongueWidth: 11.2,
+      // Thickness and tongue width come from the plug the board runs into.
+      ...usbAPlugTongue(),
       variant: "kingston-dt",
       mask: "#1b5c3b",
       fingers: 9,
@@ -696,25 +711,18 @@ const PENDRIVE_PARTS: Part[] = [
     connectsTo:
       "Plated onto the PCB tongue. Rubbed by the port's spring contacts when inserted.",
     features: ["gold fingers", "chamfered lead-in", "second contact row", "polyimide stiffener"],
-    // The contact block hangs from the top wall of the shell: looking into the
-    // opening you see its 1.7 mm of moulded plastic, the gold row on its
-    // underside, and the clear gap below where the port's tongue slides in.
-    position: [-22.4, 0.56, 0],
+    // Printed on the tongue's top face at its front end: looking into the
+    // opening you see the four gold pads on the tongue and the dark gap below
+    // it, which is where the port's own tongue slides in.
+    position: [-25.5, 0.55, 0],
     // Printed on the tongue: it leaves along the drive's axis and lifts off
     // the board it is printed on.
     explode: [20, 8, 0],
     teardownOrder: 8,
     // Nine: four USB 2.0 contacts, and the second row of five behind them that
-    // is the only visible difference between a 2.0 and a 3.0 plug.
-    shape: {
-      kind: "fingers",
-      count: 9,
-      length: 6,
-      thickness: 0.1,
-      span: 11.2,
-      stagger: 2.5,
-      stiffener: false,
-    },
+    // is the only visible difference between a 2.0 and a 3.0 plug. The four
+    // are the shared pads: 1.5 mm of gold on a 2.5 mm pitch.
+    shape: usbAPlugContacts(9),
   },
   {
     id: "nand",
@@ -728,7 +736,7 @@ const PENDRIVE_PARTS: Part[] = [
     connectsTo:
       "Soldered to the board by 48 legs. Talks to the controller over an 8-bit parallel bus.",
     features: ["laser marking", "pin-1 dot", "gull-wing leads", "bevelled package"],
-    position: [10, 1.05, 0],
+    position: [10, 1.1, 0],
     explode: [8, 24, 0],
     teardownOrder: 9,
     shape: {
@@ -752,7 +760,7 @@ const PENDRIVE_PARTS: Part[] = [
     connectsTo:
       "Sits between the four USB contacts and the NAND. Reads the crystal for its clock and the LED for status.",
     features: ["exposed pads", "pin-1 dot", "part marking", "ground pad"],
-    position: [-3, 1.0, 0],
+    position: [-3, 1.05, 0],
     explode: [-2, 28, 0],
     teardownOrder: 10,
     shape: {
@@ -776,7 +784,7 @@ const PENDRIVE_PARTS: Part[] = [
     connectsTo:
       "Two pads beside the controller, plus two load capacitors to ground.",
     features: ["stamped frequency", "drawn-can seam", "end pads"],
-    position: [-12, 0.85, 4.2],
+    position: [-12, 0.9, 4.2],
     explode: [-18, 22, 12],
     teardownOrder: 11,
     // Two end pads and a seam across the lid, stamped with the frequency.
@@ -798,7 +806,7 @@ const PENDRIVE_PARTS: Part[] = [
       "One or two millimetres of ceramic that behaves like a very fast, very small battery. Every time a chip switches, it draws a spike of current; without these the supply dips and the logic glitches. They sit as close to the chip pins as the layout allows.",
     connectsTo:
       "One end to the 3.3 V rail, the other to ground. Placed within a millimetre of the controller.",
-    position: [-13.6, 0.74, -4.8],
+    position: [-13.6, 0.79, -4.8],
     explode: [-18, -16, -11],
     teardownOrder: 12,
     // Four packages in one place: the cluster is the footprint, not the part.
@@ -815,7 +823,7 @@ const PENDRIVE_PARTS: Part[] = [
       "The boring parts, and the ones that make everything else behave. Without the pull-up resistor on the data line, the controller would read noise instead of a signal. Values are usually a few hundred ohms to a few kilohms.",
     connectsTo:
       "Inline between the controller and the LED, and from signal lines to 3.3 V.",
-    position: [-8.4, 0.75, -4.8],
+    position: [-8.4, 0.8, -4.8],
     explode: [-8, -18, -12],
     teardownOrder: 13,
     shape: { kind: "cluster", size: [3.2, 0.6, 1.0], count: 3, body: "resistor" },
@@ -833,7 +841,7 @@ const PENDRIVE_PARTS: Part[] = [
       "Driven by the controller through a series resistor, grounded on its other end.",
     // On the underside of the board, opposite the flash: it can then sit at the
     // tail without occupying the NAND package's shadow.
-    position: [16, -0.86, 6.0],
+    position: [16, -0.91, 6.0],
     explode: [6, -20, -14],
     teardownOrder: 14,
     shape: { kind: "chip", size: [1.6, 0.7, 0.8], legs: "none", lens: true },
@@ -934,8 +942,8 @@ export const DEVICE_LIBRARY: DeviceLibrary = {
   updated: "2026-10-06",
   categories: CATEGORIES,
   // The Kingston DataTraveler is the hand-authored model; the pendrives are
-  // generated from their configs in pendrive.ts, and the six mice from theirs
-  // in mouse.ts. A seventh mouse is a seventh config and nothing else.
+  // generated from their configs in pendrive.ts, and the mice from theirs in
+  // mouse.ts. Another mouse is another config and nothing else.
   devices: [PENDRIVE, ...PENDRIVE_DEVICES, ...MOUSE_VARIANTS.map(buildMouse), ...COMING_SOON],
 };
 

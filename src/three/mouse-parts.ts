@@ -11,6 +11,7 @@ import {
   Shape,
   Vector3,
 } from "three";
+import { usbAPlugShell } from "@/lib/usb-a-plug";
 import {
   buildPartShape,
   cylinderGeometry,
@@ -1413,7 +1414,7 @@ export function buildUsbPlug(part: Part, device: Device): Group {
   if (!config) return group;
   // The shell is the same stamped tube a plug always is, drawn by the generic
   // plug-shell builder so the mouse and the drives cannot disagree about one.
-  const shell = buildPartShape({ kind: "plugShell", length: 12, height: 4.5, width: 12, wall: 0.3, dimples: true });
+  const shell = buildPartShape(usbAPlugShell());
   shell.position.set(3, 0, 0);
   group.add(shell);
   // The tongue inside it, with the four contacts on its face.

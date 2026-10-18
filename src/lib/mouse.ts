@@ -8,7 +8,7 @@ import { passiveGrid, type ChipMark, type PcbPlacement } from "./variant";
 /* -------------------------------------------------------------------------- */
 
 /**
- * How the shell is built. The six mice do not share a silhouette: a mouse is a
+ * How the shell is built. The mice do not share a silhouette: a mouse is a
  * shape you hold, and the shape is the product category, so this is the field
  * that decides the whole loft rather than a cosmetic variant tag.
  */
@@ -235,60 +235,6 @@ export const MOUSE_VARIANTS: MouseConfig[] = [
     ],
   },
   {
-    id: "orb-silver-edge",
-    maker: "Orb",
-    label: "Silver Edge",
-    tagline: "A typical slim wireless mouse: a matte silver cap over a dark base with a faint bottom wordmark.",
-    description:
-      "A slim wireless mouse with a polished silver-grey cap over a darker grey base, a slightly visible underside mark near the rear curve and a charging socket in the nose. The body is elongated and gently rounded, with a low crown and a clean side profile, and its flat cell sits low in the base. This is a typical Orb Silver Edge design for that model.",
-    colour: "silver grey",
-    bodyTint: "#c4c8cc",
-    accentTint: "#4a4e53",
-    gripTint: "#aeb2b6",
-    plateTint: "#d0d4d8",
-    pcbTint: "#16171a",
-    ledTint: "#e9fbff",
-    body: { form: "slim", length: 104, width: 58, height: 32, taper: 0.3, dish: 1.4, sectionExp: 6.2 },
-    wheel: { model: "office-20" },
-    anchors: {
-      sensor: { length: 0.77, width: 0 },
-      wheel: { length: 0.77, width: 0 },
-      leftSwitch: { length: 0.64, width: -0.58 },
-      rightSwitch: { length: 0.64, width: 0.58 },
-      middleSwitch: { length: 0.84, width: 0 },
-      controller: { length: 0.16, width: 0 },
-      battery: { length: 0.56, width: 0 },
-      radio: { length: 0.18, width: 0 },
-      chargingPort: { length: 0.97, width: 0, level: -0.05 },
-      cableExit: { length: 1, width: 0 },
-      feet: [
-        { length: 0.13, width: -0.6, level: -1 },
-        { length: 0.13, width: 0.6, level: -1 },
-        { length: 0.83, width: -0.6, level: -1 },
-        { length: 0.83, width: 0.6, level: -1 },
-      ],
-      bosses: [
-        { length: 0.14, width: -0.7 },
-        { length: 0.14, width: 0.7 },
-        { length: 0.81, width: -0.7 },
-        { length: 0.81, width: 0.7 },
-      ],
-      pcb: { tail: 0.08, nose: 0.93, inset: 4 },
-    },
-    sensor: { dpi: [800, 2400] },
-    switches: { kind: "mechanical", rating: "10 million clicks (typical)" },
-    connection: { wired: false, label: "2.4 GHz, short dongle" },
-    battery: { kind: "lipo", capacity: "3.7 V pouch, 450 mAh (typical)", tint: "#2f4f6f" },
-    receiver: { kind: "nano" },
-    usbC: true,
-    sideButtons: 0,
-    dpi: false,
-    marks: { word: "ORB", code: "SE-1" },
-    usbIds: [
-      { vendorId: "2c44", productId: "0310", label: "Orb Silver Edge" },
-    ],
-  },
-  {
     id: "fnatic-orange-fbx",
     maker: "Fnatic",
     label: "Orange FBX",
@@ -338,60 +284,6 @@ export const MOUSE_VARIANTS: MouseConfig[] = [
     marks: { word: "FNATIC", code: "FBX" },
     usbIds: [
       { vendorId: "2c44", productId: "0400", label: "Fnatic Orange FBX" },
-    ],
-  },
-  {
-    id: "flick-midnight-fx",
-    maker: "Flick",
-    label: "Midnight FX",
-    tagline: "A typical gaming mouse: a matte dark shell with purple scroll lighting, orange underglow and a glow logo.",
-    description:
-      "A wired gaming mouse with a matte black ergonomic shell, two elongated side buttons, a purple-glowing scroll wheel, an orange strip under the base and a glowing logo near the heel. A translucent cable leaves the tail and the wordmark is printed on the side shell. This is a typical Flick Midnight FX design for that model.",
-    colour: "matte black with RGB",
-    bodyTint: "#2b2b2b",
-    accentTint: "#7a4bff",
-    gripTint: "#3a3c40",
-    plateTint: "#222427",
-    pcbTint: "#0e0f12",
-    ledTint: "#ffd28a",
-    body: { form: "gaming", length: 126, width: 68, height: 42, taper: 0.58, dish: 2.2, sectionExp: 4.0 },
-    wheel: { model: "gaming-24" },
-    anchors: {
-      sensor: { length: 0.8, width: 0 },
-      wheel: { length: 0.8, width: 0 },
-      leftSwitch: { length: 0.68, width: -0.58 },
-      rightSwitch: { length: 0.68, width: 0.58 },
-      middleSwitch: { length: 0.87, width: 0 },
-      controller: { length: 0.14, width: 0 },
-      battery: { length: 0.32, width: 0 },
-      radio: { length: 0.16, width: 0 },
-      chargingPort: { length: 0.98, width: 0, level: -0.05 },
-      cableExit: { length: 1, width: 0 },
-      feet: [
-        { length: 0.11, width: -0.62, level: -1 },
-        { length: 0.11, width: 0.62, level: -1 },
-        { length: 0.86, width: -0.62, level: -1 },
-        { length: 0.86, width: 0.62, level: -1 },
-      ],
-      bosses: [
-        { length: 0.12, width: -0.72 },
-        { length: 0.12, width: 0.72 },
-        { length: 0.84, width: -0.72 },
-        { length: 0.84, width: 0.72 },
-      ],
-      pcb: { tail: 0.08, nose: 0.94, inset: 4 },
-    },
-    sensor: { dpi: [100, 26000] },
-    switches: { kind: "mechanical", rating: "80 million clicks (typical)" },
-    connection: { wired: true, braided: false, label: "USB-A, translucent cable" },
-    rgb: true,
-    weightTray: true,
-    sideButtons: 2,
-    dpi: true,
-    thumbRest: false,
-    marks: { word: "FLICK", code: "MFX" },
-    usbIds: [
-      { vendorId: "2c44", productId: "0500", label: "Flick Midnight FX" },
     ],
   },
 ];
@@ -2081,7 +1973,7 @@ function envelopeFor(parts: Part[]): [number, number, number] {
 
 /**
  * Turn one config into a library entry. Nothing here is per-model code: adding a
- * seventh mouse means adding a seventh config.
+ * another mouse means adding another config.
  */
 export function buildMouse(config: MouseConfig): Device {
   const parts = buildMouseParts(config);

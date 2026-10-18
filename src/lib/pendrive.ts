@@ -2,6 +2,7 @@ import type { MaterialId } from "./materials";
 import { shapeHalfExtent } from "./part-shape";
 import type { Device, Part, PartShape } from "./devices";
 import { passiveGrid, variantSeed, type ChipMark, type PcbPlacement } from "./variant";
+import { USB_A_PLUG, usbAPlugContacts, usbAPlugShell, usbAPlugTongue } from "./usb-a-plug";
 
 /* -------------------------------------------------------------------------- */
 /*  Config                                                                    */
@@ -583,7 +584,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       material: "plasticShell",
     },
     plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
-    pcb: { width: 12, thickness: 0.8 },
+    pcb: { width: 12, thickness: USB_A_PLUG.tongueThickness },
     chips: { controller: "QFN-24", crystal: true },
     passives: { caps: 4, resistors: 2 },
     optional: {
@@ -618,7 +619,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       material: "plasticShell",
     },
     plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
-    pcb: { width: 12, thickness: 0.8 },
+    pcb: { width: 12, thickness: USB_A_PLUG.tongueThickness },
     chips: { controller: "QFN-24", crystal: true },
     passives: { caps: 5, resistors: 2 },
     optional: {
@@ -667,7 +668,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       material: "plasticBody",
     },
     plug: { length: 12, height: 4.5, width: 12, contacts: 4 },
-    pcb: { width: 13, thickness: 0.9 },
+    pcb: { width: 13, thickness: USB_A_PLUG.tongueThickness },
     chips: { controller: "QFN-24", crystal: false },
     passives: { caps: 2, resistors: 1 },
     optional: {
@@ -716,7 +717,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       material: "metalShell",
     },
     plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
-    pcb: { width: 14, thickness: 0.9 },
+    pcb: { width: 14, thickness: USB_A_PLUG.tongueThickness },
     chips: { controller: "QFN-32", crystal: true },
     passives: { caps: 6, resistors: 3 },
     optional: {
@@ -766,7 +767,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       material: "metalShell",
     },
     plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
-    pcb: { width: 14, thickness: 0.9 },
+    pcb: { width: 14, thickness: USB_A_PLUG.tongueThickness },
     chips: { controller: "QFN-32", crystal: true },
     passives: { caps: 8, resistors: 4 },
     optional: {
@@ -815,7 +816,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       material: "plasticShell",
     },
     plug: { length: 12, height: 4.5, width: 12, contacts: 4 },
-    pcb: { width: 13, thickness: 0.8 },
+    pcb: { width: 13, thickness: USB_A_PLUG.tongueThickness },
     chips: { controller: "QFN-32", crystal: true, pins: 32 },
     passives: { caps: 6, resistors: 0 },
     optional: {
@@ -880,7 +881,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       material: "plasticBody",
     },
     plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
-    pcb: { width: 14, thickness: 0.8 },
+    pcb: { width: 14, thickness: USB_A_PLUG.tongueThickness },
     chips: { controller: "QFN-46", crystal: true, pins: 46 },
     passives: { caps: 8, resistors: 0 },
     optional: {
@@ -957,7 +958,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       material: "plasticBody",
     },
     plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
-    pcb: { width: 14, thickness: 0.8 },
+    pcb: { width: 14, thickness: USB_A_PLUG.tongueThickness },
     chips: { controller: "QFN-32", crystal: true, pins: 32 },
     passives: { caps: 0, resistors: 0 },
     optional: {
@@ -1029,7 +1030,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
     plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
     // Narrow inside a 14.2 mm tube: the carrier's rails need the margin, and a
     // 152-ball package still fits on 12 mm.
-    pcb: { width: 12, thickness: 0.8 },
+    pcb: { width: 12, thickness: USB_A_PLUG.tongueThickness },
     chips: { controller: "QFN-32", crystal: true, pins: 32 },
     passives: { caps: 0, resistors: 0 },
     optional: {
@@ -1094,7 +1095,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       material: "metalShell",
     },
     plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
-    pcb: { width: 16, thickness: 0.9 },
+    pcb: { width: 16, thickness: USB_A_PLUG.tongueThickness },
     chips: { controller: "QFN-32", crystal: true, pins: 32 },
     passives: { caps: 6, resistors: 2 },
     optional: {
@@ -1182,7 +1183,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       material: "plasticBody",
     },
     plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
-    pcb: { width: 18, thickness: 0.9 },
+    pcb: { width: 18, thickness: USB_A_PLUG.tongueThickness },
     chips: { controller: "QFN-32", crystal: true, pins: 32 },
     passives: { caps: 8, resistors: 0 },
     optional: {
@@ -1381,10 +1382,10 @@ function layout(config: PendriveConfig): Layout {
   const bodyFront = front + plug.length;
   const bodyCentre = bodyFront + body.length / 2;
 
-  // The board's tongue starts just inside the mouth of the shell and runs the
-  // whole way through it. The shell is a hollow tube over this end of the
-  // board; there is no separate contact block in the plug.
-  const boardFront = front + 0.2;
+  // The board's tongue stops half a millimetre short of the mouth of the shell
+  // and runs the whole way back through it. The shell is a hollow tube over
+  // this end of the board; there is no separate contact block in the plug.
+  const boardFront = front + USB_A_PLUG.tongueSetback;
   const boardBack = boardFront + cap.pcbLength;
 
   return {
@@ -1398,8 +1399,11 @@ function layout(config: PendriveConfig): Layout {
     tail: bodyFront + body.length,
     eyeLength,
     capLength,
-    shellLength: plug.length,
-    tongueLength: plug.length - 0.4,
+    // The sleeve itself is the plug's own length, plus the bite that sits
+    // inside the moulding: the flange at the back of the shell disappears
+    // through the casing's opening, so no joint is visible from outside.
+    shellLength: plug.length + 1.5,
+    tongueLength: plug.length - USB_A_PLUG.tongueSetback,
   };
 }
 
@@ -2009,15 +2013,7 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
     "usb-shell",
     [dims.front + dims.shellLength / 2, 0, 0],
     [-26, 0, 0],
-    {
-        kind: "plugShell",
-        length: dims.shellLength,
-        height: plug.height,
-        width: plug.width,
-        wall: SHELL_WALL,
-        dimples: true,
-        section: true,
-      },
+    usbAPlugShell(dims.shellLength),
     "metalShell",
   );
 
@@ -2029,10 +2025,11 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
     {
         kind: "board",
         length: cap.pcbLength,
-        thickness: pcb.thickness,
         width: pcb.width,
         tongue: dims.tongueLength,
-        tongueWidth: plug.width - 2 * SHELL_WALL - 2 * CLEARANCE,
+        // Thickness and tongue width are the plug's own: a 1.0 mm tongue in a
+        // 12.0 mm bore, from the one shared definition.
+        ...usbAPlugTongue(),
         variant: config.id,
         mask: config.pcbTint,
         fingers: plug.contacts,
@@ -2047,20 +2044,11 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
     "contact-plate",
     "contact-plate",
     // Printed on the TOP of the board's tongue, inside the shell: a 0.1 mm
-    // gold layer, not a moulded block hanging from the roof.
-    [dims.boardFront + 5.8, pcb.thickness / 2 + 0.1, 0],
+    // gold layer at the tongue's front end, not a moulded block hanging from
+    // the roof.
+    [dims.boardFront + USB_A_PLUG.contactLength / 2, USB_A_PLUG.tongueThickness / 2 + 0.1, 0],
     [20, 8, 0],
-    {
-      kind: "fingers",
-      count: plug.contacts,
-      length: 6,
-      thickness: 0.1,
-      // The tongue is 11.2 mm wide inside the 12 mm shell; the first row of
-      // four sits on the 2.5 mm USB pitch and the USB 3.0 row behind it.
-      span: plug.contacts > 4 ? 11.2 : 9.6,
-      stagger: 2.5,
-      stiffener: false,
-    },
+    usbAPlugContacts(plug.contacts),
     "gold",
   );
 
@@ -2293,7 +2281,8 @@ function buildCardDrive(config: PendriveConfig): Part[] {
   const cardLength = 71;
   const cardWidth = 54;
   const tabLength = 14.6;
-  const cardFront = -cardLength / 2;    const boardLength = cap.pcbLength;
+  const cardFront = -cardLength / 2;
+  const boardLength = cap.pcbLength;
   const boardFront = cardFront + tabLength;
   const boardCentre = boardFront + boardLength / 2;
   const tongueEnd = boardFront;
@@ -2693,15 +2682,8 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       "usb-shell",
       [x, 0, 0],
       explode,
-      {
-        kind: "plugShell",
-        length: dims.shellLength,
-        height: plug.height,
-        width: plug.width,
-        wall: SHELL_WALL,
-        dimples: true,
-        section: true,
-      },
+      // One sleeve for every drive in the library: the shared Type-A plug.
+      usbAPlugShell(dims.shellLength),
       material,
     );
   };
@@ -2715,12 +2697,11 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       {
         kind: "board",
         length: cap.pcbLength,
-        thickness: pcb.thickness,
         width: pcb.width,
         tongue: dims.tongueLength,
-        // A tenth of a millimetre of clearance to the shell wall on each side:
-        // the tongue is the widest thing that fits through the plug.
-        tongueWidth: plug.width - 2 * SHELL_WALL - 2 * CLEARANCE,
+        // The tongue is the widest thing that fits through the plug, and it is
+        // built to the plug's own 11.4 × 1.0 mm section by the shared builder.
+        ...usbAPlugTongue(),
         variant: config.id,
         mask: config.pcbTint,
         fingers: plug.contacts,
@@ -2740,17 +2721,9 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       "contact-plate",
       "contact-plate",
       // A 0.1 mm printed layer on the tongue, not a moulded block.
-      [x, pcb.thickness / 2 + 0.1, 0],
+      [x, USB_A_PLUG.tongueThickness / 2 + 0.1, 0],
       explode,
-      {
-        kind: "fingers",
-        count: plug.contacts,
-        length: 6,
-        thickness: 0.1,
-        span: plug.contacts > 4 ? 11.2 : 9.6,
-        stagger: 2.5,
-        stiffener: false,
-      },
+      usbAPlugContacts(plug.contacts),
       "gold",
     );
 
@@ -2866,7 +2839,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     }
     plugAt(front + dims.shellLength / 2, [-26, 0, 0]);
     boardAt([20, 0, 0]);
-    contactsAt(dims.boardFront + 5.8, [20, 8, 0]);
+    contactsAt(dims.boardFront + USB_A_PLUG.contactLength / 2, [20, 8, 0]);
     // The package queue on a 30 mm board is tight: the flash runs from just
     // behind the controller to within a millimetre of the tail, the clock sits
     // beside the controller, and the indicator goes on the far edge where the
@@ -2964,7 +2937,10 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     // of the casing and comes off it a step later in the cascade.
     plugAt(front + 0.5 + dims.shellLength / 2, [travel - 26, 0, 0]);
     boardAt([travel, 0, 0]);
-    contactsAt(dims.boardFront + 5.8 + travel, [travel - 2, 0, 0]);
+    // The gold layer is printed on the tongue, so it keeps the board's travel
+    // along the drive; only its own small lift makes it a cascade step of its
+    // own. The sleeve is the part that comes off, not the contacts.
+    contactsAt(dims.boardFront + USB_A_PLUG.contactLength / 2 + travel, [travel, 8, 0]);
     nandAt(tongueEnd + 14.8, [travel + 4, 18, 0]);
     controllerAt(tongueEnd + 1.8, [travel, 22, 0], [8, 1.1, 8]);
     crystalAt(tongueEnd + 1.8, pcb.width / 2 - 1.4, [travel, 18, 10]);
@@ -3020,7 +2996,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     }
     plugAt(front + dims.shellLength / 2, [-26, 0, 0]);
     boardAt([20, 0, 0]);
-    contactsAt(dims.boardFront + 5.8, [20, 8, 0]);
+    contactsAt(dims.boardFront + USB_A_PLUG.contactLength / 2, [20, 8, 0]);
     nandAt(tongueEnd + 13.2, [4, 20, 0]);
     // The loop drive's board is short: the controller sits on the underside so
     // its package and the flash can share the length of the board.
@@ -3091,7 +3067,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     plugAt(front + dims.shellLength / 2, [-26, 0, 0]);
     // The board clears the tube's tail when it slides out the back.
     boardAt([40, 0, 0]);
-    contactsAt(dims.boardFront + 5.8, [34, 8, 0]);
+    contactsAt(dims.boardFront + USB_A_PLUG.contactLength / 2, [40, 8, 0]);
     // In a tube there is no seam to hide a chip beside, so the queue runs
     // straight down the middle: controller, clock, then the flash package.
     nandAt(tongueEnd + 15.8, [26, 8, 0]);
@@ -3122,7 +3098,9 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     push(
       "carriage",
       "spacer",
-      [dims.bodyCentre, -1.35, 0],
+      // The board's seat: the pocket drops with the board's own thickness, so a
+      // thicker tongue cannot press into the carriage's ledges.
+      [dims.bodyCentre, -(pcb.thickness / 2 + 0.9), 0],
       [0, -16, 0],
       { kind: "carriage", size: [body.length - 4, 3, pcb.width + 1.6], rails: true, seat: true },
       "plasticBody",
@@ -3158,7 +3136,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       "steelBrushed",
     );
     boardAt([22, 0, 0]);
-    contactsAt(dims.boardFront + 5.8, [22, 8, 0]);
+    contactsAt(dims.boardFront + USB_A_PLUG.contactLength / 2, [22, 8, 0]);
     nandAt(tongueEnd + 12.0, [6, 20, 0]);
     controllerAt(tongueEnd + 1.7, [-4, 22, 0], [6, 1.1, 6]);
     push(
@@ -3245,7 +3223,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     }
     plugAt(front + dims.shellLength / 2, [-34, 0, 0]);
     boardAt([20, 0, 0]);
-    contactsAt(dims.boardFront + 5.8, [20, 8, 0]);
+    contactsAt(dims.boardFront + USB_A_PLUG.contactLength / 2, [20, 8, 0]);
     nandAt(tongueEnd + 14.6, [4, 20, 0]);
     controllerAt(tongueEnd + 1.6, [-4, 22, 0]);
     if (config.optional.secureElement) {

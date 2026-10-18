@@ -42,7 +42,11 @@ function instanceMatricesFinite(mesh) {
 }
 
 const mice = DEVICE_LIBRARY.devices.filter((d) => d.category === "mouse" && d.status === "live");
-check("five live mice", mice.length === 5, `got ${mice.length}`);
+check(
+  "every mouse config is a live mouse, and only configs are live",
+  mice.length === MOUSE_VARIANTS.length && mice.length > 0,
+  `got ${mice.length} from ${MOUSE_VARIANTS.length} configs`,
+);
 
 /* ------------------------------------------------------------------ */
 /*  Schema: the library and the scanner                                */
@@ -294,9 +298,9 @@ const has = (id, partId) => partsOf(id).some((p) => p.id === partId);
 const specFor = (id, partId) => partsOf(id).find((p) => p.id === partId)?.spec ?? "";
 const dusk = byId.get("dusk-matte-100");
 const luna = byId.get("luna-magic-white");
-const orb = byId.get("orb-silver-edge");
 const fnatic = byId.get("fnatic-orange-fbx");
-const flick = byId.get("flick-midnight-fx");
+/** Every mouse that runs on a cell or a pouch, i.e. every one with no cable. */
+const wireless = MOUSE_VARIANTS.filter((variant) => !variant.connection.wired).map((variant) => variant.id);
 check("wired mouse has a cable and a plug", has("dusk-matte-100", "cable") && has("dusk-matte-100", "usb-plug"));
 check("wired mouse has no battery", !has("dusk-matte-100", "battery"));
 check("office mouse has two plates", has("dusk-matte-100", "left-plate") && has("dusk-matte-100", "right-plate"));
@@ -318,7 +322,7 @@ const powerPath = (id) => {
     socket: has(id, "usb-c-port"),
   };
 };
-for (const id of ["luna-magic-white", "orb-silver-edge"]) {
+for (const id of wireless) {
   const path = powerPath(id);
   check(
     `${id}: power path is one design`,
@@ -342,10 +346,6 @@ check(
   luna.description.slice(0, 90),
 );
 
-check("slim mouse is wireless with an AA cell", has("orb-silver-edge", "battery") && !has("orb-silver-edge", "cable"));
-check("slim mouse is wider than it is tall", orb.envelope[2] > orb.envelope[1]);
-check("slim mouse has no side buttons", !has("orb-silver-edge", "side-buttons"));
-
 check(
   "orange esports mouse is wired with a braided jacket",
   has("fnatic-orange-fbx", "cable") &&
@@ -365,25 +365,10 @@ check(
   fnatic.specs.find((s) => s.label === "body")?.value,
 );
 
-check("black gaming mouse has an RGB strip", has("flick-midnight-fx", "led-strip"));
-check("black gaming mouse has a weight tray", has("flick-midnight-fx", "weight-tray"));
-check("black gaming mouse has a DPI button", has("flick-midnight-fx", "dpi-button"));
-check("black gaming mouse has two side buttons", has("flick-midnight-fx", "side-buttons"));
-check(
-  "black gaming mouse has a non-braided cable",
-  has("flick-midnight-fx", "cable") &&
-    !specFor("flick-midnight-fx", "cable").includes("braided"),
-  specFor("flick-midnight-fx", "cable"),
-);
-check(
-  "black gaming mouse is wider than the office mouse",
-  flick.envelope[2] > dusk.envelope[2],
-  `${flick.envelope[2]} vs ${dusk.envelope[2]}`,
-);
 check("all mice have a sensor and a wheel", mice.every((d) => has(d.id, "sensor") && has(d.id, "wheel-assembly")));
 check(
   "wireless mice carry a radio",
-  ["luna-magic-white", "orb-silver-edge"].every((id) => has(id, "radio")),
+  wireless.every((id) => has(id, "radio")),
 );
 
 /* ------------------------------------------------------------------ */

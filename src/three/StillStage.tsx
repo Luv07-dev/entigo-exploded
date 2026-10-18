@@ -32,7 +32,7 @@ const STILL_ORDER: string[] = [];
 
 /**
  * Room for every device the library can put on a shelf, and a little more: the
- * shelf is thirteen drives and six mice, so a bound below that re-photographed
+ * shelf is thirteen drives and three mice, so a bound below that re-photographed
  * the first card the moment the last one was captured, and every scroll back up
  * the page paid for a canvas, a scene build and a board's worth of texture work
  * all over again. The pictures are compressed object URLs, so holding the whole

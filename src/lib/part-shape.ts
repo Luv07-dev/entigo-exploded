@@ -1,5 +1,5 @@
 import type { PartShape } from "./devices";
-import { CONTACT_HALF_WIDTH, STIFFENER_BLEED } from "./variant";
+import { STIFFENER_BLEED, fingerZ } from "./variant";
 
 /**
  * Half the extent of a part's own geometry, in millimetres, along each axis.
@@ -53,14 +53,18 @@ export function shapeHalfExtent(shape: PartShape): [number, number, number] {
     case "fingers": {
       // Two things make this part wider than one pad: the second row of a
       // USB 3.0 tongue is set back behind the first, and the amber stiffener
-      // runs past the pads at both ends.
+      // runs past the pads at both ends. The envelope is measured from the pads
+      // themselves — their pitch and their own width — so it cannot disagree
+      // with the geometry the way a declared span can.
       const stagger = shape.count > 4 ? (shape.stagger ?? 1.6) : 0;
       const bleed = shape.stiffener === false ? 0 : STIFFENER_BLEED;
-      return [
-        shape.length / 2 + Math.max(stagger, bleed),
-        shape.thickness / 2,
-        Math.max(shape.span / 2, CONTACT_HALF_WIDTH),
-      ];
+      const padHalf = (shape.padWidth ?? 1.5) / 2;
+      let rowHalf = 0;
+      for (let i = 0; i < shape.count; i += 1) {
+        rowHalf = Math.max(rowHalf, Math.abs(fingerZ(i, shape.count)) + padHalf);
+      }
+      const stiffHalf = shape.stiffener === false ? 0 : shape.span / 2;
+      return [shape.length / 2 + Math.max(stagger, bleed), shape.thickness / 2, Math.max(rowHalf, stiffHalf)];
     }
     case "board":
       return [shape.length / 2, shape.thickness / 2, shape.width / 2];

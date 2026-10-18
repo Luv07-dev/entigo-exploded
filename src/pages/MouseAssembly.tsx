@@ -255,7 +255,7 @@ export default function MouseAssembly() {
     <main className="shell py-14 md:py-20">
       <header className="max-w-2xl">
         <span className="label-mono">Assembly test · /debug/mouse-assembly</span>
-        <h1 className="display-2 mt-5">Five mice, measured against the drawing.</h1>
+        <h1 className="display-2 mt-5">Three mice, measured against the drawing.</h1>
         <p className="lead mt-5">
           Every mouse is assembled here at explode 0 and checked row by row: the shell against the size
           its config declares, every internal part against the cavity, the button plates against their
