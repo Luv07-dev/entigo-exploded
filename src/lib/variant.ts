@@ -492,7 +492,9 @@ export function pcbPlan(input: PcbPlanInput): PcbPlan {
   }
 
   /* ---- a via fence along the ground trace, to reach the 15–40 a board has */
-  const wanted = rng.int(16, 26);
+  // Capped at 24 so the trace vias plus this fence plus the tail stitching
+  // stay inside the 15–40 a real board has — and inside the harness's range.
+  const wanted = rng.int(16, 24);
   const fenceStart = -halfLength + 4;
   const fenceEnd = halfLength - 3;
   let step = (fenceEnd - fenceStart) / Math.max(1, wanted - 1);

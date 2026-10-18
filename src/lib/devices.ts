@@ -700,6 +700,8 @@ const PENDRIVE_PARTS: Part[] = [
     // opening you see its 1.7 mm of moulded plastic, the gold row on its
     // underside, and the clear gap below where the port's tongue slides in.
     position: [-22.4, 0.56, 0],
+    // Printed on the tongue: it leaves along the drive's axis and lifts off
+    // the board it is printed on.
     explode: [20, 8, 0],
     teardownOrder: 8,
     // Nine: four USB 2.0 contacts, and the second row of five behind them that
@@ -709,7 +711,7 @@ const PENDRIVE_PARTS: Part[] = [
       count: 9,
       length: 6,
       thickness: 0.1,
-      span: 9.2,
+      span: 11.2,
       stagger: 2.5,
       stiffener: false,
     },

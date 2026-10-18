@@ -275,9 +275,25 @@ for (const device of drives) {
   const LONG_AXIS = new Set(["cap", "usb-shell", "usb-c-shell", "pcb", "usb-c-tongue"]);
   const UPPER_HALF = new Set(["body-upper", "casing-upper", "card-top"]);
   const LOWER_HALF = new Set(["body-lower", "casing-lower", "card-bottom"]);
+  /**
+   * The contact layer is printed on the tongue, so it belongs to the board: it
+   * leaves along the board's axis and travels with it. A carriage or carrier is
+   * the board's seat and drops straight down under it.
+   */
+  const BONDED = new Set(["contact-plate"]);
+  const SEAT = new Set(["carriage", "carrier"]);
+
   const axisFaults = [];
   for (const part of device.parts) {
     const [x, y, z] = part.explode;
+    // The contact layer is printed on the tongue, so it never drifts sideways;
+    // it lifts off the board it belongs to.
+    if (BONDED.has(part.id) && (z !== 0 || (x === 0 && y === 0))) {
+      axisFaults.push(`${part.id} ${part.explode.join(",")}`);
+    }
+    if (SEAT.has(part.id) && (z !== 0 || x === 0)) {
+      axisFaults.push(`${part.id} ${part.explode.join(",")}`);
+    }
     if (LONG_AXIS.has(part.id) && (y !== 0 || z !== 0 || x === 0)) {
       axisFaults.push(`${part.id} ${part.explode.join(",")}`);
     }

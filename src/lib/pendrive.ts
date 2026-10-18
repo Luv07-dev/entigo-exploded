@@ -2057,7 +2057,7 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
       thickness: 0.1,
       // The tongue is 11.2 mm wide inside the 12 mm shell; the first row of
       // four sits on the 2.5 mm USB pitch and the USB 3.0 row behind it.
-      span: plug.contacts > 4 ? 11 : 9.2,
+      span: plug.contacts > 4 ? 11.2 : 9.6,
       stagger: 2.5,
       stiffener: false,
     },
@@ -2414,7 +2414,7 @@ function buildCardDrive(config: PendriveConfig): Part[] {
     "contact-plate",
     "contact-plate",
     [cardFront - tabLength / 2 + 1, 0, 0],
-    [0, -12, 0],
+    [12, 0, 0],
     {
       kind: "fingers",
       count: plug.contacts,
@@ -2671,11 +2671,13 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       // Opposite face to the flash package: the indicator can then sit at the
       // tail without its box falling inside the NAND's package shadow. The
       // slider's carriage runs below the board, so its LED stays on top.
+      // Half a millimetre of standoff: an 0603 lens is taller than its own
+      // package outline and would otherwise sink into the solder mask.
       [
         x,
         config.flashOnBack || config.build === "slide"
-          ? pcb.thickness / 2 + 0.4
-          : -(pcb.thickness / 2 + 0.4),
+          ? pcb.thickness / 2 + 0.55
+          : -(pcb.thickness / 2 + 0.55),
         z,
       ],
       explode,
@@ -2731,6 +2733,8 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     );
   };
 
+  // A contact layer is printed on the tongue. Assembled it is part of the
+  // board; exploded it lifts off, so its own cascade step is its own.
   const contactsAt = (x: number, explode: [number, number, number]) =>
     push(
       "contact-plate",
@@ -2743,7 +2747,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
         count: plug.contacts,
         length: 6,
         thickness: 0.1,
-        span: plug.contacts > 4 ? 11 : 9.2,
+        span: plug.contacts > 4 ? 11.2 : 9.6,
         stagger: 2.5,
         stiffener: false,
       },
@@ -2847,8 +2851,9 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
         "cap-clip",
         // A pocket clip moulded onto the flat face of the cap, clear of the
         // shell: it clips the drive to a pocket, it does not clamp the plug.
-        [dims.bodyFront - CLEARANCE - capLength / 2, plug.height / 2 + CAP_WALL + CAP_CLEARANCE + 0.7, 0],
-        [-40, 0, 0],
+      [dims.bodyFront - CLEARANCE - capLength / 2, plug.height / 2 + CAP_WALL + CAP_CLEARANCE + 0.7, 0],
+      // With the cap: it lifts off its own face as the pair flies forward.
+      [-40, 5, 0],
         // A flat pocket clip lying on the cap's outer face, not a clamp round
         // the shell: it must not share space with the plug.
         { kind: "clip", size: [5, 1.2, 8], arms: 2 },
@@ -2861,7 +2866,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     }
     plugAt(front + dims.shellLength / 2, [-26, 0, 0]);
     boardAt([20, 0, 0]);
-    contactsAt(dims.boardFront + 5.8, [20, 12, 0]);
+    contactsAt(dims.boardFront + 5.8, [20, 8, 0]);
     // The package queue on a 30 mm board is tight: the flash runs from just
     // behind the controller to within a millimetre of the tail, the clock sits
     // beside the controller, and the indicator goes on the far edge where the
@@ -2884,13 +2889,16 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     const travel = -8;
     const casingLength = plug.length + body.length;
     const casingCentre = (front + dims.tail) / 2;
+    // The sled starts behind the shell's mouth so the plug can retract freely.
+    const carriageCentre = boardFront + (cap.pcbLength + 12) / 2 + 0.4;
 
     casingsAt(casingLength, casingCentre, 34);
     push(
       "slider-button",
       "slider-button",
       [front + 11, halfHeight + 0.6, 0],
-      [0, 30, 0],
+      // Up and clear: the button rides the casing's slot, so it flies above it.
+      [0, 56, 0],
       { kind: "sliderButton", size: [13, 2.8, 6], ribs: 4 },
       "plasticShell",
     );
@@ -2933,8 +2941,9 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       // Placed so the carriage's seat plane meets the board's underside: a sled
       // carries the board, it does not float under it. It stops behind the
       // shell so the plug can retract into the nose slot.
-      [boardFront + (cap.pcbLength + 12) / 2 + 0.4, -1.05, 0],
-      [travel, 0, 0],
+      [carriageCentre, -1.05, 0],
+      // With the board, then it drops clear of it.
+      [travel, -7, 0],
       // Wider than the board, so the rails run past its edges instead of
       // through them: a carriage holds the board between its rails.
       { kind: "carriage", size: [cap.pcbLength - 12, 2.4, pcb.width + 1.6], rails: true, seat: true },
@@ -2953,9 +2962,9 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     // past the bezel by the travel.
     // A press fit on the carriage's nose, so the shell leads the carriage out
     // of the casing and comes off it a step later in the cascade.
-    plugAt(front + 0.5 + dims.shellLength / 2, [travel - 8, 0, 0]);
+    plugAt(front + 0.5 + dims.shellLength / 2, [travel - 26, 0, 0]);
     boardAt([travel, 0, 0]);
-    contactsAt(dims.boardFront + 5.8 + travel, [travel - 2, 8, 0]);
+    contactsAt(dims.boardFront + 5.8 + travel, [travel - 2, 0, 0]);
     nandAt(tongueEnd + 14.8, [travel + 4, 18, 0]);
     controllerAt(tongueEnd + 1.8, [travel, 22, 0], [8, 1.1, 8]);
     crystalAt(tongueEnd + 1.8, pcb.width / 2 - 1.4, [travel, 18, 10]);
@@ -2973,8 +2982,9 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       push(
         "cap-clip",
         "cap-clip",
-        [dims.bodyFront - CLEARANCE - capLength / 2, plug.height / 2 + CAP_WALL + CAP_CLEARANCE + 0.7, 0],
-        [-40, 0, 0],
+      [dims.bodyFront - CLEARANCE - capLength / 2, plug.height / 2 + CAP_WALL + CAP_CLEARANCE + 0.7, 0],
+      // With the cap: it lifts off its own face as the pair flies forward.
+      [-40, 5, 0],
         { kind: "clip", size: [6, 1.2, 8], arms: 2 },
         "steelBrushed",
       );
@@ -3010,7 +3020,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     }
     plugAt(front + dims.shellLength / 2, [-26, 0, 0]);
     boardAt([20, 0, 0]);
-    contactsAt(dims.boardFront + 5.8, [20, 12, 0]);
+    contactsAt(dims.boardFront + 5.8, [20, 8, 0]);
     nandAt(tongueEnd + 13.2, [4, 20, 0]);
     // The loop drive's board is short: the controller sits on the underside so
     // its package and the flash can share the length of the board.
@@ -3047,7 +3057,8 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       // The carrier starts behind the plug's mouth; the tongue is the only part
       // that reaches forward into the shell.
       [dims.bodyFront + (boardBack - dims.bodyFront) / 2, -1.55, 0],
-      [26, 0, 0],
+      // With the board, then it drops clear of it.
+      [40, -7, 0],
       {
         kind: "carriage",
         size: [boardBack - dims.bodyFront - 0.2, 3.4, pcb.width + 1.6],
@@ -3078,8 +3089,9 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       );
     }
     plugAt(front + dims.shellLength / 2, [-26, 0, 0]);
-    boardAt([26, 0, 0]);
-    contactsAt(dims.boardFront + 5.8, [26, 12, 0]);
+    // The board clears the tube's tail when it slides out the back.
+    boardAt([40, 0, 0]);
+    contactsAt(dims.boardFront + 5.8, [26, 8, 0]);
     // In a tube there is no seam to hide a chip beside, so the queue runs
     // straight down the middle: controller, clock, then the flash package.
     nandAt(tongueEnd + 15.8, [26, 8, 0]);
@@ -3117,13 +3129,13 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     );
     // The open end meets the shell mouth; the closed end caps the Type-C tip.
     // It sits clear of the metal frame so the rim does not bite into it.
-    capAt(cShellX + 1.65, 9, [14, 0, 0], "-x", [4.6, 10.45]);
+    capAt(cShellX + 1.65, 9, [46, 0, 0], "-x", [4.6, 10.45]);
     plugAt(front + dims.shellLength / 2, [-26, 0, 0]);
     push(
       "usb-c-shell",
       "usb-c-shell",
       [cShellX, 0.45, 0],
-      [22, 0, 0],
+      [36, 0, 0],
       { kind: "cShell", length: 8.5, height: 2.4, width: 8.25, wall: 0.25 },
       "metalShell",
     );
@@ -3133,7 +3145,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       // Bonded onto the board's tip, standing on its top face so the two do
       // not share the same millimetre.
       [cShellX - 3.75, pcb.thickness / 2 + 0.4, 0],
-      [22, 0, 0],
+      [30, 0, 0],
       { kind: "cTongue", length: 7.5, width: 8, thickness: 0.8, contacts: 12 },
       "epoxy",
     );
@@ -3141,12 +3153,12 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       "keyring",
       "keyring-hole",
       [cShellX + 11.3, 0, 0],
-      [20, 0, 8],
+      [48, 0, 0],
       { kind: "ring", size: [7, 7], thickness: 0.9, wall: 1.6, corner: 3 },
       "steelBrushed",
     );
     boardAt([22, 0, 0]);
-    contactsAt(dims.boardFront + 5.8, [22, 12, 0]);
+    contactsAt(dims.boardFront + 5.8, [22, 8, 0]);
     nandAt(tongueEnd + 12.0, [6, 20, 0]);
     controllerAt(tongueEnd + 1.7, [-4, 22, 0], [6, 1.1, 6]);
     push(
@@ -3200,15 +3212,17 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       "flex",
       // Off the sensor's own tail, across the free strip of board behind the
       // flash, and down into the socket.
-      [sensorX + 12, 3.2, -(pcb.width / 2 - 3)],
+      // A short fold that comes off the sensor's own edge and drops towards
+      // the socket: any longer and the ribbon would sit inside the sensor.
+      [boardBack - 2.1, 2.6, -(pcb.width / 2 - 3)],
       [4, 12, -4],
-      { kind: "flex", length: 10, width: 4, thickness: 0.25, bend: 1 },
+      { kind: "flex", length: 3, width: 4, thickness: 0.25, bend: 0.5 },
       "polyimide",
     );
     push(
       "zif",
       "zif",
-      [sensorX + 11, pcb.thickness / 2 + 0.75, -(pcb.width / 2 - 3)],
+      [boardBack - 6, pcb.thickness / 2 + 0.75, -(pcb.width / 2 - 3)],
       [6, 16, -8],
       { kind: "connector", size: [9, 1.5, 6], contacts: 8 },
       "plasticBody",
@@ -3229,9 +3243,9 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
         "plasticShell",
       );
     }
-    plugAt(front + dims.shellLength / 2, [-26, 0, 0]);
+    plugAt(front + dims.shellLength / 2, [-34, 0, 0]);
     boardAt([20, 0, 0]);
-    contactsAt(dims.boardFront + 5.8, [20, 12, 0]);
+    contactsAt(dims.boardFront + 5.8, [20, 8, 0]);
     nandAt(tongueEnd + 14.6, [4, 20, 0]);
     controllerAt(tongueEnd + 1.6, [-4, 22, 0]);
     if (config.optional.secureElement) {
