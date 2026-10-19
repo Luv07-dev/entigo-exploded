@@ -48,7 +48,10 @@ export function canvasSlotsInUse(): number {
  * Claim a slot. Claiming a slot this token already holds is not an error and
  * not a second slot: it reports true. Answers false while the pool is full.
  */
-export function claimCanvasSlot(token: symbol, limit = CANVAS_SLOT_LIMIT): boolean {
+export function claimCanvasSlot(
+  token: symbol,
+  limit = CANVAS_SLOT_LIMIT,
+): boolean {
   if (holders.has(token)) return true;
   if (holders.size >= limit) return false;
   holders.add(token);
@@ -89,8 +92,13 @@ export function useCanvasSlot({
    */
   enabled = true,
   /** Branded loader shown while a canvas slot is not yet granted. */
-  loadingComponent?: ReactNode,
-}: { limit?: number; margin?: string; enabled?: boolean; loadingComponent?: ReactNode } = {}): CanvasSlot {
+  loadingComponent,
+}: {
+  limit?: number;
+  margin?: string;
+  enabled?: boolean;
+  loadingComponent?: ReactNode;
+} = {}): CanvasSlot {
   const token = useRef<symbol>(Symbol("canvas-slot"));
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [near, setNear] = useState(false);
@@ -148,15 +156,17 @@ export function useCanvasSlot({
     };
   }, [near, limit]);
 
-  const loading =
-    enabled &&
-    near &&
-    !granted &&
-    !shown.current
-      ? loadingComponent ?? (
-          <LogoLoader size={28} label="Loading" color="#8a8a8a" />
-        )
-      : null;
+  const derivedLoading = enabled && near && !granted && !shown.current;
+  const loading: ReactNode =
+    derivedLoading && loadingComponent != null
+      ? loadingComponent
+      : derivedLoading
+        ? <LogoLoader size={28} label="Loading" color="#8a8a8a" />
+        : null;
 
-  return { hostRef: setHost, granted: enabled && near && granted, loading };
+  return {
+    hostRef: setHost,
+    granted: enabled && near && granted,
+    loading,
+  };
 }
