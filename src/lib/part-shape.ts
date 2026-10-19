@@ -66,8 +66,19 @@ export function shapeHalfExtent(shape: PartShape): [number, number, number] {
       const stiffHalf = shape.stiffener === false ? 0 : shape.span / 2;
       return [shape.length / 2 + Math.max(stagger, bleed), shape.thickness / 2, Math.max(rowHalf, stiffHalf)];
     }
-    case "board":
-      return [shape.length / 2, shape.thickness / 2, shape.width / 2];
+    case "board": {
+      /*
+       * The board's own slab is only part of its height: a Type-A tongue is
+       * built up by its moulded backing underneath (0.7 mm) and by the tab's
+       * build-up over it, so the envelope has to be the tongue's stack rather
+       * than the raw plate — the camera and the envelope both describe the part
+       * that is actually built.
+       */
+      const slab = shape.thickness / 2;
+      const backing = slab + (shape.tongueBacking ?? 0);
+      const built = (shape.tongueThickness ?? shape.thickness) / 2;
+      return [shape.length / 2, Math.max(slab, backing, built), shape.width / 2];
+    }
     case "chip": {
       // Gull-wing leads stand proud of the package on both long edges and a
       // ball-grid package shows a substrate rim: the envelope has to account for
@@ -88,8 +99,14 @@ export function shapeHalfExtent(shape: PartShape): [number, number, number] {
       if (axis === "z") return [across, across, along];
       return [along, across, across];
     }
-    case "sliderButton":
-      return [shape.size[0] / 2, shape.size[1] / 2 + 0.35, shape.size[2] / 2];
+    case "sliderButton": {
+      // The flange under the casing roof is wider than the button's own stem,
+      // because that is what stops it coming out of the slot.
+      const base = shape.base;
+      const alongX = base ? Math.max(shape.size[0] / 2, base.length / 2) : shape.size[0] / 2;
+      const acrossZ = base ? Math.max(shape.size[2] / 2, base.width / 2) : shape.size[2] / 2;
+      return [alongX, shape.size[1] / 2 + 0.35, acrossZ];
+    }
     case "carriage":
     case "pawl":
     case "sensor":

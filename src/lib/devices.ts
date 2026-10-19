@@ -1,6 +1,6 @@
 import { PENDRIVE_DEVICES } from "./pendrive";
 import { buildMouse, CLOSEST_MATCH_MOUSE, MOUSE_VARIANTS } from "./mouse";
-import { USB_A_PLUG, usbAPlugContacts, usbAPlugShell, usbAPlugTongue } from "./usb-a-plug";
+import { USB_A_PLUG, USB_A_PLUG_TONGUE_DROP, usbAPlugContacts, usbAPlugShell, usbAPlugTongue } from "./usb-a-plug";
 import type { MaterialId } from "./materials";
 import type { ChipMark, PcbPlacement } from "./variant";
 
@@ -721,8 +721,9 @@ const PENDRIVE_PARTS: Part[] = [
       "Stacks on the lower casing rails. Front edge becomes the tongue. Every component is soldered to its pads.",
     features: ["gold fingers", "NAND pad", "crystal pad", "vias", "silkscreen", "test points"],
     // The front of the board is the tongue that runs inside the plug shell,
-    // stopping half a millimetre short of its mouth.
-    position: [-4.5, 0, 0],
+    // stopping half a millimetre short of its mouth — and it stands on the
+    // floor of that shell, so the board itself runs this far below the axis.
+    position: [-4.5, USB_A_PLUG_TONGUE_DROP, 0],
     explode: [20, 0, 0],
     teardownOrder: 7,
     // Board-local millimetres: every component below is at its own rest position
@@ -766,9 +767,9 @@ const PENDRIVE_PARTS: Part[] = [
       "Plated onto the PCB tongue. Rubbed by the port's spring contacts when inserted.",
     features: ["gold fingers", "chamfered lead-in", "second contact row", "polyimide stiffener"],
     // Printed on the tongue's top face at its front end: looking into the
-    // opening you see the four gold pads on the tongue and the dark gap below
-    // it, which is where the port's own tongue slides in.
-    position: [-25.5, 0.55, 0],
+    // opening you see the shell wall, the dark gap where the port's own tongue
+    // slides in, then the gold pads on the tongue, then the tongue itself.
+    position: [-25.5, USB_A_PLUG_TONGUE_DROP + USB_A_PLUG.tongueThickness / 2 + 0.05, 0],
     // Printed on the tongue: it leaves along the drive's axis and lifts off
     // the board it is printed on.
     explode: [20, 8, 0],
@@ -790,7 +791,7 @@ const PENDRIVE_PARTS: Part[] = [
     connectsTo:
       "Soldered to the board by 48 legs. Talks to the controller over an 8-bit parallel bus.",
     features: ["laser marking", "pin-1 dot", "gull-wing leads", "bevelled package"],
-    position: [10, 1.1, 0],
+    position: [10, 1.1 + USB_A_PLUG_TONGUE_DROP, 0],
     explode: [8, 24, 0],
     teardownOrder: 9,
     shape: {
@@ -814,7 +815,7 @@ const PENDRIVE_PARTS: Part[] = [
     connectsTo:
       "Sits between the four USB contacts and the NAND. Reads the crystal for its clock and the LED for status.",
     features: ["exposed pads", "pin-1 dot", "part marking", "ground pad"],
-    position: [-3, 1.05, 0],
+    position: [-3, 1.05 + USB_A_PLUG_TONGUE_DROP, 0],
     explode: [-2, 28, 0],
     teardownOrder: 10,
     shape: {
@@ -838,7 +839,7 @@ const PENDRIVE_PARTS: Part[] = [
     connectsTo:
       "Two pads beside the controller, plus two load capacitors to ground.",
     features: ["stamped frequency", "drawn-can seam", "end pads"],
-    position: [-12, 0.9, 4.2],
+    position: [-12, 0.9 + USB_A_PLUG_TONGUE_DROP, 4.2],
     explode: [-18, 22, 12],
     teardownOrder: 11,
     // Two end pads and a seam across the lid, stamped with the frequency.
@@ -860,7 +861,7 @@ const PENDRIVE_PARTS: Part[] = [
       "One or two millimetres of ceramic that behaves like a very fast, very small battery. Every time a chip switches, it draws a spike of current; without these the supply dips and the logic glitches. They sit as close to the chip pins as the layout allows.",
     connectsTo:
       "One end to the 3.3 V rail, the other to ground. Placed within a millimetre of the controller.",
-    position: [-13.6, 0.79, -4.8],
+    position: [-13.6, 0.79 + USB_A_PLUG_TONGUE_DROP, -4.8],
     explode: [-18, -16, -11],
     teardownOrder: 12,
     // Four packages in one place: the cluster is the footprint, not the part.
@@ -877,7 +878,7 @@ const PENDRIVE_PARTS: Part[] = [
       "The boring parts, and the ones that make everything else behave. Without the pull-up resistor on the data line, the controller would read noise instead of a signal. Values are usually a few hundred ohms to a few kilohms.",
     connectsTo:
       "Inline between the controller and the LED, and from signal lines to 3.3 V.",
-    position: [-8.4, 0.8, -4.8],
+    position: [-8.4, 0.8 + USB_A_PLUG_TONGUE_DROP, -4.8],
     explode: [-8, -18, -12],
     teardownOrder: 13,
     shape: { kind: "cluster", size: [3.2, 0.6, 1.0], count: 3, body: "resistor" },
@@ -895,7 +896,7 @@ const PENDRIVE_PARTS: Part[] = [
       "Driven by the controller through a series resistor, grounded on its other end.",
     // On the underside of the board, opposite the flash: it can then sit at the
     // tail without occupying the NAND package's shadow.
-    position: [16, -0.91, 6.0],
+    position: [16, -0.91 + USB_A_PLUG_TONGUE_DROP, 6.0],
     explode: [6, -20, -14],
     teardownOrder: 14,
     shape: { kind: "chip", size: [1.6, 0.7, 0.8], legs: "none", lens: true },

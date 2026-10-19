@@ -3334,9 +3334,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       "sensor",
       "sensor",
       [sensorX, sensorY, 0],
-      // Up and clear of the flash package, which now runs a little lower in
-      // the housing because it rides the tongue's own ledge.
-      [0, 17.2, 0],
+      [0, 16, 0],
       { kind: "sensor", size: [13, 2.2, 14], die: 7 },
       "epoxy",
     );
@@ -3379,7 +3377,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     plugAt(front + dims.shellLength / 2, [-34, 0, 0]);
     boardAt([20, 0, 0]);
     contactsAt(dims.boardFront + USB_A_PLUG.contactLength / 2, [20, 8, 0]);
-    nandAt(tongueEnd + 14.6, [4, 20, 0]);
+    nandAt(tongueEnd + 14.6, [4, 26, 0]);
     controllerAt(tongueEnd + 1.6, [-4, 22, 0]);
     if (config.optional.secureElement) {
       push(

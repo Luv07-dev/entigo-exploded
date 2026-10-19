@@ -253,16 +253,77 @@ function classify(pixels, width, height, box) {
   for (let y = box.y0; y <= box.y1; y += 1) {
     for (let x = box.x0; x <= box.x1; x += 1) {
       const at = (y * width + x) * 3;
-      const [r, g, b] = [pixels[at], pixels[at + 1], pixels[at + 2]];
-      const luma = r * 0.3 + g * 0.55 + b * 0.15;
-      if (luma < 0.075) counts.dark += 1;
-      else if (isGold(r, g, b)) counts.gold += 1;
-      else if (g > r * 1.15 && g > b * 1.05) counts.board += 1;
-      else if (Math.abs(r - g) < 0.06 && Math.abs(g - b) < 0.07) counts.steel += 1;
-      else counts.other += 1;
+      counts[classifyPixel(pixels[at], pixels[at + 1], pixels[at + 2])] += 1;
     }
   }
   return counts;
+}
+
+/** What one pixel is: the dark air of the bore, gold, the board, or steel. */
+function classifyPixel(r, g, b) {
+  const luma = r * 0.3 + g * 0.55 + b * 0.15;
+  if (luma < 0.075) return "dark";
+  if (isGold(r, g, b)) return "gold";
+  if (g > r * 1.15 && g > b * 1.05) return "board";
+  if (Math.abs(r - g) < 0.06 && Math.abs(g - b) < 0.07) return "steel";
+  return "other";
+}
+
+/* -------------------------------------------------------------------------- */
+/*  The mouth, read from the top down: wall, gap, contacts, tongue, wall       */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The vertical stack down the middle of the mouth, as one band per surface.
+ *
+ * The sleeve-only shot says which rows the opening spans — its own wall is the
+ * only thing drawn, so the first and last rows it covers are the outer faces of
+ * the tube. The full shot says what each of those rows actually is: the top
+ * wall, then the air a port's tongue comes down into, then the gold, then the
+ * tongue's own edge, then the bottom wall.
+ */
+function mouthStack(fullShot, sleeveOnlyShot, column) {
+  /*
+   * The sleeve-only shot gives the opening's own extent: the rows its two walls
+   * cover. Everything between them — the bore, drawn empty in that shot — is the
+   * mouth itself, and the full shot says what each of those rows is.
+   */
+  let first = -1;
+  let last = -1;
+  for (let y = 0; y < CELL.height; y += 1) {
+    if (sleeveOnlyShot.ids[y * CELL.width + column] === null) continue;
+    if (first < 0) first = y;
+    last = y;
+  }
+  if (first < 0 || last - first < 6) return null;
+
+  const kindAt = (y) => {
+    const id = fullShot.ids[y * CELL.width + column];
+    if (id === "usb-shell") return "steel";
+    if (id === "pcb") return "tongue";
+    if (id === "contact-plate") return "gold";
+    return id ? "other" : "dark";
+  };
+
+  const bands = [];
+  for (let y = first; y <= last; y += 1) {
+    const kind = kindAt(y);
+    const top = bands[bands.length - 1];
+    if (top && top.kind === kind) {
+      top.px += 1;
+      top.to = y;
+    } else {
+      bands.push({ kind, px: 1, from: y, to: y });
+    }
+  }
+  return bands;
+}
+
+/** The bounding box of a bundle of world-space triangles. */
+function boxOf(triangles) {
+  const box = new Box3();
+  for (const t of triangles) for (const p of [t.a, t.b, t.c]) box.expandByPoint(p);
+  return box;
 }
 
 let failures = 0;
@@ -320,6 +381,60 @@ drives.forEach((device, index) => {
   let openPixels = 0;
   for (const id of openShot.ids) if (!id) openPixels += 1;
   const openShare = openPixels / (CELL.width * CELL.height);
+
+  /*
+   * The mouth read from the top down, on the sleeve's own axis: the wall, then
+   * the air a port's tongue comes down into, then the gold on the tongue, then
+   * the tongue, then the wall again.
+   *
+   * The camera stands back a long way with a lens to match, because from
+   * twenty-two millimetres you are looking down a tube: the perspective alone
+   * makes the inner top wall fill the top of the bore, which is true and is not
+   * the section anyone is talking about. Far away, the view is the section.
+   */
+  const stackCamera = {
+    eye: new Vector3(sleeveBox.min.x - 400, sleeveCentre.y, sleeveCentre.z),
+    target: new Vector3(sleeveBox.min.x, sleeveCentre.y, sleeveCentre.z),
+  };
+  const stackFov = (2 * Math.atan(6 / 400) * 180) / Math.PI;
+  const sleeveFar = render(sleeveOnly, {
+    width: CELL.width,
+    height: CELL.height,
+    camera: stackCamera,
+    fov: stackFov,
+  });
+  const frontFar = render(plugTriangles, {
+    width: CELL.width,
+    height: CELL.height,
+    camera: stackCamera,
+    fov: stackFov,
+  });
+  const padsFar = render(
+    triangles.filter((t) => t.id === "contact-plate"),
+    { width: CELL.width, height: CELL.height, camera: stackCamera, fov: stackFov },
+  );
+  const column = Math.floor(CELL.width / 2);
+  const stack = shell ? mouthStack(frontFar, sleeveFar, column) : null;
+  if (process.argv.includes("--debug-col") && process.argv.includes(device.id)) {
+    const out = [];
+    for (let y = 24; y < 148; y += 1) {
+      const sid = sleeveFar.ids[y * CELL.width + column];
+      const fid = frontFar.ids[y * CELL.width + column];
+      out.push(`${y}:${sid ? sid[0] : "-"}${fid ? fid[0] : "-"}`);
+    }
+    console.log(`DEBUG ${device.id} (o>f per row): ${out.join(" ")}`);
+  }
+  let padFrom = -1;
+  let padTo = -1;
+  for (let y = 0; y < CELL.height; y += 1) {
+    for (let x = 0; x < CELL.width; x += 1) {
+      const at = (y * CELL.width + x) * 3;
+      if (isGold(padsFar.pixels[at], padsFar.pixels[at + 1], padsFar.pixels[at + 2])) {
+        if (padFrom < 0) padFrom = y;
+        padTo = y;
+      }
+    }
+  }
 
   /*
    * The four contacts: the gold is counted along the row of the image that has
@@ -428,6 +543,90 @@ drives.forEach((device, index) => {
   if (dims && darkShare < 0.08) problems.push("no dark interior visible");
   if (dims && steelShare < 0.15) problems.push("no steel wall visible");
 
+  /*
+   * The order of things down the middle of the opening. It has to read wall,
+   * gap, contacts, tongue, wall — the tongue low in the shell with the port's
+   * own air above it, which is the whole point of the correction.
+   */
+  if (dims && (!stack || stack.length < 3)) {
+    problems.push("the mouth could not be read");
+  } else if (dims) {
+    const gap = stack[1];
+    const boardAt = stack.findIndex((band) => band.kind === "tongue");
+    const goldAt = stack.findIndex((band) => band.kind === "gold");
+    const tongue = boardAt >= 0 ? stack[boardAt] : null;
+    const isWall = (band) => band && (band.kind === "steel" || band.kind === "other");
+    if (!isWall(stack[0])) problems.push(`the opening does not start on the wall (${stack[0].kind})`);
+    if (gap.kind !== "dark") problems.push(`no empty gap under the top wall (${gap.kind})`);
+    if (!tongue) problems.push("no tongue visible in the opening");
+    if (tongue && tongue.from <= gap.to) {
+      problems.push("the gap is below the tongue, not above it");
+    }
+    if (tongue && stack.slice(boardAt + 1).some((band) => band.kind === "dark" && band.px >= 3)) {
+      problems.push("the empty gap runs below the tongue");
+    }
+    if (tongue && gap.px < tongue.px * 0.9) {
+      problems.push(`the gap is shorter than the tongue (${gap.px} vs ${tongue.px} rows)`);
+    }
+    if (goldAt >= 0 && tongue && !(goldAt > 1 && goldAt < boardAt)) {
+      problems.push("the contacts are not on the tongue's upper face");
+    }
+    if (padFrom >= 0 && gap && tongue && !(padFrom >= gap.to - 1 && padFrom <= tongue.from + 3)) {
+      problems.push(`the contacts sit ${padFrom} · gap ends ${gap.to} · tongue starts ${tongue.from}`);
+    }
+    if (tongue && !isWall(stack[stack.length - 1])) {
+      problems.push("the opening does not end on the wall");
+    }
+  }
+
+  /*
+   * A capped drive: the clip belongs inside the cap. It may show through the
+   * window in the roof — a 6 × 1 slot in a cap face a hundred times that size —
+   * and nothing at all may stand above the moulding.
+   */
+  const cap = device.parts.find((part) => part.id === "cap");
+  const capClip = device.parts.find((part) => part.id === "cap-clip");
+  let capWhere = null;
+  if (cap && capClip) {
+    const capBox = boxOf(collect(device, { only: (part) => part.id === "cap" }));
+    const clipBox = boxOf(collect(device, { only: (part) => part.id === "cap-clip" }));
+    if (clipBox.max.y > capBox.max.y + 0.02) problems.push("the clip stands above the cap");
+    if (
+      clipBox.min.x < capBox.min.x - 0.02 ||
+      clipBox.max.x > capBox.max.x + 0.02 ||
+      clipBox.min.z < capBox.min.z - 0.02 ||
+      clipBox.max.z > capBox.max.z + 0.02
+    ) {
+      problems.push("the clip is outside the cap's footprint");
+    }
+    const capCentre = capBox.getCenter(new Vector3());
+    const topShot = render(
+      [
+        ...collect(device, { only: (part) => part.id === "cap" }),
+        ...collect(device, { only: (part) => part.id === "cap-clip" }),
+      ],
+      {
+        width: CELL.width,
+        height: CELL.height,
+        camera: {
+          eye: new Vector3(capCentre.x, capBox.max.y + 26, capCentre.z),
+          target: new Vector3(capCentre.x, capBox.max.y, capCentre.z),
+        },
+        fov: 21,
+      },
+    );
+    let capPixels = 0;
+    let clipPixels = 0;
+    for (let i = 0; i < CELL.width * CELL.height; i += 1) {
+      if (topShot.ids[i] === "cap") capPixels += 1;
+      if (topShot.ids[i] === "cap-clip") clipPixels += 1;
+    }
+    const share = clipPixels / Math.max(1, capPixels + clipPixels);
+    capWhere = `${clipPixels}px of ${capPixels + clipPixels}px (${(share * 100).toFixed(1)}%)`;
+    if (clipPixels === 0) problems.push("the window is missing: no clip shows through the roof");
+    if (share > 0.06) problems.push(`the clip shows across ${(share * 100).toFixed(0)}% of the cap's top`);
+  }
+
   if (problems.length) failures += 1;
   rows.push({
     id: device.id,
@@ -440,6 +639,8 @@ drives.forEach((device, index) => {
     dark: darkShare,
     open: openShare,
     pads: runs,
+    stack: stack ? stack.map((band) => `${band.kind} ${band.px}`).join(" · ") : "—",
+    capWhere,
     problems,
   });
 
@@ -483,6 +684,8 @@ for (const row of rows) {
             : "hollow sleeve, tongue and 4 contacts"
       }`,
   );
+  if (row.stack !== "—") console.log(`  ${" ".repeat(20)}down the mouth: ${row.stack}`);
+  if (row.capWhere) console.log(`  ${" ".repeat(20)}clip seen from above: ${row.capWhere}`);
 }
 console.log(`\n${drives.length} drives · ${failures} failing · sheet ${OUT}sheet.png`);
 await server.close();
