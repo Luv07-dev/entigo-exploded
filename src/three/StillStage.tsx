@@ -127,7 +127,8 @@ function StillImage({ url, className }: { url: string; className?: string }) {
 /* -------------------------------------------------------------------------- */
 
 export function CardStill({ device, label }: { device: Device; label: string }) {
-  const { url, capture, hostRef, granted } = useStill(`card:${device.id}`);
+  const { url, capture, hostRef, granted, loading } = useStill(`card:${device.id}`);
+  return null;
 
   return (
     /* The studio plate is part of the still, not of the canvas that takes it:
@@ -147,7 +148,7 @@ export function CardStill({ device, label }: { device: Device; label: string }) 
             className="canvas-frame canvas-frame-plain"
           />
         ) : capture ? (
-          slot.loading
+          loading
         ) : (
           <ViewerPlaceholder label={label} />
         )}

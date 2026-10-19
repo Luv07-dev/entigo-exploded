@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { Box3, Vector3, type PerspectiveCamera } from "three";
 import { DeviceModel, type ExplodeTarget, type ViewMode } from "./DeviceModel";
 import { SectionCut, ViewerCanvas } from "./ViewerCanvas";
+import { LogoLoader } from "@/components/LogoLoader";
+
 
 import {
   FRAMING,

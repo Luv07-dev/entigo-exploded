@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef } from "react";
 import type { PerspectiveCamera } from "three";
 import { DeviceModel } from "./DeviceModel";
 import { ViewerCanvas, type CaptureRequest } from "./ViewerCanvas";
+import { LogoLoader } from "@/components/LogoLoader";
+
 import { FRAMING, HOME_DIRECTION, deviceFraming, fitDistance } from "./framing";
 import type { Device } from "@/lib/devices";
 

@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { SectionLabel } from "@/components/Section";
 import { matchDeviceWithConfidence } from "@/lib/devices";
 import { SPRING, useReducedMotion } from "@/lib/motion";
+import { LogoLoader } from "./LogoLoader";
 
 /* -------------------------------------------------------------------------- */
 /*  The helper's contract                                                     */
