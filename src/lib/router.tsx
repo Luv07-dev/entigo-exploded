@@ -31,7 +31,6 @@ import PendriveDebug from "@/pages/PendriveDebug";
 import NotFound from "@/pages/NotFound";
 import Terms from "@/pages/Terms";
 import Privacy from "@/pages/Privacy";
-import Privacy from "@/pages/Privacy";
 import Disclaimer from "@/pages/Disclaimer";
 import Cookies from "@/pages/Cookies";
 import Contact from "@/pages/Contact";
@@ -67,17 +66,7 @@ function AppRoutes() {
             <Route path="/explorer/:deviceId" element={<Explorer />} />
             <Route path="/my-devices" element={<MyDevices />} />
             <Route path="/about" element={<About />} />
-            {/*
-              The assembly test is a development view rather than a product
-              page: it is public on purpose, because the model is the subject.
-            */}
-            <Route path="/debug/mouse-assembly" element={<MouseAssembly />} />
-            <Route path="/debug/pendrive" element={<PendriveDebug />} />
-            <Route path="/contact" element={<Contact />} />
-            <Route path="/terms" element={<Terms />} />
-            <Route path="/privacy" element={<Privacy />} />
-            <Route path="/disclaimer" element={<Disclaimer />} />
-            <Route path="/contact" element={<Contact />} />
+            {/*\n              The assembly test is a development view rather than a product\n              page: it is public on purpose, because the model is the subject.\n            */}\n            <Route path="/debug/mouse-assembly" element={<MouseAssembly />} />\n            <Route path="/debug/pendrive" element={<PendriveDebug />} />\n            <Route path="/contact" element={<Contact />} />\n            <Route path="/terms" element={<Terms />} />\n            <Route path="/privacy" element={<Privacy />} />\n            <Route path="/disclaimer" element={<Disclaimer />} />\n            <Route path="/cookies" element={<Cookies />} />
           </Route>
           <Route
             path="/auth"
