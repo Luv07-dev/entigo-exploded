@@ -1,12 +1,7 @@
 import { Link } from "react-router";
 import { EntigoLogo } from "./EntigoLogo";
 import { DEVICE_LIBRARY } from "@/lib/devices";
-
-/**
- * One place for the contact email constant. While this is empty, the Contact
- * link is hidden so nothing breaks on the rendered page.
- */
-const CONTACT_EMAIL: string = "";
+import { CONTACT_EMAIL } from "@/lib/contact";
 
 export function SiteFooter() {
   // Counted by category, not by model: seven drives exist, but one family does.

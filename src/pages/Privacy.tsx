@@ -110,6 +110,10 @@ export default function PrivacyPage() {
         </Section>
       </div>
 
+      <p className="footer-discreet text-xs leading-relaxed">
+        This page is a plain-language summary for a small independent project and is not legal advice.
+      </p>
+
       <SiteFooter />
     </main>
   );

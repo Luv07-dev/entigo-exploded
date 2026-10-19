@@ -59,7 +59,11 @@ const ROADMAP = [
   },
 ];
 
-export default function About() {
+const FOUNDER = "Luv Moond";
+
+const FOUNDER_LINE = "Founded Entigo to show what is inside the hardware you own.";
+
+export default function AboutPage() {
   const live = DEVICE_LIBRARY.devices.filter((d) => d.status === "live");
 
   return (
@@ -250,6 +254,20 @@ export default function About() {
               <Link to="/library" className="btn btn-ghost">
                 Back to the library
               </Link>
+
+              <div className="mt-12 grid gap-6" id="founder">
+                <section className="border-t border-t-[#1A1A1A] pt-8">
+                  <p className="label-mono" style={{ color: "var(--text-tertiary)" }}>
+                    Founder
+                  </p>
+                  <p className="mt-3 text-white" style={{ fontWeight: 500 }}>
+                    {FOUNDER}
+                  </p>
+                  <p className="mt-2" style={{ color: "var(--text-secondary)" }}>
+                    {FOUNDER_LINE}
+                  </p>
+                </section>
+              </div>
             </div>
           </div>
 
