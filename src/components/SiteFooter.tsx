@@ -2,6 +2,12 @@ import { Link } from "react-router";
 import { EntigoLogo } from "./EntigoLogo";
 import { DEVICE_LIBRARY } from "@/lib/devices";
 
+/**
+ * One place for the contact email constant. While this is empty, the Contact
+ * link is hidden so nothing breaks on the rendered page.
+ */
+const CONTACT_EMAIL: string = "";
+
 export function SiteFooter() {
   // Counted by category, not by model: seven drives exist, but one family does.
   const liveCategories = DEVICE_LIBRARY.categories.filter((category) =>
@@ -23,6 +29,10 @@ export function SiteFooter() {
             Exploded views of the hardware you actually own. Choose a device,
             pull it apart, and read what every part is for.
           </p>
+
+          <div className="mt-6 grid gap-1 text-center" style={{ color: "var(--text-tertiary)" }}>
+            <FounderBlock />
+          </div>
         </div>
 
         <nav className="md:col-span-3">
@@ -37,7 +47,7 @@ export function SiteFooter() {
               <li key={link.to}>
                 <Link
                   to={link.to}
-                  className="transition-colors hover:text-white"
+                  className="footer-link"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   {link.label}
@@ -62,24 +72,8 @@ export function SiteFooter() {
                 <li key={link.to}>
                   <Link
                     to={link.to}
-                    className="transition-colors hover:text-white"
+                    className="footer-link"
                     style={{ color: "var(--text-secondary)" }}
-                    onMouseEnter={(event) => {
-                      const target = event.currentTarget as HTMLElement;
-                      target.style.color = "white";
-                    }}
-                    onMouseLeave={(event) => {
-                      const target = event.currentTarget as HTMLElement;
-                      target.style.color = "";
-                    }}
-                    onFocus={(event) => {
-                      const target = event.currentTarget as HTMLElement;
-                      target.style.color = "white";
-                    }}
-                    onBlur={(event) => {
-                      const target = event.currentTarget as HTMLElement;
-                      target.style.color = "";
-                    }}
                   >
                     {link.label}
                   </Link>
@@ -97,7 +91,8 @@ export function SiteFooter() {
             <p>Revision {DEVICE_LIBRARY.updated}</p>
             <p>Procedural geometry · no model files</p>
           </div>
-        </div>
+        </nav>
+
       </div>
 
       <div className="shell pb-12">
@@ -113,5 +108,43 @@ export function SiteFooter() {
         </p>
       </div>
     </footer>
+  );
+}
+
+function FounderBlock() {
+  return (
+    <>
+      <p
+        className="label-mono"
+        style={{
+          color: "#8A8A8A",
+          fontSize: 11,
+          lineHeight: 1.2,
+        }}
+      >
+        FOUNDER
+      </p>
+      <p
+        className="mt-1"
+        style={{
+          color: "white",
+          fontSize: 15,
+          lineHeight: 1.25,
+          fontWeight: 500,
+        }}
+      >
+        Luv Moond
+      </p>
+      <p
+        className="mt-1.5"
+        style={{
+          color: "var(--text-secondary)",
+          fontSize: 13,
+          lineHeight: 1.4,
+        }}
+      >
+        Founded Entigo to show what is inside the hardware you own.
+      </p>
+    </>
   );
 }
