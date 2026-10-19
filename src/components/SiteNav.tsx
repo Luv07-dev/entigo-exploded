@@ -1,11 +1,18 @@
 import { Link, useLocation } from "react-router";
 import { EntigoLogo } from "./EntigoLogo";
 
+import { CONTACT_EMAIL } from "@/lib/contact";
 const LINKS = [
+  { to: "/library", label: "Library" },
+  { to: "/about", label: "About" },
+];
+
+const QUICK_LINKS = [
   { to: "/library", label: "Library" },
   { to: "/my-devices", label: "My devices" },
   { to: "/about", label: "About" },
-];
+]
+
 
 /**
  * A slim sticky bar: logo, three links, one white action. Backdrop blur and a
@@ -54,17 +61,61 @@ export function SiteNav() {
               </Link>
             );
           })}
+          <div className="-ml-px border-l border-l-[#2A2A2A]" />
+          <Link
+            to="/terms"
+            className="rounded-md px-3 py-2 text-sm transition-colors"
+            style={{ color: pathname.startsWith("/terms") ? "#fff" : "var(--text-secondary)" }}
+          >
+            Terms
+          </Link>
+          <Link
+            to="/privacy"
+            className="rounded-md px-3 py-2 text-sm transition-colors"
+            style={{ color: pathname.startsWith("/privacy") ? "#fff" : "var(--text-secondary)" }}
+          >
+            Privacy
+          </Link>
+          <Link
+            to="/disclaimer"
+            className="rounded-md px-3 py-2 text-sm transition-colors"
+            style={{ color: pathname.startsWith("/disclaimer") ? "#fff" : "var(--text-secondary)" }}
+          >
+            Disclaimer
+          </Link>
+          {typeof CONTACT_EMAIL === "string" && CONTACT_EMAIL.length > 0 && (
+            <Link
+              to="/contact"
+              className="rounded-md px-3 py-2 text-sm transition-colors"
+              style={{ color: pathname.startsWith("/contact") ? "#fff" : "var(--text-secondary)" }}
+            >
+              Contact
+            </Link>
+          )}
+          {typeof CONTACT_EMAIL === "string" && CONTACT_EMAIL.length > 0 && (
+            <Link
+              to="/cookies"
+              className="rounded-md px-3 py-2 text-sm transition-colors"
+              style={{ color: pathname.startsWith("/cookies") ? "#fff" : "var(--text-secondary)" }}
+            >
+              Cookies
+            </Link>
+          )}
+
         </nav>
 
         <div className="flex items-center gap-2">
           <nav className="flex items-center gap-1 sm:hidden">
-            <Link
-              to="/library"
-              className="rounded-md px-2 py-2 text-sm"
-              style={{ color: "var(--text-secondary)" }}
-            >
-              Library
-            </Link>
+            {QUICK_LINKS.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                className="rounded-md px-2 py-2 text-sm"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                {link.label}
+              </Link>
+            ))}
           </nav>
           <Link to="/my-devices" className="btn btn-primary btn-sm">
             Scan my device

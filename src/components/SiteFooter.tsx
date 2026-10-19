@@ -56,13 +56,12 @@ export function SiteFooter() {
           <p className="label-mono">Legal</p>
           <ul className="mt-4 space-y-2.5 text-sm">
             {[
-              { to: "/terms", label: "Terms of Service" },
-              { to: "/privacy", label: "Privacy Policy" },
+              { to: "/terms", label: "Terms" },
+              { to: "/privacy", label: "Privacy" },
               { to: "/disclaimer", label: "Disclaimer" },
-              ...(CONTACT_EMAIL ? [{ to: "/cookies", label: "Cookies" }] : []),
+              { to: "/cookies", label: "Cookies" },
               { to: "/contact", label: "Contact" },
             ]
-              .filter((link) => !!link)
               .map((link) => (
                 <li key={link.to}>
                   <Link
@@ -77,7 +76,7 @@ export function SiteFooter() {
           </ul>
         </nav>
 
-        <div className="md:col-span-3">
+        <nav className="md:col-span-3">
           <p className="label-mono">Model set</p>
           <div className="mono mt-4 space-y-2.5 text-xs" style={{ color: "var(--text-tertiary)" }}>
             <p>
@@ -88,6 +87,11 @@ export function SiteFooter() {
           </div>
         </nav>
 
+        <div className="md:col-span-4">
+          <div className="mt-6 grid gap-1 text-center" style={{ color: "var(--text-tertiary)" }}>
+            <FounderBlock />
+          </div>
+        </div>
       </div>
 
       <p
@@ -108,13 +112,13 @@ export function SiteFooter() {
         }}
       >
         <div className="shell flex items-center justify-between gap-6">
-          <div>
-            <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+          <div className="flex flex-col gap-0.5">
+            <p className="copyright text-xs">
               © 2026 Entigo. Founded by Luv Moond.
             </p>
           </div>
-          <div>
-            <p className="text-xs" style={{ color: "var(--text-tertiary)" }}>
+          <div className="flex flex-col gap-0.5">
+            <p className="disclaimer text-xs">
               Brand names are trademarks of their respective owners. Not affiliated.
             </p>
           </div>

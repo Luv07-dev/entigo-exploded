@@ -26,7 +26,12 @@ import About from "@/pages/About";
 import AuthPage from "@/pages/Auth";
 import MouseAssembly from "@/pages/MouseAssembly";
 import PendriveDebug from "@/pages/PendriveDebug";
-import NotFound from "@/pages/NotFound";
+import NotFound from "@/pages/NotFound";import Terms from "@/pages/Terms";
+import Privacy from "@/pages/Privacy";
+import Disclaimer from "@/pages/Disclaimer";
+import Cookies from "@/pages/Cookies";
+import Contact from "@/pages/Contact";
+
 
 function RouteChangeEffects() {
   const { pathname } = useLocation();
@@ -64,12 +69,57 @@ function AppRoutes() {
             */}
             <Route path="/debug/mouse-assembly" element={<MouseAssembly />} />
             <Route path="/debug/pendrive" element={<PendriveDebug />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/disclaimer" element={<Disclaimer />} />
+            <Route path="/contact" element={<Contact />} />
           </Route>
           <Route
             path="/auth"
             element={
               <PageTransition>
                 <AuthPage redirectAfterAuth="/library" />
+              </PageTransition>
+            }
+          />
+          <Route
+            path="/terms"
+            element={
+              <PageTransition>
+                <Terms />
+              </PageTransition>
+            }
+          />
+          <Route
+            path="/privacy"
+            element={
+              <PageTransition>
+                <Privacy />
+              </PageTransition>
+            }
+          />
+          <Route
+            path="/disclaimer"
+            element={
+              <PageTransition>
+                <Disclaimer />
+              </PageTransition>
+            }
+          />
+          <Route
+            path="/cookies"
+            element={
+              <PageTransition>
+                <Cookies />
+              </PageTransition>
+            }
+          />
+          <Route
+            path="/contact"
+            element={
+              <PageTransition>
+                <Contact />
               </PageTransition>
             }
           />
