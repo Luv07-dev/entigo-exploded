@@ -127,8 +127,7 @@ function StillImage({ url, className }: { url: string; className?: string }) {
 /* -------------------------------------------------------------------------- */
 
 export function CardStill({ device, label }: { device: Device; label: string }) {
-  const { url, capture, hostRef, granted, loading } = useStill(`card:${device.id}`);
-  return null;
+  const { url, capture, hostRef, granted } = useStill(`card:${device.id}`);
 
   return (
     /* The studio plate is part of the still, not of the canvas that takes it:
@@ -148,7 +147,12 @@ export function CardStill({ device, label }: { device: Device; label: string }) 
             className="canvas-frame canvas-frame-plain"
           />
         ) : capture ? (
-          loading
+          useCanvasSlot({
+            limit: EXCLUSIVE_SLOT_LIMIT,
+            margin: "240px",
+            enabled: url === null,
+            loadingComponent: <LogoLoader size={32} label="Loading" color="#8a8a8a" />,
+          }).loading
         ) : (
           <ViewerPlaceholder label={label} />
         )}
