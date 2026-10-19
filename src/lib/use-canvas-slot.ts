@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LogoLoader } from "@/components/LogoLoader";
 
@@ -80,18 +81,16 @@ export interface CanvasSlot {
   hostRef: (element: HTMLElement | null) => void;
   /** True while this component may mount its canvas. */
   granted: boolean;
+  /** Branded loader shown while a canvas slot is not yet granted. */
+  loading?: ReactNode;
 }
 
-const DEFAULT_LOGO_LOADER_TEXT = (function () {
-  return <LogoLoader
-    size={28}
-    label="Loading"
-    color="#8a8a8a"
-  />;
-})();
-
 function defaultLogoLoader(): ReactNode {
-  return DEFAULT_LOGO_LOADER_TEXT;
+  return createElement(LogoLoader, {
+    size: 28,
+    label: "Loading",
+    color: "#8a8a8a",
+  });
 }
 
 export function useCanvasSlot({
@@ -173,8 +172,8 @@ export function useCanvasSlot({
     derivedLoading && loadingComponent != null
       ? loadingComponent
       : derivedLoading
-        ? defaultLogoLoader()
-        : null;
+      ? defaultLogoLoader()
+      : null;
 
   return {
     hostRef: setHost,
