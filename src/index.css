@@ -215,6 +215,17 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
+
+    /*
+     * The parts strip is not a transition and has no start or end, so killing
+     * it would leave the row of part names looking broken rather than calm.
+     * It keeps moving, at 120s for a full loop instead of 45s. Declared here
+     * (same layer, later in source) so it wins over the blanket rule above.
+     */
+    .marquee-track {
+      animation-duration: 120s !important;
+      animation-iteration-count: infinite !important;
+    }
   }
 }
 
@@ -319,6 +330,89 @@
     -webkit-text-fill-color: transparent;
     color: transparent;
     letter-spacing: -0.04em;
+  }
+
+  /*
+   * The home hero's headline, and only that one.
+   *
+   * A block, not an inline box, so the gradient is painted once across the
+   * whole headline instead of restarting on every line. The fade stops at
+   * #B8B8B8 rather than going translucent: the last line has to stay legible
+   * on black, and a transparent tail on large type reads as a mistake.
+   *
+   * `color: #fff` is the real value first; only browsers that can clip a
+   * background to the glyphs get the gradient, so an unsupported browser
+   * paints solid white type instead of an invisible headline. No filter, no
+   * text-shadow: the gradient is painted, not composited.
+   */
+  .hero-headline {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(44px, 5.2vw, 76px);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    /* Room for the tails of p, y and g: background-clip clips at the box. */
+    padding-bottom: 0.12em;
+    color: #ffffff;
+  }
+
+  @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+    .hero-headline {
+      background-image: linear-gradient(
+        180deg,
+        #ffffff 0%,
+        #ffffff 40%,
+        #b8b8b8 100%
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+    }
+  }
+
+  @media (max-width: 899px) {
+    .hero-headline {
+      font-size: 40px;
+    }
+  }
+
+  /* The hero's paragraph: 18px on a 46-character measure, one step quieter
+     than the headline so the type carries the hierarchy, not the colour. */
+  .hero-lede {
+    font-size: 18px;
+    line-height: 1.6;
+    max-width: 46ch;
+    color: #a1a1a1;
+  }
+
+  /*
+   * The light the hero model stands in: a plain painted gradient, no blur
+   * filter and no clipped circle, so the falloff reaches zero before the
+   * column edge and there is no rim to see. At 120% of the column it is wider
+   * than the model it lights.
+   */
+  .hero-glow {
+    pointer-events: none;
+    background: radial-gradient(
+      closest-side,
+      rgba(255, 255, 255, 0.08) 0%,
+      rgba(255, 255, 255, 0.03) 55%,
+      rgba(255, 255, 255, 0) 100%
+    );
+  }
+
+  /* The ellipse the drive stands on. Same three stops as the glow, in black,
+     so it darkens the lit floor under the model and fades to nothing. */
+  .hero-contact {
+    pointer-events: none;
+    background: radial-gradient(
+      closest-side,
+      rgba(0, 0, 0, 0.55) 0%,
+      rgba(0, 0, 0, 0.3) 55%,
+      rgba(0, 0, 0, 0) 100%
+    );
   }
 }
 
@@ -720,12 +814,52 @@
 }
 
 /*
- * The part marquee no longer scrolls. It was a 42-second infinite animation
- * across the full width of the window: a composited layer that wide being
- * re-rastered for as long as the page was open, to repeat names the section
- * underneath already lists in full. The strip is kept exactly as it lays out,
- * it simply holds still.
+ * The parts strip.
+ *
+ * Two identical copies of the list sit side by side, so translating the track
+ * by exactly -50% lands on the first item of the second copy and the loop has
+ * no seam. The 40px spacing lives inside each copy (a 40px gap plus a 40px
+ * trailing spacer) rather than as a gap on the track: a track-level gap would
+ * be counted once between the copies and not after the last item, which makes
+ * the track's half-width half a gap shorter than the second copy's start.
+ *
+ * Only transform is animated and nothing here reads the scroll position or the
+ * 3D viewer, so the strip keeps moving whether or not the scene is loading.
  */
+.marquee {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 8%,
+    #000 92%,
+    transparent
+  );
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+
 .marquee-track {
-  animation: none;
+  display: flex;
+  width: max-content;
+  animation: marquee 45s linear infinite;
+  will-change: transform;
+}
+
+.marquee-copy {
+  display: flex;
+  flex: none;
+  gap: 40px;
+  padding-right: 40px;
+}
+
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
 }

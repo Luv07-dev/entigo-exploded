@@ -17,14 +17,16 @@ export const HOME_DIRECTION = new Vector3(1.15, 0.78, 1.6).normalize();
 /**
  * Field of view and fit margin per rig, in one place so the stages and the
  * verification harness cannot drift apart. The margin is the inverse of how
- * much of the frame the device fills: the hero fills roughly 60% of the model
- * column, the explorer a little more, the library card less.
+ * much of the frame the device fills: the hero fills most of the model column,
+ * the explorer a little more, the library card less.
  */
 export const FRAMING: Record<
   "hero" | "explorer" | "card",
   { fov: number; margin: number }
 > = {
-  hero: { fov: 34, margin: 1.48 },
+  // 1.48 framed the drive at about 60% of its column. The tighter 1.06 draws it
+  // roughly 40% larger, so the column's corners are not empty.
+  hero: { fov: 34, margin: 1.06 },
   explorer: { fov: 32, margin: 1.02 },
   card: { fov: 30, margin: 1.2 },
 };

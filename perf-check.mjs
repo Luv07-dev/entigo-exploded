@@ -252,19 +252,41 @@ check(
     .some((text) => /filter:\s*"?blur\(/.test(text)),
 );
 check(
-  "the wide glow and the marquee no longer animate",
+  "the wide glow and the drifting marquee are gone",
   !sources.css.includes("entigo-drift") && !sources.css.includes("entigo-marquee"),
+);
+
+/*
+ * The parts strip under the hero is the one permanent animation over a large
+ * area, and it is deliberately cheap: one transform-only keyframe on the
+ * compositor, `will-change: transform` declared, no blur or filter, and two
+ * identical copies of the list so translating by -50% lands exactly on the
+ * second copy and the loop has no seam. It is pure CSS, so it cannot be paused
+ * by the 3D scene loading, and nothing here reads the scroll position.
+ */
+check(
+  "the parts strip animates transform only",
+  /animation:\s*marquee\s+\d+(?:\.\d+)?s\s+linear\s+infinite/.test(cssRules) &&
+    cssRules.includes("will-change: transform") &&
+    /@keyframes\s+marquee[\s\S]{0,200}?translateX\(-50%\)/.test(cssRules),
+);
+check(
+  "the strip holds two copies of the list",
+  sources.landing.includes('className="marquee-copy"') &&
+    /\[0,\s*1\]\.map/.test(sources.landing),
 );
 
 /* The animations that remain either sit on a few square pixels, are transient,
    or both: the loading pulse on a label, the status dot, and the sweep line
-   that only exists while a chooser is open. */
+   that only exists while a chooser is open. The strip is the exception above,
+   covered by its own checks. */
 const infiniteRules = sources.css
   .split("\n")
   .filter((line) => line.includes("infinite"))
-  .map((line) => line.trim());
+  .map((line) => line.trim())
+  .filter((line) => !line.includes("marquee"));
 check(
-  "no forever animation is left over a large area",
+  "no other forever animation is left over a large area",
   infiniteRules.length <= 3,
   infiniteRules.join(" | "),
 );

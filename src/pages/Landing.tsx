@@ -153,26 +153,36 @@ function Hero({
     <div ref={pinRef} className="relative" style={{ height: pinHeight }}>
       <div
         className={wide && !reduced ? "sticky top-[var(--nav-height)]" : "relative"}
-        style={{ height: wide ? "calc(100vh - var(--nav-height))" : undefined }}
+        style={{
+          minHeight: "calc(100vh - 64px)",
+          height: wide ? "calc(100vh - var(--nav-height))" : undefined,
+        }}
       >
         <div className="relative h-full overflow-hidden">
           {/*
-           * Two columns, never overlapping: copy on the left at a 44-character
-           * measure, the model in its own 55% column on the right. The canvas
-           * is the column, so the camera's target — the centre of the canvas —
-           * is also the centre of the column, and the drive can never be
-           * hidden behind a paragraph. Below 900px the same grid stacks, with
-           * the model first and the copy underneath.
+           * Two columns, never overlapping: copy on the left in 5 of 12
+           * columns, the model in the other 7. The canvas is the column, so
+           * the camera's target — the centre of the canvas — is also the
+           * centre of the column, and the drive can never be hidden behind a
+           * paragraph. Below 900px the same grid stacks, model first and the
+           * copy underneath, centred.
            */}
-          <div className="mx-auto flex h-full w-full max-w-[1180px] flex-col px-5 md:px-8 min-[900px]:grid min-[900px]:grid-cols-[minmax(0,1fr)_55%] min-[900px]:gap-x-10 min-[900px]:px-10">
+          <div className="mx-auto flex h-full w-full max-w-[1280px] flex-col justify-center px-[clamp(24px,5vw,80px)] min-[900px]:grid min-[900px]:grid-cols-12 min-[900px]:items-center min-[900px]:gap-x-10">
             {/* The model column. First in the source, so phones get the canvas
                 above the copy without touching the reading order on desktop. */}
-            <div className="relative order-1 h-[46vh] min-h-[300px] w-full overflow-hidden min-[900px]:order-2 min-[900px]:h-full">
-              {/* Glow 1 of three: the light the drive is standing in. Bounded
-                  by the column, so it cannot spill behind the copy. */}
+            <div className="relative order-1 h-[46vh] min-h-[300px] w-full overflow-hidden min-[900px]:order-2 min-[900px]:col-span-7 min-[900px]:h-full">
+              {/* Glow 1 of three: the light the drive is standing in. A painted
+                  gradient, not a blurred circle, wider than the model so its
+                  edge has already faded to nothing inside the column. */}
               <div
                 aria-hidden
-                className="glow absolute left-1/2 top-1/2 aspect-square w-[86%] max-w-[720px] -translate-x-1/2 -translate-y-1/2"
+                className="hero-glow absolute left-1/2 top-1/2 aspect-square w-[120%] -translate-x-1/2 -translate-y-1/2"
+              />
+              {/* The contact shadow: the same falloff, in black, under the
+                  drive's resting line. */}
+              <div
+                aria-hidden
+                className="hero-contact absolute left-1/2 top-[62%] h-[9%] w-[64%] -translate-x-1/2"
               />
               <HeroStage
                 device={device}
@@ -207,29 +217,26 @@ function Hero({
 
             {/* The copy column: one readable measure for the headline, the
                 paragraph and the scroll story. */}
-            <div className="order-2 flex w-full max-w-[44ch] flex-col justify-center pb-10 pt-8 min-[900px]:order-1 min-[900px]:py-0">
-              <div className="flex items-center gap-2.5">
+            <div className="order-2 mx-auto flex w-full max-w-[46ch] flex-col items-center justify-center pb-10 pt-8 text-center min-[900px]:order-1 min-[900px]:col-span-5 min-[900px]:mx-0 min-[900px]:items-start min-[900px]:py-0 min-[900px]:text-left">
+              <div className="flex items-center justify-center gap-2.5 min-[900px]:justify-start">
                 <span className="live-dot" />
                 <span className="label-mono">
                   {device.name} · {device.parts.length} parts
                 </span>
               </div>
 
-              {/* Capped just below the display default: at the 44ch measure the
-                  longest word in this headline would otherwise paint into the
-                  gap between the columns. */}
-              <h1 className="display-1 headline-fade mt-5 min-[900px]:text-[clamp(2.75rem,7.5vw,4.75rem)]">
+              <h1 className="hero-headline mt-6">
                 Open any peripheral.
                 <br />
                 See every part.
               </h1>
 
-              <p className="lead mt-5">
+              <p className="hero-lede mt-6">
                 Entigo pulls peripherals apart in 3D and explains what each piece
                 does. Start with the flash drive in your pocket.
               </p>
 
-              <div className="mt-7 flex flex-wrap items-center gap-3">
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3 min-[900px]:justify-start">
                 <Link to={`/explorer/${device.id}`} className="btn btn-primary">
                   Open the drive
                 </Link>
@@ -284,15 +291,23 @@ function Hero({
 /*  Sections                                                                  */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * The parts strip under the hero.
+ *
+ * Two identical copies of the list in one track, and one CSS transform: the
+ * browser moves it on its own compositor, so it never waits for React, the
+ * scroll position or the 3D scene. There is no JavaScript here beyond building
+ * the list, and nothing moves it.
+ */
 function PartMarquee({ device }: { device: Device }) {
   const names = getPartsInTeardownOrder(device).map((part) => part.name);
   return (
-    <div className="relative overflow-hidden py-4">
+    <div className="marquee relative overflow-hidden py-4">
       <div aria-hidden className="rule-fade" />
       <div aria-hidden className="rule-fade" style={{ top: "auto", bottom: 0 }} />
-      <div className="marquee-track flex w-max gap-8">
+      <div className="marquee-track">
         {[0, 1].map((pass) => (
-          <div key={pass} className="flex shrink-0 gap-8">
+          <div key={pass} className="marquee-copy" aria-hidden={pass === 1}>
             {names.map((name, index) => (
               <span
                 key={`${pass}-${name}`}
@@ -306,14 +321,6 @@ function PartMarquee({ device }: { device: Device }) {
           </div>
         ))}
       </div>
-      <div
-        className="pointer-events-none absolute inset-y-0 left-0 w-24"
-        style={{ background: "linear-gradient(to right, #000, transparent)" }}
-      />
-      <div
-        className="pointer-events-none absolute inset-y-0 right-0 w-24"
-        style={{ background: "linear-gradient(to left, #000, transparent)" }}
-      />
     </div>
   );
 }

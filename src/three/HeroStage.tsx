@@ -12,8 +12,9 @@ import {
 import type { Device } from "@/lib/devices";
 import { SPRING, clamp, createSpringState, lerp, springSettled, stepSpring } from "@/lib/motion";
 
-// The drive is meant to fill about 60% of the model column here, so the margin
-// is deliberately loose: a hero that fits edge to edge reads as a test render.
+// The margin is deliberately loose — a hero that fits edge to edge reads as a
+// test render — but this rig is framed tighter than the explorer so the drive
+// fills most of its column rather than floating in the middle of it.
 const { fov: HERO_FOV, margin: HERO_MARGIN } = FRAMING.hero;
 
 interface DragOrbit {
