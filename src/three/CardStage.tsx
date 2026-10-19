@@ -98,6 +98,7 @@ export function CardStage({
       cameraPosition={[start.x, start.y, start.z]}
       fov={CARD_FOV}
       loadingLabel="Loading model"
+      loadingComponent={<LogoLoader size={28} color="#8a8a8a" />}
       maxDpr={1.5}
       envResolution={128}
       shadowResolution={160}

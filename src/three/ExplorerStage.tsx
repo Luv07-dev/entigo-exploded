@@ -226,6 +226,7 @@ export function ExplorerStage({  device,
       cameraPosition={[start.x, start.y, start.z]}
       fov={BASE_FOV}
       loadingLabel="Assembling the drive"
+      loadingComponent={<LogoLoader size={48} color="#ffffff" />}
       onPointerMissed={onPointerMissed}
     >
       <ArcFocus

@@ -1,4 +1,5 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { LogoLoader } from "@/components/LogoLoader";
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import {
   Component,
@@ -288,6 +289,8 @@ export interface ViewerCanvasProps {
   className?: string;
   /** Caption shown on the loading plate. */
   loadingLabel?: string;
+  /** Branded loader shown while the canvas is not yet ready. */
+  loadingComponent?: ReactNode;
   /** Turn off the built-in lights when a stage provides its own. */
   lights?: boolean;
   /**
@@ -373,6 +376,7 @@ export function ViewerCanvas({
   fov = 32,
   className,
   loadingLabel = "Building the model",
+  loadingComponent,
   lights = true,
   maxDpr = 2,
   envResolution = 256,
@@ -442,7 +446,17 @@ export function ViewerCanvas({
 
   return (
     <div ref={hostRef} className={className ?? "canvas-frame"}>
-      {!ready && !failure && <ViewerPlaceholder label={loadingLabel} />}
+      {!ready && !failure && (
+        loadingComponent ?? (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3">
+            <LogoLoader
+              size={48}
+              label={loadingLabel ?? "Loading"}
+              color="#ffffff"
+            />
+          </div>
+        )
+      )}
 
       <CanvasErrorBoundary
         renderFallback={fallback}

@@ -143,7 +143,27 @@ export function LocalScan() {
         </span>
       </div>
 
-      {(status.kind === "probing" || connected) && <span aria-hidden className="scan-sweep" />}
+      {(status.kind === "probing" || connected) && (
+        <span aria-hidden className="scan-sweep" />
+      )}
+      {status.kind === "probing" && (
+        <div
+          aria-hidden
+          className="absolute top-5 right-5 flex items-center gap-2"
+          style={{ color: "#8a8a8a" }}
+        >
+          <LogoLoader size={16} color="#8a8a8a" />
+          <span
+            style={{
+              fontFamily: "var(--font-mono)",
+              fontSize: 11,
+              lineHeight: 1,
+            }}
+          >
+            Scanning…
+          </span>
+        </div>
+      )}
 
       {!connected && (
         <>

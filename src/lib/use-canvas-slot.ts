@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { LogoLoader } from "@/components/LogoLoader";
 
 /* -------------------------------------------------------------------------- */
 /*  A page-wide budget for live WebGL canvases                                */
@@ -87,11 +88,14 @@ export function useCanvasSlot({
    * — and with it the whole context — is handed back the moment it leaves.
    */
   enabled = true,
-}: { limit?: number; margin?: string; enabled?: boolean } = {}): CanvasSlot {
+  /** Branded loader shown while a canvas slot is not yet granted. */
+  loadingComponent?: ReactNode,
+}: { limit?: number; margin?: string; enabled?: boolean; loadingComponent?: ReactNode } = {}): CanvasSlot {
   const token = useRef<symbol>(Symbol("canvas-slot"));
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [near, setNear] = useState(false);
   const [granted, setGranted] = useState(false);
+  const shown = useRef(false);
 
   // Near is a band wider than the screen, so a card one flick away keeps its
   // model and scrolling back and forth does not rebuild geometry each time.
@@ -122,18 +126,32 @@ export function useCanvasSlot({
     if (!near) {
       releaseCanvasSlot(id);
       setGranted(false);
+      shown.current = false;
       return;
     }
 
-    const tryClaim = () => setGranted(claimCanvasSlot(id, limit));
+    const tryClaim = () => {
+      const got = claimCanvasSlot(id, limit);
+      if (got) {
+        setGranted(true);
+        shown.current = true;
+      }
+    };
     tryClaim();
 
     const off = onCanvasSlotFree(tryClaim);
     return () => {
       off();
       releaseCanvasSlot(id);
+      setGranted(false);
+      shown.current = false;
     };
   }, [near, limit]);
 
-  return { hostRef: setHost, granted: enabled && near && granted };
+  const loading =
+    enabled && near && !granted && !shown.current
+      ? loadingComponent ?? <LogoLoader size={28} label="Loading" color="#8a8a8a" />
+      : null;
+
+  return { hostRef: setHost, granted: enabled && near && granted, loading };
 }

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { LogoLoader } from "@/components/LogoLoader";
 import { useThree } from "@react-three/fiber";
 import type { PerspectiveCamera } from "three";
 import { CardStage } from "./CardStage";
@@ -91,6 +92,7 @@ function useStill(key: string) {
     limit: EXCLUSIVE_SLOT_LIMIT,
     margin: "240px",
     enabled: url === null,
+    loadingComponent: <LogoLoader size={32} label="Loading" color="#8a8a8a" />,
   });
 
   const capture = useMemo<CaptureRequest | undefined>(() => {
@@ -144,6 +146,8 @@ export function CardStill({ device, label }: { device: Device; label: string }) 
             capture={capture}
             className="canvas-frame canvas-frame-plain"
           />
+        ) : capture ? (
+          slot.loading
         ) : (
           <ViewerPlaceholder label={label} />
         )}

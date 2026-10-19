@@ -12,28 +12,14 @@ export function EntigoLogo({
       <svg
         width={size}
         height={size}
-        viewBox="0 0 96.81 96.81"
-        fill="none"
+        viewBox="0 0 32 32"
+        fill="currentColor"
         aria-hidden
         focusable="false"
         style={{ display: "block", flexShrink: 0 }}
       >
-        <rect
-          x="3.5"
-          y="3.5"
-          width="89.81"
-          height="89.81"
-          rx="18"
-          stroke="currentColor"
-          strokeOpacity="0.35"
-          strokeWidth="3"
-        />
-        <g fill="currentColor">
-          <rect x="24.67" y="24.67" width="47.47" height="11.87" />
-          <rect x="24.67" y="36.54" width="11.87" height="35.61" />
-          <rect x="40.06" y="39.98" width="23.74" height="11.87" />
-          <rect x="40.06" y="51.85" width="11.87" height="20.3" />
-        </g>
+        <path d="M4 9a5 5 0 0 1 5-5h8.5L4 17.5z" />
+        <path d="M28 23a5 5 0 0 1-5 5h-8.5L28 14.5z" />
       </svg>
       {withWordmark && (
         <span
