@@ -26,7 +26,7 @@ export function SiteFooter() {
         </div>
 
         <nav className="md:col-span-3">
-          <p className="label-mono">Pages</p>
+          <p className="label-mono">Explore</p>
           <ul className="mt-4 space-y-2.5 text-sm">
             {[
               { to: "/library", label: "Device library" },
@@ -47,7 +47,48 @@ export function SiteFooter() {
           </ul>
         </nav>
 
-        <div className="md:col-span-4">
+        <nav className="md:col-span-4">
+          <p className="label-mono">Legal</p>
+          <ul className="mt-4 space-y-2.5 text-sm">
+            {[
+              { to: "/terms", label: "Terms of Service" },
+              { to: "/privacy", label: "Privacy Policy" },
+              { to: "/disclaimer", label: "Disclaimer" },
+              ...(CONTACT_EMAIL ? [{ to: "/cookies", label: "Cookies" }] : []),
+              { to: "/contact", label: "Contact" },
+            ]
+              .filter((link) => !!link)
+              .map((link) => (
+                <li key={link.to}>
+                  <Link
+                    to={link.to}
+                    className="transition-colors hover:text-white"
+                    style={{ color: "var(--text-secondary)" }}
+                    onMouseEnter={(event) => {
+                      const target = event.currentTarget as HTMLElement;
+                      target.style.color = "white";
+                    }}
+                    onMouseLeave={(event) => {
+                      const target = event.currentTarget as HTMLElement;
+                      target.style.color = "";
+                    }}
+                    onFocus={(event) => {
+                      const target = event.currentTarget as HTMLElement;
+                      target.style.color = "white";
+                    }}
+                    onBlur={(event) => {
+                      const target = event.currentTarget as HTMLElement;
+                      target.style.color = "";
+                    }}
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </nav>
+
+        <div className="md:col-span-3">
           <p className="label-mono">Model set</p>
           <div className="mono mt-4 space-y-2.5 text-xs" style={{ color: "var(--text-tertiary)" }}>
             <p>
