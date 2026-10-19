@@ -94,7 +94,7 @@ export interface CanvasSlot {
   /** True while this component may mount its canvas. */
   granted: boolean;
   /** Branded loader shown while a canvas slot is not yet granted. */
-  loading?: ReactNode;
+  loading?: (() => ReactNode) | ReactNode;
 }
 
 function defaultLogoLoader(): ReactNode {
@@ -103,6 +103,10 @@ function defaultLogoLoader(): ReactNode {
     label: "Loading",
     color: "#8a8a8a",
   });
+}
+
+function isLoaderFn(value: unknown): value is () => ReactNode {
+  return typeof value === "function" && value.length === 0;
 }
 
 export function useCanvasSlot({
@@ -181,11 +185,13 @@ export function useCanvasSlot({
 
   const derivedLoading = enabled && near && !granted && !shown.current;
   const loading: ReactNode =
-    derivedLoading && loadingComponent != null
-      ? loadingComponent
-      : derivedLoading
-        ? defaultLogoLoader()
-        : null;
+    derivedLoading
+      ? isLoaderFn(loadingComponent)
+        ? loadingComponent()
+        : loadingComponent != null
+          ? loadingComponent
+          : defaultLogoLoader()
+      : null;
 
   return {
     hostRef: setHost,

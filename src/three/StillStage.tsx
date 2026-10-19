@@ -92,7 +92,13 @@ function useStill(key: string) {
     limit: EXCLUSIVE_SLOT_LIMIT,
     margin: "240px",
     enabled: url === null,
-    loadingComponent: <LogoLoader size={32} label="Loading" color="#8a8a8a" />,
+    loadingComponent: (() => (
+      <LogoLoader
+        size={32}
+        label="Loading"
+        color="#8a8a8a"
+      />
+    ))(),
   });
 
   const capture = useMemo<CaptureRequest | undefined>(() => {
@@ -106,10 +112,14 @@ function useStill(key: string) {
     };
   }, [key, url]);
 
-  return { url, capture, hostRef: slot.hostRef, granted: slot.granted };
+  return { url, capture, hostRef: slot.hostRef, granted: slot.granted, slot };
 }
 
-/** The picture itself: a plain image, drawn by the browser, costing nothing. */
+/* -------------------------------------------------------------------------- */
+/*  Library card still                                                        */
+/* -------------------------------------------------------------------------- */
+
+export /** The picture itself: a plain image, drawn by the browser, costing nothing. */
 function StillImage({ url, className }: { url: string; className?: string }) {
   return (
     <img
@@ -122,12 +132,8 @@ function StillImage({ url, className }: { url: string; className?: string }) {
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Library card still                                                        */
-/* -------------------------------------------------------------------------- */
-
 export function CardStill({ device, label }: { device: Device; label: string }) {
-  const { url, capture, hostRef, granted } = useStill(`card:${device.id}`);
+  const { url, capture, hostRef, granted, slot } = useStill(`card:${device.id}`);
 
   return (
     /* The studio plate is part of the still, not of the canvas that takes it:
@@ -147,12 +153,7 @@ export function CardStill({ device, label }: { device: Device; label: string }) 
             className="canvas-frame canvas-frame-plain"
           />
         ) : capture ? (
-          useCanvasSlot({
-            limit: EXCLUSIVE_SLOT_LIMIT,
-            margin: "240px",
-            enabled: url === null,
-            loadingComponent: <LogoLoader size={32} label="Loading" color="#8a8a8a" />,
-          }).loading
+          <>{slot.loading}</>
         ) : (
           <ViewerPlaceholder label={label} />
         )}
@@ -161,9 +162,6 @@ export function CardStill({ device, label }: { device: Device; label: string }) 
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/*  Home page panel still                                                     */
-/* -------------------------------------------------------------------------- */
 
 // The panel holds the drive open at a third of the way out, from the hero's own
 // viewing angle, so it reads as the hero a moment later rather than a different
