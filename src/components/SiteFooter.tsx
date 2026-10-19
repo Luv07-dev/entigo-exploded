@@ -95,17 +95,35 @@ export function SiteFooter() {
 
       </div>
 
-      <div className="shell pb-12">
-        <p
-          className="max-w-3xl text-xs leading-relaxed"
-          style={{ color: "var(--text-tertiary)", borderTop: "1px solid var(--hairline)", paddingTop: 20 }}
-        >
-          Entigo draws the manufacturer&apos;s typical design for a device — the
-          kind of board and parts that model usually ships with — not a scan of
-          the unit in your pocket. Where a drive is recognised, we only ever read
-          the vendor and product identifiers your browser makes available. We
-          never claim to see inside the flash chip.
-        </p>
+      <p
+        className="max-w-3xl text-xs leading-relaxed"
+        style={{ color: "var(--text-tertiary)" }}
+      >
+        Entigo draws the manufacturer&apos;s typical design for a device — the
+        kind of board and parts that model usually ships with — not a scan of
+        the unit in your pocket. Where a drive is recognised, we only ever read
+        the vendor and product identifiers your browser makes available. We
+        never claim to see inside the flash chip.
+      </p>
+
+      <div
+        style={{
+          borderTop: "1px solid var(--hairline)",
+          paddingTop: 20,
+        }}
+      >
+        <div className="shell flex items-center justify-between gap-6">
+          <div>
+            <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+              © 2026 Entigo. Founded by Luv Moond.
+            </p>
+          </div>
+          <div>
+            <p className="text-xs" style={{ color: "var(--text-tertiary)" }}>
+              Brand names are trademarks of their respective owners. Not affiliated.
+            </p>
+          </div>
+        </div>
       </div>
     </footer>
   );
