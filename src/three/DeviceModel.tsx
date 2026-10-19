@@ -65,6 +65,37 @@ export interface DeviceModelProps {
    * has not finished would be photographed halfway through.
    */
   snap?: boolean;
+  /**
+   * Lift near-black parts to graphite and keep them matte.
+   *
+   * The home hero stands its drive on a black stage with a single soft light,
+   * where a casing at #111214 is a hole rather than an object. This is the
+   * hero's own treatment, opt-in, so the same device keeps its real colour on
+   * the library card and in the explorer.
+   */
+  graphiteLift?: boolean;
+}
+
+/** What a lifted part is raised to: graphite, a shade the studio can read. */
+const GRAPHITE = "#2a2d33";
+/**
+ * 36 of 255 — the point below which a colour stops being a colour and becomes
+ * a hole on a black ground. The test is on the brightest channel, in the same
+ * sRGB 0-255 space the tints were written in, so a very dark saturated tint
+ * (a deep blue casing) is lifted as well, and graphite itself is not.
+ */
+const GRAPHITE_FLOOR = 36;
+
+/**
+ * True when a colour is dark enough to disappear into the background. The hex
+ * is read back through three's own sRGB conversion, so this compares the colour
+ * as it was authored rather than as the renderer's working space holds it.
+ */
+function isNearBlack(color: Color): boolean {
+  const hex = color.getHex();
+  return (
+    Math.max((hex >> 16) & 0xff, (hex >> 8) & 0xff, hex & 0xff) < GRAPHITE_FLOOR
+  );
 }
 
 /** Parts leave in a cascade 20-40 ms apart, as a fraction of the 0..1 travel. */
@@ -112,6 +143,7 @@ export function DeviceModel({
   onSelectPart,
   renderCallout,
   snap = false,
+  graphiteLift = false,
 }: DeviceModelProps) {
   const invalidate = useThree((state) => state.invalidate);
   const explode = useMemo(() => createSpringState(clamp01(target?.current ?? 0)), []);
@@ -145,6 +177,12 @@ export function DeviceModel({
         if (!mesh.isMesh) return;
         const material = mesh.material as MeshStandardMaterial;
         if (!material || !material.isMeshStandardMaterial) return;
+        if (graphiteLift && isNearBlack(material.color)) {
+          material.color.set(GRAPHITE);
+          // Lift only the value: the surface stays matte, as it is on the real
+          // part, so the hero gains contrast without gaining a highlight.
+          material.roughness = Math.max(material.roughness, 0.55);
+        }
         meshes.push(mesh);
         materials.push(material);
         baseEmissive.push(material.emissive.clone());
@@ -169,7 +207,7 @@ export function DeviceModel({
         visible: true,
       };
     });
-  }, [device]);
+  }, [device, graphiteLift]);
 
   // Dispose GPU resources on a real unmount. The deferred check keeps React's
   // StrictMode mount/unmount/mount cycle from tearing the model down.

@@ -742,9 +742,16 @@ add("hero", () => {
   const device = anyById(heroId);
   const framing = deviceFraming(device);
 
+  /*
+   * The aspect is the shape of the column the hero actually draws in, not a
+   * round number: 6 of the 12 columns of a 1360px container at a 40px gutter is
+   * ~620px beside a 100vh sticky panel, and a phone stacks the same canvas at
+   * full width over 50vh. A square aspect here measured a canvas that does not
+   * exist and made the fit look roomier than it is.
+   */
   for (const [label, aspect, width, height] of [
-    ["desktop", 0.99, 900, 900],
-    ["phone", 1.5, 900, 600],
+    ["desktop", 620 / 836, 900, 900],
+    ["phone", 342 / 406, 900, 600],
   ]) {
     for (const [state, radius] of [
       [0, framing.assembled],
@@ -770,6 +777,61 @@ add("hero", () => {
         `hero ${label} ${state ? "exploded" : "assembled"}: ${(used.x * 100).toFixed(0)}% × ${
           (used.y * 100).toFixed(0)
         }% of the frame at ${distance.toFixed(2)} units — ${verdict}`,
+      );
+    }
+  }
+});
+
+/*
+ * The hero idles: the drive turns through every azimuth on its own. A fit
+ * measured on the home direction alone would let the cap leave the frame a few
+ * seconds later, so the margin is chosen from this sweep instead — the worst
+ * azimuth of a full turn, at the two column shapes the page actually uses.
+ */
+add("sweep", () => {
+  const heroId = process.env.HERO_ID ?? "cruzer-blade-16";
+  const device = anyById(heroId);
+  const framing = deviceFraming(device);
+
+  for (const [label, aspect] of [
+    ["desktop", 620 / 836],
+    ["phone", 342 / 406],
+  ]) {
+    for (const [state, radius, explode] of [
+      ["assembled", framing.assembled, 0],
+      ["exploded", framing.exploded, 1],
+    ]) {
+      const triangles = collect(device, { explode });
+      const distance = fitDistance(radius, FRAMING.hero.fov, aspect, FRAMING.hero.margin);
+      let worst = 0;
+      let worstAt = "";
+      // The idle turn covers every azimuth at the resting polar; a drag can also
+      // take the polar anywhere between 0.34 and pi - 0.34, so three of those
+      // are sampled as well.
+      for (const polar of [0.5, 1.17, 2.4]) {
+        for (let i = 0; i < 24; i += 1) {
+          const azimuth = (i / 24) * Math.PI * 2;
+          const camera = {
+            eye: new Vector3(
+              distance * Math.sin(polar) * Math.sin(azimuth),
+              distance * Math.cos(polar),
+              distance * Math.sin(polar) * Math.cos(azimuth),
+            ),
+            target: new Vector3(0, 0, 0),
+            fov: FRAMING.hero.fov,
+          };
+          const used = frameUse(triangles, camera, aspect);
+          const edge = Math.max(used.x, used.y);
+          if (edge > worst) {
+            worst = edge;
+            worstAt = `azimuth ${azimuth.toFixed(2)} rad, polar ${polar}, across ${(used.x * 100).toFixed(0)}% tall ${(used.y * 100).toFixed(0)}%`;
+          }
+        }
+      }
+      console.log(
+        `hero sweep ${label} ${state} (margin ${FRAMING.hero.margin}): worst ${(worst * 100).toFixed(0)}% at ${worstAt} — ${
+          worst > 1 ? "CLIPPED" : "inside the frame"
+        }`,
       );
     }
   }

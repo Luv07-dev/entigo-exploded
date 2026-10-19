@@ -8,6 +8,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#000000" />
   <meta name="color-scheme" content="dark" />
+  <!--
+    Geist for the interface, Geist Mono for labels and numbers, served by
+    Google Fonts with display=swap so the first paint uses the fallback stack
+    and the swap is never a blank rectangle. The self-hosted variable copies
+    stay imported in main.tsx as the offline fallback: same family, so a
+    blocked CDN changes nothing but the load order.
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap"
+  />
   <title>Entigo — exploded hardware</title>
   <meta name="description"
     content="Entigo pulls computer peripherals apart in 3D so you can see what every part actually does. Start with a USB flash drive." />

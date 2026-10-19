@@ -24,9 +24,12 @@ export const FRAMING: Record<
   "hero" | "explorer" | "card",
   { fov: number; margin: number }
 > = {
-  // 1.48 framed the drive at about 60% of its column. The tighter 1.06 draws it
-  // roughly 40% larger, so the column's corners are not empty.
-  hero: { fov: 34, margin: 1.06 },
+  // 1.06 framed the drive at about 82% of its column at the resting angle. The
+  // hero turns, and a 40 mm drive is at its widest across the frame when it is
+  // side-on: the margin that keeps the cap inside the column through a whole
+  // turn, and through a drag to any polar, is 1.02. Anything tighter cuts the
+  // end off at some angle — the sweep in mouse-render.mjs is the measurement.
+  hero: { fov: 34, margin: 1.02 },
   explorer: { fov: 32, margin: 1.02 },
   card: { fov: 30, margin: 1.2 },
 };

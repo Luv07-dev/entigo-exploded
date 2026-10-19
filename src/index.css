@@ -6,10 +6,13 @@
 /* Geist is imported in main.tsx via @fontsource-variable packages. */
 
 @theme inline {
-  --font-display: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", monospace;
-  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Google Fonts first (index.html), then the self-hosted variable copies that
+     main.tsx imports. Same typeface either way, so a blocked or slow CDN picks
+     up the local file with no reflow and no change of metrics. */
+  --font-display: "Geist", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Geist", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", "Geist Mono Variable", ui-monospace, "SF Mono", monospace;
+  --font-sans: "Geist", "Geist Variable", ui-sans-serif, system-ui, sans-serif;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -333,7 +336,8 @@
   }
 
   /*
-   * The home hero's headline, and only that one.
+   * The two big headlines on the home page: the hero's, and the headline of
+   * each step of the story under it.
    *
    * A block, not an inline box, so the gradient is painted once across the
    * whole headline instead of restarting on every line. The fade stops at
@@ -345,20 +349,44 @@
    * paints solid white type instead of an invisible headline. No filter, no
    * text-shadow: the gradient is painted, not composited.
    */
-  .hero-headline {
+  .hero-headline,
+  .step-headline {
     display: block;
     font-family: var(--font-display);
-    font-weight: 600;
-    font-size: clamp(44px, 5.2vw, 76px);
-    line-height: 1.05;
-    letter-spacing: -0.03em;
+    font-weight: 500;
     /* Room for the tails of p, y and g: background-clip clips at the box. */
     padding-bottom: 0.12em;
     color: #ffffff;
   }
 
+  /*
+   * The hero's size is set by its own line, not by taste. "Open any
+   * peripheral." measures 9.784 em in Geist Medium — read from the font's own
+   * advance widths — and the text column is 6 of 12 of a 1360px container with
+   * a 40px gutter, so the column is 594px at 1280 and 620px from 1920 up. A
+   * 68px cap would need 665px and push "peripheral." onto a line of its own.
+   * 62px is the largest cap that keeps the sentence on one line at every width
+   * from 1280 up, and 4.6vw is the steepest slope that still fits at exactly
+   * 1280; both carry about 2% of slack for the browser's own rounding.
+   */
+  .hero-headline {
+    font-size: clamp(40px, 4.6vw, 62px);
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  /* The story steps: two to three balanced lines, never one word per line. */
+  .step-headline {
+    font-size: clamp(28px, 3vw, 44px);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
   @supports ((-webkit-background-clip: text) or (background-clip: text)) {
-    .hero-headline {
+    .hero-headline,
+    .step-headline {
       background-image: linear-gradient(
         180deg,
         #ffffff 0%,
@@ -372,32 +400,68 @@
     }
   }
 
-  @media (max-width: 899px) {
-    .hero-headline {
-      font-size: 40px;
-    }
-  }
-
-  /* The hero's paragraph: 18px on a 46-character measure, one step quieter
+  /* The hero's paragraph: 17px on a 48-character measure, one step quieter
      than the headline so the type carries the hierarchy, not the colour. */
   .hero-lede {
-    font-size: 18px;
+    font-size: 17px;
     line-height: 1.6;
-    max-width: 46ch;
-    color: #a1a1a1;
+    max-width: 48ch;
+    color: #a8a8a8;
   }
 
   /*
-   * The light the hero model stands in: a plain painted gradient, no blur
-   * filter and no clipped circle, so the falloff reaches zero before the
-   * column edge and there is no rim to see. At 120% of the column it is wider
-   * than the model it lights.
+   * The small mono stamp above a headline: the hero's eyebrow and the label of
+   * every story step. 12px, up from the 11px label-mono used elsewhere, so it
+   * holds its own next to the larger type. `width: max-content` keeps it on one
+   * line when there is room; `max-width: 100%` and `white-space: normal` let it
+   * wrap rather than overflow when there is not.
+   */
+  .mono-label {
+    display: inline-block;
+    width: max-content;
+    max-width: 100%;
+    white-space: normal;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.2;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #a8a8a8;
+  }
+
+  /*
+   * The story's text column: a real width, not a width to fit its content.
+   * The step copy used to sit inside an absolutely positioned box whose width
+   * came from its flex parent, which collapsed to nothing and set one word per
+   * line. 520px is the measure the headlines were drawn against; 100% and
+   * `min-width: 0` mean it can only ever be narrower than that on a phone.
+   */
+  .story-column {
+    width: 100%;
+    max-width: 520px;
+    min-width: 0;
+  }
+
+  /* A story step's paragraph: 17px, on its own 46-character measure rather than
+     its parent's, so a wider column never stretches the line length. */
+  .step-body {
+    font-size: 17px;
+    line-height: 1.6;
+    max-width: 46ch;
+    color: #a8a8a8;
+  }
+
+  /*
+   * The light the hero model stands in. The wrapper it is painted on is 140%
+   * of the canvas and does not clip, so the falloff reaches zero well inside
+   * its own box and there is no edge to see — no border, no radius, no blur.
    */
   .hero-glow {
     pointer-events: none;
+    overflow: visible;
     background: radial-gradient(
       closest-side,
-      rgba(255, 255, 255, 0.08) 0%,
+      rgba(255, 255, 255, 0.09) 0%,
       rgba(255, 255, 255, 0.03) 55%,
       rgba(255, 255, 255, 0) 100%
     );

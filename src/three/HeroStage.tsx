@@ -188,10 +188,18 @@ export function HeroStage({ device, explode, reduced, className, onSelectPart }:
         reduced={reduced}
         interactedRef={interacted}
       />
+      {/*
+       * A thin cool rim from behind-left, added to the shared studio rig rather
+       * than replacing it: the hero's drive is the darkest thing on the page
+       * and this is the light that keeps an edge on its casing. Hero only, one
+       * light, and it casts no shadow.
+       */}
+      <directionalLight position={[-9, 4.5, -8]} intensity={0.7} color="#b9cdff" />
       <DeviceModel
         device={device}
         target={explode}
         interactive
+        graphiteLift
         onSelectPart={(id) => {
           // A drag that ends on a part should rotate, not select it.
           if (interacted.current) {
