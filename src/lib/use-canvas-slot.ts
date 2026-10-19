@@ -149,8 +149,13 @@ export function useCanvasSlot({
   }, [near, limit]);
 
   const loading =
-    enabled && near && !granted && !shown.current
-      ? loadingComponent ?? <LogoLoader size={28} label="Loading" color="#8a8a8a" />
+    enabled &&
+    near &&
+    !granted &&
+    !shown.current
+      ? loadingComponent ?? (
+          <LogoLoader size={28} label="Loading" color="#8a8a8a" />
+        )
       : null;
 
   return { hostRef: setHost, granted: enabled && near && granted, loading };
