@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 
 /* -------------------------------------------------------------------------- */
-/*  The Entigo mark: two halves of a rounded square split on the diagonal.  */
+/*  The Entigo mark, while something is loading: two soft-cornered right     */
+/*  triangles that breathe toward and away from each other along the inner   */
+/*  diagonal. Right-angled at the rounded outside corner, the diagonal edge  */
+/*  closes on the other half and opens back out, so the two halves nearly    */
+/*  touch and then pull apart again.                                          */
 /* -------------------------------------------------------------------------- */
 
 const LOGO_PATH_A =

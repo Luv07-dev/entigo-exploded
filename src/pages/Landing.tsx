@@ -15,6 +15,7 @@ import {
   type DeviceCategoryInfo,
 } from "@/lib/devices";
 import { smoothstep, useReducedMotion } from "@/lib/motion";
+import { HERO_ID } from "@/lib/router";
 
 /* -------------------------------------------------------------------------- */
 /*  Hero                                                                      */
@@ -32,15 +33,13 @@ interface Stage {
  * library ids are the config ids, so this is the same model the explorer, the
  * library card and the scan fallback open.
  */
-const FIRST_DRIVE = "cruzer-blade-16";
-
 /**
  * The hero needs a model to draw, and the page is the product: if the id above
  * ever stops naming a live drive, open the first one in the library rather than
  * rendering nothing at all.
  */
 function heroDevice(): Device {
-  const named = getDevice(FIRST_DRIVE);
+  const named = getDevice(HERO_ID);
   if (named) return named;
   const fallback = DEVICE_LIBRARY.devices.find(
     (d) => d.category === "pendrive" && d.status === "live",
@@ -624,7 +623,7 @@ function FinalCTA() {
       <div className="relative flex flex-col items-center text-center">
         <h2 className="display-2 headline-fade">Pick a peripheral. Pull it apart.</h2>
         <div className="mt-10">
-          <Link to={`/explorer/${FIRST_DRIVE}`} className="btn btn-primary">
+          <Link to={`/explorer/${HERO_ID}`} className="btn btn-primary">
             Open the drive
           </Link>
         </div>

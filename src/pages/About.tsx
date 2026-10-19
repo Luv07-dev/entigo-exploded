@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { Section, SectionHeader, SectionLabel } from "@/components/Section";
 import { DeviceGlyph } from "@/components/DeviceGlyph";
 import { CATEGORIES, DEVICE_LIBRARY } from "@/lib/devices";
+import { HERO_ID } from "@/lib/router";
 
 const MODEL_STEPS = [
   {
@@ -248,7 +249,7 @@ export default function AboutPage() {
               to be finished.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Link to={`/explorer/${live[0]?.id ?? "pendrive"}`} className="btn btn-primary">
+              <Link to={`/explorer/${live[0]?.id ?? HERO_ID}`} className="btn btn-primary">
                 Open the finished model
               </Link>
               <Link to="/library" className="btn btn-ghost">

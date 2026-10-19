@@ -18,6 +18,8 @@ import "@/index.css";
 
 const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
 
+export const HERO_ID = (import.meta.env.VITE_HERO_DEVICE_ID as string | undefined) || "sandisk-cruzer-blade";
+
 import Landing from "@/pages/Landing";
 import Library from "@/pages/Library";
 import Explorer from "@/pages/Explorer";
@@ -26,7 +28,9 @@ import About from "@/pages/About";
 import AuthPage from "@/pages/Auth";
 import MouseAssembly from "@/pages/MouseAssembly";
 import PendriveDebug from "@/pages/PendriveDebug";
-import NotFound from "@/pages/NotFound";import Terms from "@/pages/Terms";
+import NotFound from "@/pages/NotFound";
+import Terms from "@/pages/Terms";
+import Privacy from "@/pages/Privacy";
 import Privacy from "@/pages/Privacy";
 import Disclaimer from "@/pages/Disclaimer";
 import Cookies from "@/pages/Cookies";
