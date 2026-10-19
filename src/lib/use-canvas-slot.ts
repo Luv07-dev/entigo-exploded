@@ -82,6 +82,18 @@ export interface CanvasSlot {
   granted: boolean;
 }
 
+const DEFAULT_LOGO_LOADER_TEXT = (function () {
+  return <LogoLoader
+    size={28}
+    label="Loading"
+    color="#8a8a8a"
+  />;
+})();
+
+function defaultLogoLoader(): ReactNode {
+  return DEFAULT_LOGO_LOADER_TEXT;
+}
+
 export function useCanvasSlot({
   limit = CANVAS_SLOT_LIMIT,
   margin = "300px",
@@ -161,7 +173,7 @@ export function useCanvasSlot({
     derivedLoading && loadingComponent != null
       ? loadingComponent
       : derivedLoading
-        ? <LogoLoader size={28} label="Loading" color="#8a8a8a" />
+        ? defaultLogoLoader()
         : null;
 
   return {
