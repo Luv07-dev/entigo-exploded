@@ -92,13 +92,9 @@ function useStill(key: string) {
     limit: EXCLUSIVE_SLOT_LIMIT,
     margin: "240px",
     enabled: url === null,
-    loadingComponent: (() => (
-      <LogoLoader
-        size={32}
-        label="Loading"
-        color="#8a8a8a"
-      />
-    ))(),
+    loadingComponent: (
+      <LogoLoader size={32} label="Loading" color="#8a8a8a" />
+    ),
   });
 
   const capture = useMemo<CaptureRequest | undefined>(() => {
