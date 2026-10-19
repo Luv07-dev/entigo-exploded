@@ -32,7 +32,14 @@ export type PartShape =
   | { kind: "box"; size: [number, number, number]; chamfer?: number;
       /** A recessed channel under the box, for a slider that rides in a slot. */
       slot?: boolean }
-  | { kind: "plate"; size: [number, number]; thickness: number; corner: number }
+  | {
+      kind: "plate";
+      size: [number, number];
+      thickness: number;
+      corner: number;
+      /** A 45° edge chamfer of this size, taken off the perimeter. */
+      chamfer?: number;
+    }
   | { kind: "cylinder"; radius: number; height: number; axis?: "x" | "y" | "z"; hole?: number }
   | { kind: "torus"; radius: number; tube: number }
   /** A moulded casing half: a wall around the seam, closed at the far end. */
@@ -66,6 +73,32 @@ export type PartShape =
        * light pipe shows through.
        */
       window?: { length: number; width: number };
+      /**
+       * A real opening through the closed face rather than a recess: the slot a
+       * push-slide's thumb button travels in, cut clean through the roof.
+       */
+      slot?: { length: number; width: number };
+      /**
+       * Guide rails moulded into the floor of a lower half, with detent notches
+       * taken out of the underside of one of them: the track a slider carriage
+       * rides on, and the two positions its pawl can lock into.
+       */
+      guideRails?: {
+        /** Section of one rail: width across the drive, height off the floor. */
+        width: number;
+        height: number;
+        /** How far each rail sits from the drive's centreline. */
+        z: number;
+        /** How far the rail stands off the pocket floor, for the pawl below it. */
+        lift?: number;
+        /** Length along the drive, and where its front end sits, in local x. */
+        length: number;
+        front: number;
+        /** Detent notches as local x positions, with their own size. */
+        notches: number[];
+        notchWidth: number;
+        notchDepth: number;
+      };
     }
   /**
    * The stamped arm of a swivel drive: a flat steel plate with a pivot hole
@@ -99,6 +132,17 @@ export type PartShape =
       ribs?: boolean;
       /** The retention bump a cap clicks over on its way on. */
       bumps?: boolean;
+      /**
+       * A recess in the inner face of the closed end, for the spring clip a cap
+       * carries: the seat is cut back into the wall so the clip sits below the
+       * surface with the plug under it, rather than standing on the outside.
+       */
+      clipSeat?: { length: number; width: number; depth: number };
+      /**
+       * A slot through the closed end over that seat, so the clip can be seen
+       * pressing on the plug through the cap's own top wall.
+       */
+      window?: { length: number; width: number };
     }
   /**
    * A USB Type-A plug shell: an extruded rounded-rectangle profile with a hole
@@ -150,10 +194,15 @@ export type PartShape =
       tongueWidth: number;
       /**
        * Thickness of the tongue where it runs inside a Type-A sleeve. A 0.8 mm
-       * board cannot be 1.0 mm thick, so the tongue is built up to the plug's
-       * 1.0 mm on both faces over the part that enters the shell.
+       * board cannot be 1.0 mm thick, so the tongue is built up by the moulded
+       * backing underneath it over the part that enters the shell.
        */
       tongueThickness?: number;
+      /**
+       * The stiffener moulded under the tongue, where the tongue runs inside a
+       * shell: 0.7 mm under the 0.8 mm board is the 1.5 mm a port is cut for.
+       */
+      tongueBacking?: number;
       /**
        * Which drive this board belongs to. It seeds the whole surface — mask,
        * copper, vias, silkscreen — so two boards are never the same drawing.
@@ -223,6 +272,11 @@ export type PartShape =
       size: [number, number, number];
       /** Grip ridges across the top. */
       ribs?: number;
+      /**
+       * The flange under the casing roof: wider than the slot the button rides
+       * in, so the button is captive and can never be pulled out of the drive.
+       */
+      base?: { length: number; width: number; thickness: number };
     }
   /**
    * The sled the board rides on inside a sliding or tubular body: a floor, two

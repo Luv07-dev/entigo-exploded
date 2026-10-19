@@ -321,11 +321,32 @@ function trayPieces(shape: Extract<PartShape, { kind: "tray" }>): Piece[] {
 
   const upper = shape.open === "down";
   const wallGeometry = extrudeFlat(ring, ringHeight);
-  const roof = slabGeometry(length, wall, width, corner);
   const pieces: Piece[] = [
     { geometry: wallGeometry, position: [0, upper ? -wall / 2 : wall / 2, 0] },
-    { geometry: roof, position: [0, upper ? height / 2 - wall / 2 : -(height / 2 - wall / 2), 0] },
   ];
+
+  /*
+   * The closed face. A plain half is one slab; a half with a slot in it — the
+   * channel a push-slide's thumb button travels in — is that slab with the
+   * opening left out of it, split into four pieces around the hole so the gap
+   * goes right through the roof instead of ending in a recess.
+   */
+  const roofY = upper ? height / 2 - wall / 2 : -(height / 2 - wall / 2);
+  const slot = shape.slot;
+  if (slot) {
+    const halfX = Math.min(slot.length, length) / 2;
+    const halfZ = Math.min(slot.width, width) / 2;
+    const outerX = length / 2 - halfX;
+    const outerZ = width / 2 - halfZ;
+    // Two long strips of roof either side of the slot, then the two end pieces
+    // that close it off at each end of the opening.
+    pieces.push(piece([outerX, wall, width], [-(halfX + outerX / 2), roofY, 0], undefined, METAL_EDGE));
+    pieces.push(piece([outerX, wall, width], [halfX + outerX / 2, roofY, 0], undefined, METAL_EDGE));
+    pieces.push(piece([2 * halfX, wall, outerZ], [0, roofY, -(halfZ + outerZ / 2)], undefined, METAL_EDGE));
+    pieces.push(piece([2 * halfX, wall, outerZ], [0, roofY, halfZ + outerZ / 2], undefined, METAL_EDGE));
+  } else {
+    pieces.push({ geometry: slabGeometry(length, wall, width, corner), position: [0, roofY, 0] });
+  }
 
   /** Where this half meets the other one, in the moulding's own frame. */
   const seam = upper ? -height / 2 : height / 2;
@@ -334,7 +355,41 @@ function trayPieces(shape: Extract<PartShape, { kind: "tray" }>): Piece[] {
   const closed = upper ? height / 2 : -height / 2;
   const floor = Math.min(closed, seam);
 
-  if (shape.seatWidth && shape.seatWidth > 1 && !upper) {
+  /*
+   * The guide rails a slider carriage rides on: two rails along the pocket,
+   * running the length of the button's travel, with the detent notches taken out
+   * of the underside of one of them. A notch is a real pocket in the rail: the
+   * rail is drawn in two bands, the upper one continuous and the lower one only
+   * where the pawl has nothing to lock into.
+   */
+  const rails = shape.guideRails;
+  if (rails && !upper) {
+    const floorTop = -height / 2 + wall;
+    const railBottom = floorTop + (rails.lift ?? 0);
+    const railZ = Math.min(width / 2 - wall - rails.width / 2, rails.z);
+    const upperHeight = rails.height - rails.notchDepth;
+    for (const side of [-1, 1]) {
+      // The whole rail above the notches: continuous, so the pocket in the
+      // underside has a ceiling and the carriage has a track to ride on.
+      pieces.push(
+        piece([rails.length, upperHeight, rails.width], [rails.front + rails.length / 2, railBottom + rails.notchDepth + upperHeight / 2, side * railZ], undefined, 0.04),
+      );
+      // The lower band, in segments between the notches — and only on the rail
+      // that carries them, because a pawl needs one track to lock into.
+      const cuts = side > 0 ? [...rails.notches].sort((a, b) => a - b) : [];
+      const edges = [rails.front, ...cuts.flatMap((x) => [x - rails.notchWidth / 2, x + rails.notchWidth / 2]), rails.front + rails.length];
+      for (let i = 0; i < edges.length; i += 2) {
+        const from = edges[i];
+        const to = edges[i + 1] ?? rails.front + rails.length;
+        if (to - from < 0.05) continue;
+        pieces.push(
+          piece([to - from, rails.notchDepth, rails.width], [(from + to) / 2, railBottom + rails.notchDepth / 2, side * railZ], undefined, 0.04),
+        );
+      }
+    }
+  }
+
+  if (shape.seatWidth && shape.seatWidth > 1 && !upper && !rails) {
     const railZ = Math.min(width / 2 - wall - 0.15, shape.seatWidth / 2 + 0.35);
     for (const side of [-1, 1]) {
       pieces.push(
@@ -465,12 +520,58 @@ function tubePieces(shape: Extract<PartShape, { kind: "tube" }>): Piece[] {
   const openPlus = shape.open === "+x";
   const innerY = height / 2 - wall / 2;
   const innerZ = width / 2 - wall / 2;
+  /*
+   * The roof, and the pocket a cap's spring clip sits in.
+   *
+   * A cap that carries a clip has to keep that clip inside itself: the clip is
+   * pressed against the inner face of the roof, under a recess cut back into the
+   * wall, and the 6 × 1 mm window over it is a real slot through what is left of
+   * the wall. Through the slot you see steel, not the world outside the cap.
+   */
+  const seat = shape.clipSeat;
   const pieces: Piece[] = [
-    piece([length, wall, width], [0, innerY, 0], undefined, METAL_EDGE),
     piece([length, wall, width], [0, -innerY, 0], undefined, METAL_EDGE),
     piece([length, height - 2 * wall, wall], [0, 0, innerZ], undefined, METAL_EDGE),
     piece([length, height - 2 * wall, wall], [0, 0, -innerZ], undefined, METAL_EDGE),
   ];
+
+  if (seat && seat.depth > 0.05 && seat.depth < wall - 0.05) {
+    const skin = wall - seat.depth;
+    const skinY = height / 2 - skin / 2;
+    const rimY = height / 2 - wall + seat.depth / 2;
+    const window = shape.window;
+    const halfSeatX = Math.min(seat.length, length) / 2;
+    const halfSeatZ = Math.min(seat.width, width) / 2;
+
+    // The outer skin of the roof, with the window cut straight through it.
+    if (window) {
+      const halfWinX = Math.min(window.length, seat.length) / 2;
+      const halfWinZ = Math.min(window.width, seat.width) / 2;
+      const outerX = length / 2 - halfWinX;
+      const outerZ = width / 2 - halfWinZ;
+      pieces.push(piece([outerX, skin, width], [-(halfWinX + outerX / 2), skinY, 0], undefined, METAL_EDGE));
+      pieces.push(piece([outerX, skin, width], [halfWinX + outerX / 2, skinY, 0], undefined, METAL_EDGE));
+      pieces.push(piece([2 * halfWinX, skin, outerZ], [0, skinY, -(halfWinZ + outerZ / 2)], undefined, METAL_EDGE));
+      pieces.push(piece([2 * halfWinX, skin, outerZ], [0, skinY, halfWinZ + outerZ / 2], undefined, METAL_EDGE));
+    } else {
+      pieces.push(piece([length, skin, width], [0, skinY, 0], undefined, METAL_EDGE));
+    }
+
+    // The rim of full-thickness wall around the pocket, so the roof is still a
+    // millimetre thick everywhere the clip is not.
+    const rimX = (length / 2 - halfSeatX) / 2;
+    const rimZ = (width / 2 - halfSeatZ) / 2;
+    if (rimX > 0.02) {
+      pieces.push(piece([2 * rimX, seat.depth, width], [-(halfSeatX + rimX), rimY, 0], undefined, METAL_EDGE));
+      pieces.push(piece([2 * rimX, seat.depth, width], [halfSeatX + rimX, rimY, 0], undefined, METAL_EDGE));
+    }
+    if (rimZ > 0.02) {
+      pieces.push(piece([2 * halfSeatX, seat.depth, 2 * rimZ], [0, rimY, -(halfSeatZ + rimZ)], undefined, METAL_EDGE));
+      pieces.push(piece([2 * halfSeatX, seat.depth, 2 * rimZ], [0, rimY, halfSeatZ + rimZ], undefined, METAL_EDGE));
+    }
+  } else {
+    pieces.push(piece([length, wall, width], [0, innerY, 0], undefined, METAL_EDGE));
+  }
 
   const closed: [number, number, number] = [openPlus ? -length / 2 + wall / 2 : length / 2 - wall / 2, 0, 0];
   pieces.push(piece([wall, height - 2 * wall, width - 2 * wall], closed, undefined, METAL_EDGE));
@@ -657,11 +758,20 @@ function fingersPieces(shape: Extract<PartShape, { kind: "fingers" }>): Piece[] 
  */
 function boardPieces(shape: Extract<PartShape, { kind: "board" }>): Piece[] {
   const { length, thickness, width, tongue, tongueWidth } = shape;
+  const backing = shape.tongueBacking ?? 0;
   const halfLength = length / 2;
   const step = -halfLength + tongue;
   const corner = 0.7;
+  /*
+   * The tab's own corners. A Type-A tab that goes into a port is rounded off,
+   * not left square: half a millimetre of radius on each front corner is what
+   * lets it find the opening instead of catching on the shell's lip.
+   */
+  const nose = 0.5;
   const outline: Array<[number, number]> = [
-    [-halfLength, -tongueWidth / 2],
+    [-halfLength + nose * 0.3, -tongueWidth / 2],
+    [-halfLength + nose * 0.12, -tongueWidth / 2 + nose * 0.12],
+    [-halfLength, -tongueWidth / 2 + nose * 0.3],
     [step - 1.1, -tongueWidth / 2],
     [step, -width / 2],
     [halfLength - corner, -width / 2],
@@ -670,7 +780,9 @@ function boardPieces(shape: Extract<PartShape, { kind: "board" }>): Piece[] {
     [halfLength - corner, width / 2],
     [step, width / 2],
     [step - 1.1, tongueWidth / 2],
-    [-halfLength, tongueWidth / 2],
+    [-halfLength, tongueWidth / 2 - nose * 0.3],
+    [-halfLength + nose * 0.12, tongueWidth / 2 - nose * 0.12],
+    [-halfLength + nose * 0.3, tongueWidth / 2],
   ];
 
   const plan = pcbPlan({
@@ -712,6 +824,45 @@ function boardPieces(shape: Extract<PartShape, { kind: "board" }>): Piece[] {
     },
   ];
 
+  /*
+   * A tab that has to be a millimetre thick, cut from a board that is not: the
+   * last of the metal is built up on both faces over the tongue only, so the
+   * board inside the card stays as thin as the card's own window allows and the
+   * part that enters a port is the thickness a port is cut for.
+   */
+  const tongueThickness = shape.tongueThickness ?? thickness;
+  if (tongueThickness > thickness + 0.02 && tongue > 1.4) {
+    const run = tongue - 0.6;
+    for (const side of [-1, 1]) {
+      pieces.push({
+        geometry: roundedBoxGeometry([run, (tongueThickness - thickness) / 2, tongueWidth], 0.1, 2),
+        position: [
+          -halfLength + 0.3 + run / 2,
+          side * (thickness / 2 + (tongueThickness - thickness) / 4),
+          0,
+        ],
+        material: "solderMask",
+      });
+    }
+  }
+
+  /*
+   * The moulded stiffener under the tongue. A Type-A port is cut for a 1.5 mm
+   * contact tongue and no board is 1.5 mm thick, so the front of a real drive
+   * carries a plastic backing under the board: it is the part that stands on the
+   * floor of the shell, and it is what keeps the board itself out of the port.
+   * It stops short of the shell's mouth and runs slightly narrow of the tongue,
+   * so nothing about it can snag.
+   */
+  if (backing > 0 && tongue > 1.4) {
+    const run = tongue - 1.4;
+    pieces.push({
+      geometry: roundedBoxGeometry([run, backing, tongueWidth - 0.4], 0.12, 2),
+      position: [-halfLength + run / 2, -(thickness / 2 + backing / 2), 0],
+      material: "plasticShell",
+    });
+  }
+
   // Board edge thickness: a thin copper-coloured line around the perimeter so the
   // edge reads as a layered slab rather than a single surface.
   if (shape.tongueFormedByBoard) {
@@ -724,7 +875,10 @@ function boardPieces(shape: Extract<PartShape, { kind: "board" }>): Piece[] {
     );
     pieces.push({
       geometry: extrudeFlat(edge, 0.06),
-      position: [0, thickness / 2 + 0.01, 0],
+      // Flush with the board's top face, not proud of it: the contact layer is
+      // plated onto that face, and a trim standing through it would be a shim
+      // between the gold and the board.
+      position: [0, thickness / 2 - 0.03, 0],
       material: "copper",
     });
   }
@@ -938,6 +1092,23 @@ function sliderButtonPieces(shape: Extract<PartShape, { kind: "sliderButton" }>)
   for (let i = 0; i < ribs; i += 1) {
     const x = ribs === 1 ? 0 : -length * 0.32 + (i / (ribs - 1)) * length * 0.64;
     pieces.push(piece([length * 0.16, 0.3, width * 0.86], [x, padHeight / 2 + 0.14, 0], undefined, 0.1));
+  }
+
+  /*
+   * The flange under the casing roof. The neck passes through the slot; this is
+   * wider than the slot in one direction and longer in the other, so the button
+   * can slide along its channel for ever and never come out of the drive.
+   */
+  if (shape.base) {
+    const base = shape.base;
+    const neckBottom = -(padHeight / 2 + (height - padHeight));
+    pieces.push(
+      piece(
+        [Math.min(base.length, length * 1.2), base.thickness, Math.min(base.width, width * 1.4)],
+        [0, neckBottom + base.thickness / 2, 0],
+        undefined, 0.08,
+      ),
+    );
   }
   return pieces;
 }
@@ -1453,8 +1624,32 @@ export function piecesFor(shape: PartShape): Piece[] {
     }
     case "swivelArm":
       return swivelPieces(shape);
-    case "plate":
-      return [{ geometry: slabGeometry(shape.size[0], shape.thickness, shape.size[1], shape.corner) }];
+    case "plate": {
+      const [plateLength, plateWidth] = shape.size;
+      const chamfer = shape.chamfer ?? 0;
+      if (chamfer <= 0.05 || chamfer >= Math.min(plateLength, plateWidth) / 4) {
+        return [{ geometry: slabGeometry(plateLength, shape.thickness, plateWidth, shape.corner) }];
+      }
+      /*
+       * A chamfered plate, drawn the way a machinist would: the full outline at
+       * the two faces, over a core set back by the chamfer. The step between
+       * them is the 45° bevel, so the edge of the card is a cut corner rather
+       * than a square one.
+       */
+      const band = Math.max(0.05, shape.thickness - chamfer);
+      const core = Math.max(0.05, shape.thickness - band);
+      // band + core is the plate's own thickness: nothing is added or lost.
+      const inner = slabGeometry(
+        Math.max(1, plateLength - chamfer * 2),
+        core,
+        Math.max(1, plateWidth - chamfer * 2),
+        Math.max(0.05, shape.corner - chamfer),
+      );
+      return [
+        { geometry: slabGeometry(plateLength, band, plateWidth, shape.corner), position: [0, (shape.thickness - band) / 2, 0] },
+        { geometry: inner, position: [0, -(shape.thickness - core) / 2, 0] },
+      ];
+    }
     case "cylinder":
       return [
         { geometry: cylinderGeometry(shape.radius, shape.height, CYLINDER_SEGMENTS, shape.hole ?? 0, shape.axis ?? "y") },

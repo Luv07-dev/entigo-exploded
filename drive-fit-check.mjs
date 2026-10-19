@@ -55,6 +55,15 @@ const TOUCH = 0.02;
  */
 const SLEEVE_BITE = 1.7;
 
+/**
+ * The same allowance for a push-slide. Its plug is shown extended, and an
+ * extended plug really does carry its flange several millimetres into the nose:
+ * the sleeve is crimped to a carriage that has slid out, not pressed into a
+ * fixed opening. The bite is measured against the casing, so a slider's sleeve
+ * is allowed the whole of its travel and no more.
+ */
+const SLIDE_BITE = 6;
+
 const HOUSING = new Set([
   "body-upper",
   "body-lower",
@@ -98,7 +107,7 @@ function inside(inner, outer, slack = 0.05) {
   );
 }
 
-function allowed(ids, boxA, boxB, housingUnion) {
+function allowed(ids, boxA, boxB, housingUnion, sleeveBite = SLEEVE_BITE) {
   const [a, b] = ids;
 
   // A tenth of a millimetre of lip is how the two casing halves close the
@@ -140,6 +149,11 @@ function allowed(ids, boxA, boxB, housingUnion) {
   if (ids.includes("cap") && (PLUG.has(a) || PLUG.has(b) || TONGUE.has(a) || TONGUE.has(b))) {
     return "cap over plug";
   }
+
+  // The spring clip of a cap is moulded into the cap: it lives inside the
+  // moulding, in the recess under the cap's top wall, and never on the outside
+  // of it. Only the cap itself may contain it.
+  if (ids.includes("cap-clip") && ids.includes("cap")) return "clip inside the cap";
 
   // A nose bezel is a frame around the plug opening; the plug passes through
   // its hole and the casing behind it meets its back face.
@@ -221,7 +235,7 @@ function allowed(ids, boxA, boxB, housingUnion) {
       otherId === "pcb" ||
       otherId === "carriage" ||
       otherId === "carrier";
-    if (carriesTheBoard && overlapSize(sleeve, PLUG.has(a) ? boxB : boxA).x <= SLEEVE_BITE) {
+    if (carriesTheBoard && overlapSize(sleeve, PLUG.has(a) ? boxB : boxA).x <= sleeveBite) {
       return "sleeve in the nose";
     }
   }
@@ -266,6 +280,11 @@ for (const device of drives) {
     states.exploded.set(part.id, boxFor(part, device, true));
   }
 
+  // A carriage means the plug slides: its sleeve is allowed the travel.
+  const slideBite = device.parts.some((part) => part.id === "carriage")
+    ? SLIDE_BITE
+    : SLEEVE_BITE;
+
   const housingUnionFor = (state) => {
     const union = new Box3();
     union.makeEmpty();
@@ -293,7 +312,13 @@ for (const device of drives) {
           pair: `${a} ∩ ${b}`,
           size: `${size.x.toFixed(2)} × ${size.y.toFixed(2)} × ${size.z.toFixed(2)} mm`,
         };
-        const why = allowed(ids, ba, bb, state === "assembled" ? housingUnionFor(state) : null);
+        const why = allowed(
+          ids,
+          ba,
+          bb,
+          state === "assembled" ? housingUnionFor(state) : null,
+          slideBite,
+        );
         if (why) permitted[state].push({ ...entry, why });
         else unexpected[state].push(entry);
       }

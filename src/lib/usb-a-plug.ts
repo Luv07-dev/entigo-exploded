@@ -7,9 +7,14 @@ import type { PartShape } from "./devices";
  * generated drives, the card-bodied ones and the mouse cables — takes its shell,
  * its tongue and its contacts from these numbers. A plug is a standard part:
  * 12 mm of folded steel with a 0.3 mm wall, a 0.35 mm corner radius and a
- * 0.15 mm lead-in, wrapped around an 11.4 × 1.0 mm tongue with four gold pads on
- * a 2.5 mm pitch. Nothing about it should change from model to model, so the
- * numbers live here and the models never spell them out again.
+ * 0.15 mm lead-in, wrapped around a tongue with four gold pads on a 2.5 mm
+ * pitch. Nothing about it should change from model to model, so the numbers live
+ * here and the models never spell them out again.
+ *
+ * The tongue does not sit in the middle of the sleeve. A real Type-A plug has
+ * its contact tongue lying on the floor of the shell, with all the air above it:
+ * the port's own tongue comes down into that gap, and the two must not collide.
+ * Seen from the front, the opening reads wall, gap, contacts, tongue, wall.
  */
 export const USB_A_PLUG = {
   /** Outer sleeve: width × height × length, in millimetres. */
@@ -24,7 +29,16 @@ export const USB_A_PLUG = {
   chamfer: 0.15,
   /** The PCB tongue inside the sleeve. */
   tongueWidth: 11.4,
-  tongueThickness: 1.0,
+  /** The board the tongue is cut from: 0.8 mm, because 1.0 mm boards do not exist. */
+  tongueThickness: 0.8,
+  /**
+   * The moulded stiffener under the tongue: a real tongue is a thin board built
+   * up to the thickness the port needs, and that backing is what touches the
+   * shell. PCB plus backing is the 1.5 mm the tongue is really made of.
+   */
+  tongueBacking: 0.7,
+  /** Air between the underside of the stack and the sleeve's floor. */
+  tongueClearance: 0.05,
   /** The tongue stops this far short of the mouth. */
   tongueSetback: 0.5,
   /** Four pads, on USB's own pitch, running back from the tip of the tongue. */
@@ -33,6 +47,32 @@ export const USB_A_PLUG = {
   contactWidth: 1.5,
   contactLength: 4.0,
 } as const;
+
+/** The clear height of the sleeve: 3.9 mm between the two inner faces. */
+export const USB_A_PLUG_BORE = USB_A_PLUG.height - USB_A_PLUG.wall * 2;
+
+/** PCB plus backing: the 1.5 mm stack that actually goes into the port. */
+export const USB_A_PLUG_TONGUE_STACK = USB_A_PLUG.tongueThickness + USB_A_PLUG.tongueBacking;
+
+/**
+ * The air left above the tongue: everything the port's own tongue needs. About
+ * 2.4 mm, which is the gap you can see straight into from the front.
+ */
+export const USB_A_PLUG_TONGUE_GAP =
+  USB_A_PLUG_BORE - USB_A_PLUG_TONGUE_STACK - USB_A_PLUG.tongueClearance;
+
+/**
+ * How far the board's own mid-plane sits below the sleeve's axis: −0.8 mm. The
+ * stack stands on the floor of the shell with its 0.05 mm of clearance, so the
+ * board — and every package soldered to it — runs low through the housing. That
+ * is why the tongue looks off-centre from the front: it is.
+ */
+export const USB_A_PLUG_TONGUE_DROP =
+  -USB_A_PLUG.height / 2 +
+  USB_A_PLUG.wall +
+  USB_A_PLUG.tongueClearance +
+  USB_A_PLUG.tongueBacking +
+  USB_A_PLUG.tongueThickness / 2;
 
 /** The folded sleeve, as a part shape. One definition for every model. */
 export function usbAPlugShell(
@@ -51,14 +91,20 @@ export function usbAPlugShell(
 }
 
 /**
- * The tongue fields of a board shape: a 1.0 mm board is a 1.0 mm tongue, and
- * the tongue is the full 11.4 mm the sleeve's 12.0 mm bore allows. Spread into
- * a `board` shape so the board's own builder makes the tongue the plug expects.
+ * The tongue fields of a board shape: a 0.8 mm board is a 0.8 mm tongue, the
+ * plastic backing under it makes up the 1.5 mm a port is cut for, and the gold
+ * pads sit on the tongue's upper face where the gap is. Spread into a `board`
+ * shape so the board's own builder makes the tongue the plug expects.
  */
-export function usbAPlugTongue(): { thickness: number; tongueWidth: number } {
+export function usbAPlugTongue(): {
+  thickness: number;
+  tongueWidth: number;
+  tongueBacking: number;
+} {
   return {
     thickness: USB_A_PLUG.tongueThickness,
     tongueWidth: USB_A_PLUG.tongueWidth,
+    tongueBacking: USB_A_PLUG.tongueBacking,
   };
 }
 
