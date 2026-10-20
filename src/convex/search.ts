@@ -320,12 +320,9 @@ export const driveSearch = action({
       configured: true,
       query,
       answer: found.answer,
-      total: found.total,
-      results: this.filterResultsForUI(found.results),
-      error: found.error,
+      total: found.total,      results: this.filterResultsForUI(found.results ?? []),
+      error: found.error ?? undefined,
     };
   },
 });
 
-  },
-});
