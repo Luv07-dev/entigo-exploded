@@ -208,10 +208,10 @@ export function DriveSearchPanel({
             </div>
           )}
 
-          {state.kind === "done" && !state.configured && (
+          {state.kind === "done" && (!state.configured || !state.results.length) && (
             <div className="space-y-4 pt-2">
               <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                Live search is not available right now. You can still open the same
+                Live search is not available for this drive right now. You can still open the same
                 search in a new tab, or read the drive's own write-up in the parts
                 list behind this card.
               </p>

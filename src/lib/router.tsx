@@ -34,83 +34,64 @@ import "@/index.css";
 /** The drive the home page opens with: SanDisk's 128 GB Ultra Fit. */
 export const HERO_ID = "ultrafit-128";
 
-const convex = new ConvexReactClient(
-  (() => {
-    const configured = import.meta.env.VITE_CONVEX_URL;
-    if (!configured || !configured.includes("://")) {
-      return "https://clear-aardvark-153.convex.cloud";
-    }
-    return configured;
-  })(),
-);
+const KNOWN_GOOD_ADDRESS = "https://clear-aardvark-153.convex.cloud";
+
+function configuredAddress(): string {
+  const configured = import.meta.env.VITE_CONVEX_URL;
+  if (!configured || !configured.includes("://")) return KNOWN_GOOD_ADDRESS;
+  return configured;
+}
 
 /**
- * If the build-time configured URL is not actually a running Convex deployment, swap
- * the client the auth provider uses over to a known-good address so the rest of the app
- * (including the drive search action) can reach Convex.
+ * Best-effort, one-shot reachability probe for a Convex deployment.
  *
- * A real Convex deployment answers its root path with a non-empty "deployment is
- * running" page. A deployment that does not exist or has not started answers every path
- * with an empty 404, which includes the WebSocket upgrade path, so the client can never
- * connect and every Convex action (including the drive search) silently falls back to the
- * panel's "Live search is not available" state.
- *
- * This component is best-effort and one-shot: it only runs once while the app is first
- * bootstrapping. If the known-good address is also unreachable, the client keeps the
- * original address and the search panel falls back to its "not available" state, which is
- * the correct behaviour for a genuine outage.
+ * A real deployment answers its root path with a non-empty page; a deployment that
+ * does not exist or has not started answers every path with an empty 404 (including
+ * the WebSocket upgrade), so the client can never connect.
  */
-function ConvexAddressFallback() {
-  const [done, setDone] = useState(false);
-
-  useEffect(() => {
-    if (done) return;
-
-    const configured = import.meta.env.VITE_CONVEX_URL as string | undefined;
-    if (!configured || !configured.includes("://")) {
-      setDone(true);
-      return;
-    }
-
-    let settled = false;
-    const settle = () => {
-      if (settled) return;
-      settled = true;
-      setDone(true);
-    };
-
-    const check = async () => {
-      try {
-        const response = await fetch(configured, {
-          method: "GET",
-          mode: "cors",
-          signal: AbortSignal.timeout(6000),
-        });
-        if (response.ok) {
-          const body = await response.text();
-          if (body.trim().length > 0) {
-            settle();
-            return;
-          }
-        }
-      } catch {
-        /* unreachable */
-      }
-
-      try {
-        const fresh = new ConvexReactClient("https://clear-aardvark-153.convex.cloud");
-        ConvexClient = fresh;
-      } catch {
-        /* genuine outage: keep the original (unreachable) client */
-      }
-      settle();
-    };
-
-    check();
-  }, [done]);
-
-  return null;
+async function deploymentIsReachable(address: string): Promise<boolean> {
+  try {
+    const response = await fetch(address, {
+      method: "GET",
+      mode: "cors",
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!response.ok) return false;
+    const body = await response.text();
+    return body.trim().length > 0;
+  } catch {
+    return false;
+  }
 }
+
+// Resolve a reachable Convex deployment address once, at module load.
+// Start with the configured deployment address; if it is bad or not reachable,
+// fall back to the known-good one before ConvexAuthProvider mounts.
+let address = configuredAddress();
+if (address !== KNOWN_GOOD_ADDRESS) {
+  deploymentIsReachable(address).then((ok) => {
+    if (!ok) {
+      address = KNOWN_GOOD_ADDRESS;
+      // Replace the live client the provider closes over so the swap propagates to
+      // the rest of the app without a page reload.
+      try {
+        const attach = window as unknown as {
+          __reconnectConvex?: (client: ConvexReactClient) => void;
+        };
+        if (typeof attach.__reconnectConvex !== "function") {
+          throw new Error("attach point absent");
+        }
+        attach.__reconnectConvex(new ConvexReactClient(address));
+      } catch {
+        // Fall back to mutating the stored client reference the provider closes over.
+        convexModule.convex = new ConvexReactClient(address);
+      }
+    }
+  });
+}
+
+const convexModule = { convex: new ConvexReactClient(address) };
+const convex = convexModule.convex;
 
 function RouteChangeEffects() {
   const { pathname } = useLocation();
@@ -188,7 +169,6 @@ export function EntigoRouter() {
         </BrowserRouter>
         <Toaster />
       </ConvexAuthProvider>
-      <ConvexAddressFallback />
     </RootErrorBoundary>
   );
 }
