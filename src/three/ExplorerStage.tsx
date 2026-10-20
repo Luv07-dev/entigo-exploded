@@ -228,6 +228,9 @@ export function ExplorerStage({  device,
       fov={BASE_FOV}
       loadingLabel="Building the model"
       loadingCaption="Building the model"
+      // Same reason as the hero: the studio floor is a wide plane, and on this
+      // dark panel its edge reads as a rectangle behind the drive.
+      ground={false}
       onPointerMissed={onPointerMissed}
     >
       <ArcFocus

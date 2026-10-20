@@ -313,6 +313,13 @@ export interface ViewerCanvasProps {
   /** Off for cards and thumbnails: a contact shadow is a second pass per frame. */
   shadows?: boolean;
   /**
+   * The studio floor and its contact shadow. Stages that sit directly on the
+   * page (the hero, the explorer, the small model previews and every still
+   * capture) turn it off: the floor is wide enough to be clipped by the canvas,
+   * and that clipped glow is the rectangle that appears behind the model.
+   */
+  ground?: boolean;
+  /**
    * Render a handful of frames and hand back the pixels, then stop. This is how
    * a card gets its still image: one real render of the real model, captured
    * once, after which the canvas can be thrown away entirely.
@@ -391,6 +398,7 @@ export function ViewerCanvas({
   envResolution = 256,
   shadowResolution = 256,
   shadows = true,
+  ground = true,
   capture,
   onReady,
   onPointerMissed,
@@ -503,7 +511,7 @@ export function ViewerCanvas({
             <DemandWake live={live} />
             {lights && <StudioLights />}
             <StudioEnvironment resolution={envResolution} />
-            <StudioGround resolution={shadowResolution} shadows={shadows} />
+            {ground && <StudioGround resolution={shadowResolution} shadows={shadows} />}
             {children}
             {capture && (
               <CaptureFrames frames={capture.frames ?? 4} onCaptured={capture.onCaptured} />

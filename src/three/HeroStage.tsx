@@ -177,9 +177,11 @@ export function HeroStage({ device, explode, reduced, className, onSelectPart }:
       cameraPosition={[start.x, start.y, start.z]}
       fov={HERO_FOV}
       loadingLabel="Assembling the drive"
-      // Deliberately lighter than the device page: the hero is what a visitor
-      // sees first, and a 128px contact shadow reads the same as a 256px one at
-      // the scale the whole drive is drawn at.
+      // The hero stands in the page's black, with no floor plate and no contact
+      // shadow: the stage's ground is a wide plane, and its edge reads as a
+      // rectangle behind the drive. The model is lit from the environment, so
+      // it still has an edge without one.
+      ground={false}
       shadowResolution={128}
     >
       <HeroCamera

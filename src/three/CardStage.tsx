@@ -105,6 +105,7 @@ export function CardStage({
       envResolution={128}
       shadowResolution={160}
       shadows={false}
+      ground={false}
       capture={capture}
       onReady={onReady}
     >

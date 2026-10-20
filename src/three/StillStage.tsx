@@ -257,6 +257,7 @@ function PanelCapture({
     <ViewerCanvas
       className="canvas-frame canvas-frame-plain"
       showLoading={false}
+      ground={false}
       cameraPosition={start}
       fov={frame.fov}
       maxDpr={1.5}

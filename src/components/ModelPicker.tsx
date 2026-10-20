@@ -473,6 +473,7 @@ function ModelPreviewStage({ device, reduced }: { device: Device; reduced: boole
   return (
     <ViewerCanvas
       className="canvas-frame canvas-frame-plain h-[190px] w-full"
+      ground={false}
       cameraPosition={[start.x, start.y, start.z]}
       fov={FRAMING.card.fov}
       loadingLabel="Assembling"
