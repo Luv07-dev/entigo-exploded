@@ -277,19 +277,26 @@ export const driveSearch = action({
       return { configured: Boolean(cseKey || serperKey || geminiKey), query, results: [] };
     }
     if (!cseKey && !serperKey && !geminiKey) {
-      return { configured: false, query, results: [] };
+      return {
+        configured: false,
+        query,
+        results: [],
+        answer: undefined,
+        total: undefined,
+        error: undefined,
+      };
     }
 
     // Prefer Serper when present; it returns Google's own organic listing.
     if (serperKey) {
-      const found = await serperSearch(serperKey, query);
+      const serperFound = await serperSearch(serperKey, query);
       return {
         configured: true,
         query,
-        answer: found.answer ?? undefined,
-        total: found.total ?? undefined,
-        results: found.results,
-        error: found.error ?? undefined,
+        answer: serperFound.answer ?? undefined,
+        total: serperFound.total ?? undefined,
+        results: serperFound.results,
+        error: serperFound.error ?? undefined,
       };
     }
 
@@ -300,7 +307,14 @@ export const driveSearch = action({
     } else if (geminiKey) {
       found = await groundedSearch(geminiKey, query);
     } else {
-      return { configured: false, query, results: [] };
+      return {
+        configured: false,
+        query,
+        results: [],
+        answer: undefined,
+        total: undefined,
+        error: undefined,
+      };
     }
 
     /** Strip any result that cannot be shown in the panel, so a pathless or
