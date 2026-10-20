@@ -1,5 +1,4 @@
 import { Link } from "react-router";
-import { SiteFooter } from "@/components/SiteFooter";
 import { Section, SectionHeader } from "@/components/Section";
 
 import { CONTACT_EMAIL } from "@/lib/contact";
@@ -33,7 +32,7 @@ export default function ContactPage() {
             />
 
             <div className="mt-14 space-y-6 text-base leading-7" style={{ color: "#C8C8C8" }}>
-              <p>
+              <div>
                 <span className="label-mono text-xs" style={{ color: "var(--text-tertiary)" }}>01</span>
                 <h2 className="mt-2 text-white font-medium">Email</h2>
                 <p className="mt-3">
@@ -46,24 +45,24 @@ export default function ContactPage() {
                     )
                     : "No contact address is set yet, so the contact link is hidden."}
                 </p>
-              </p>
+              </div>
 
-              <p>
+              <div>
                 <span className="label-mono text-xs" style={{ color: "var(--text-tertiary)" }}>02</span>
                 <h2 className="mt-2 text-white font-medium">What to send</h2>
                 <p className="mt-3">
                   Please keep messages short. Tell us what you saw, what you expected and what you would like to change. If you are reporting something wrong on a model page, include the device and the part if you can.
                 </p>
-              </p>
+              </div>
 
               {emailSet && (
-                <p>
+                <div>
                   <span className="label-mono text-xs" style={{ color: "var(--text-tertiary)" }}>03</span>
                   <h2 className="mt-2 text-white font-medium">What we do with messages</h2>
                   <p className="mt-3">
                     We use email to reply to you. We do not publish your message, and we do not add it to any mailing list. This is not a support service for hardware repairs.
                   </p>
-                </p>
+                </div>
               )}
             </div>
           </Section>
@@ -73,7 +72,6 @@ export default function ContactPage() {
           This page is a plain-language summary for a small independent project and is not legal advice.
         </p>
 
-        <SiteFooter />
       </div>
     </main>
   );

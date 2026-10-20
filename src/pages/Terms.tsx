@@ -1,5 +1,4 @@
 import { Link } from "react-router";
-import { SiteFooter } from "@/components/SiteFooter";
 import { Section, SectionHeader, SectionLabel } from "@/components/Section";
 
 import { CONTACT_EMAIL } from "@/lib/contact";
@@ -30,70 +29,70 @@ export default function TermsPage() {
             />
 
             <div className="mt-14 space-y-6 text-base leading-7" style={{ color: "#C8C8C8" }}>
-              <p>
+              <div>
                 <span className="label-mono text-xs" style={{ color: "var(--text-tertiary)" }}>01</span>
                 <h2 className="mt-2 text-white font-medium">Use of the site</h2>
                 <p className="mt-3">
                   You may look around, open the 3D viewers, and scan your own device if your browser supports it. You are responsible for using the site lawfully and for any device you connect to it.
                 </p>
-              </p>
+              </div>
 
-              <p>
+              <div>
                 <span className="label-mono text-xs" style={{ color: "var(--text-tertiary)" }}>02</span>
                 <h2 className="mt-2 text-white font-medium">No warranty for accuracy</h2>
                 <p className="mt-3">
                   The models are our drawings. They are not guaranteed to match any particular unit, revision, or region. If a real device looks different, that does not make the model false by default.
                 </p>
-              </p>
+              </div>
 
-              <p>
+              <div>
                 <span className="label-mono text-xs" style={{ color: "var(--text-tertiary)" }}>03</span>
                 <h2 className="mt-2 text-white font-medium">Intellectual property</h2>
                 <p className="mt-3">
                   The models are our own procedural drawings, made for Entigo. That means they are generated from our own specifications, not copied from a manual, a teardown, or another site.
                 </p>
-              </p>
+              </div>
 
-              <p>
+              <div>
                 <span className="label-mono text-xs" style={{ color: "var(--text-tertiary)" }}>04</span>
                 <h2 className="mt-2 text-white font-medium">Acceptable use</h2>
                 <p className="mt-3">
                   Do not use the site to harass anyone, to impersonate Entigo or its founder, or to interfere with other people&apos;s use of it. Do not use the scanning feature to access devices you do not own or have permission to access.
                 </p>
-              </p>
+              </div>
 
-              <p>
+              <div>
                 <span className="label-mono text-xs" style={{ color: "var(--text-tertiary)" }}>05</span>
                 <h2 className="mt-2 text-white font-medium">Third-party brands</h2>
                 <p className="mt-3">
                   Product names and company names such as SanDisk, Kingston, Samsung and others are trademarks of their owners. Entigo is not affiliated with or endorsed by them, and this site does not suggest otherwise.
                 </p>
-              </p>
+              </div>
 
-              <p>
+              <div>
                 <span className="label-mono text-xs" style={{ color: "var(--text-tertiary)" }}>06</span>
                 <h2 className="mt-2 text-white font-medium">Limitation of liability</h2>
                 <p className="mt-3">
                   Entigo is provided as it is. We are not responsible for damage to any device you open, for data you lose, or for any decision you make based on these models. Do not open or disassemble your own devices based on this site; doing so may damage them or void warranties.
                 </p>
-              </p>
+              </div>
 
-              <p>
+              <div>
                 <span className="label-mono text-xs" style={{ color: "var(--text-tertiary)" }}>07</span>
                 <h2 className="mt-2 text-white font-medium">Changes</h2>
                 <p className="mt-3">
                   We may update these terms. The "Last updated" date above will change when we do.
                 </p>
-              </p>
+              </div>
 
-              <p>
+              <div>
                 <span className="label-mono text-xs" style={{ color: "var(--text-tertiary)" }}>08</span>
                 <h2 className="mt-2 text-white font-medium">Contact</h2>
                 <p className="mt-3">
                   If you have a question about these terms, contact us at{" "}
                   <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: "inherit" }}>{CONTACT_EMAIL}</a>.
                 </p>
-              </p>
+              </div>
             </div>
           </Section>
         </div>
@@ -102,7 +101,6 @@ export default function TermsPage() {
           This page is a plain-language summary for a small independent project and is not legal advice.
         </p>
 
-        <SiteFooter />
       </div>
     </main>
   );

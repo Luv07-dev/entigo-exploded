@@ -2,84 +2,71 @@ import { useEffect, useRef, useState, type ReactNode, createElement } from "reac
 import { LogoLoader } from "@/components/LogoLoader";
 
 /* -------------------------------------------------------------------------- */
-/*  Canvas slots: how many live R3F canvases this page may keep mounted.     */
+/*  A page-wide budget for live WebGL canvases                                */
 /* -------------------------------------------------------------------------- */
 
 /**
- * On a page with a lot of cards, each one fitting inside a small R3F canvas,
- * the limit is not the GPU — it is how much a browser will tolerate being asked
- * to create contexts, scenes and textures faster than today's Tab C will do it
- * on demand. Keep the number small and the page stays responsive while cards
- * cross the viewport; let it get too high and the first rapid scroll pins a
- * core and the rest of the page stops drawing for a second.
+ * A browser keeps only a handful of WebGL contexts alive, and every one of them
+ * costs a scene build, a contact-shadow pass and a full render every frame. A
+ * shelf of twenty cards therefore has to draw one or two models, not twenty.
+ *
+ * The pool below is shared by every canvas on the page. A component asks for a
+ * slot when it comes near the viewport and hands it back when it leaves; the
+ * components that were turned away are told the moment one frees up, so the
+ * model follows the scroll rather than being stuck on whichever card happened
+ * to mount first. Nothing here knows what a canvas is, so a single viewer and a
+ * shelf of cards can use the same pool.
+ *
+ * The bookkeeping is plain functions with no React in them, because the
+ * interesting part is the arithmetic of who gets a slot, and that is worth
+ * being able to test on its own.
+ */
+
+/**
+ * Two canvases on a page, and never a third: the browser's own ceiling is lower
+ * than people expect, and every context costs a scene build and a full render.
  */
 export const CANVAS_SLOT_LIMIT = 2;
 
 /**
- * A few surfaces are not previews: they are the full scene the user is working
- * in, and the whole product around them is built to keep that scene running
- * while, say, a settings drawer slides out. One of those surfaces owns the
- * currently focused device, which means it already owns the canvas the other
- * slot would have wanted for its live card. Give the focused device its own
- * high-priority slot so the cursor can leave it, the live card can have its
- * canvas back, and the sidebar can still fly the camera without tearing.
+ * One at a time, for the things that must not overlap: the still-image capture
+ * on the library page, and the single live card scene the cursor is over. Both
+ * ask exclusively, so a hovered card and a capture in flight can never be
+ * holding a canvas at the same moment.
  */
 export const EXCLUSIVE_SLOT_LIMIT = 1;
 
-/**
- * The pool is global to the page so a card that leaves the viewport releases
- * its slot back to every other card on the page, not a per-component tally that
- * leaves a slot held in limbo.
- */
+const holders = new Set<symbol>();
 const waiters = new Set<() => void>();
-let cur1: symbol | null = null;
-let cur2: symbol | null = null;
 
-function current(): symbol | null {
-  return cur1 ?? cur2;
+/** Number of canvases currently allowed to draw. */
+export function canvasSlotsInUse(): number {
+  return holders.size;
 }
 
 /**
- * Take a slot if one is free. The caller is responsible for passing the token
- * back into `releaseCanvasSlot`; this function does not keep a reference to it
- * on purpose, because a slot is not a subscription — it is a turn.
+ * Claim a slot. Claiming a slot this token already holds is not an error and
+ * not a second slot: it reports true. Answers false while the pool is full.
  */
-export function claimCanvasSlot(token: symbol, limit = CANVAS_SLOT_LIMIT): boolean {
-  if (limit <= EXCLUSIVE_SLOT_LIMIT && cur1 !== null) return false;
-
-  if (cur1 === null) {
-    cur1 = token;
-    return true;
-  }
-  if (limit > EXCLUSIVE_SLOT_LIMIT && cur2 === null) {
-    cur2 = token;
-    return true;
-  }
-  return false;
+export function claimCanvasSlot(
+  token: symbol,
+  limit = CANVAS_SLOT_LIMIT,
+): boolean {
+  if (holders.has(token)) return true;
+  if (holders.size >= limit) return false;
+  holders.add(token);
+  return true;
 }
 
+/** Hand a slot back and wake everyone who was waiting for one. */
 export function releaseCanvasSlot(token: symbol): void {
-  if (cur1 === token) {
-    cur1 = null;
-  } else if (limitOf(cur2) && cur2 === token) {
-    cur2 = null;
-  }
-}
-
-function limitOf(token: symbol | null): boolean {
-  if (token === null) return false;
-  if (cur1 === token) return true;
-  if (cur2 === token) return true;
-  return false;
+  if (!holders.delete(token)) return;
+  for (const retry of [...waiters]) retry();
 }
 
 /**
- * Ask to be called when a slot becomes free. Only one waiter is called, because
- * multiple waiters would each race to rebuild a canvas; the last one wins and
- * the rest spend a frame building something that is unmounted on arrival.
- *
- * Because the waiter is called synchronously from the release path, the
- *
+ * Subscribe to "a slot just came free". Returns the unsubscribe, which the
+ * caller has to run on unmount or the retry list grows a dead entry per card.
  */
 export function onCanvasSlotFree(retry: () => void): () => void {
   waiters.add(retry);

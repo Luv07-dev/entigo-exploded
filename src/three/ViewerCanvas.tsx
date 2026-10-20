@@ -447,15 +447,15 @@ export function ViewerCanvas({
   return (
     <div ref={hostRef} className={className ?? "canvas-frame"}>
       {!ready && !failure && (
-        loadingComponent ?? (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3">
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3">
+          {loadingComponent ?? (
             <LogoLoader
               size={48}
               label={loadingLabel ?? "Loading"}
               color="#ffffff"
             />
-          </div>
-        )
+          )}
+        </div>
       )}
 
       <CanvasErrorBoundary

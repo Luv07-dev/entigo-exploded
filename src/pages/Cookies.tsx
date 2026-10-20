@@ -1,5 +1,4 @@
 import { Link } from "react-router";
-import { SiteFooter } from "@/components/SiteFooter";
 import { Section, SectionHeader, SectionLabel } from "@/components/Section";
 
 import { CONTACT_EMAIL } from "@/lib/contact";
@@ -30,54 +29,54 @@ export default function CookiesPage() {
             />
 
             <div className="mt-14 space-y-6 text-base leading-7" style={{ color: "#C8C8C8" }}>
-              <p>
+              <div>
                 <span className="label-mono text-xs" style={{ color: "var(--text-tertiary)" }}>01</span>
                 <h2 className="mt-2 text-white font-medium">What we mean by cookies</h2>
                 <p className="mt-3">
                   "Cookies" here means any small piece of data the site keeps in your browser. That can include cookies, localStorage, sessionStorage or similar browser storage. Entigo uses browser storage, not advertising or analytics services.
                 </p>
-              </p>
+              </div>
 
-              <p>
+              <div>
                 <span className="label-mono text-xs" style={{ color: "var(--text-tertiary)" }}>02</span>
                 <h2 className="mt-2 text-white font-medium">What is stored</h2>
                 <p className="mt-3">
                   The site stores viewer state in your browser. That can include the camera direction and the explode amount for the 3D viewer, so the view is where you left it when you come back. If you use the "Scan my device" feature, the site also keeps the list of devices the browser has made available to it, so you do not have to re-choose every time.
                 </p>
-              </p>
+              </div>
 
-              <p>
+              <div>
                 <span className="label-mono text-xs" style={{ color: "var(--text-tertiary)" }}>03</span>
                 <h2 className="mt-2 text-white font-medium">What is not stored</h2>
                 <p className="mt-3">
                   The site does not use tracking cookies, advertising cookies or analytics cookies. It does not store the contents of any device you connect. Device scan data stays in your browser and is not sent anywhere.
                 </p>
-              </p>
+              </div>
 
-              <p>
+              <div>
                 <span className="label-mono text-xs" style={{ color: "var(--text-tertiary)" }}>04</span>
                 <h2 className="mt-2 text-white font-medium">Your choices</h2>
                 <p className="mt-3">
                   You can clear this data using your browser's normal settings. You can also refuse the browser's request to access a device. If you do, the site will not receive any device identifiers.
                 </p>
-              </p>
+              </div>
 
-              <p>
+              <div>
                 <span className="label-mono text-xs" style={{ color: "var(--text-tertiary)" }}>05</span>
                 <h2 className="mt-2 text-white font-medium">Changes</h2>
                 <p className="mt-3">
                   We may update this notice. The "Last updated" date above will change when we do.
                 </p>
-              </p>
+              </div>
 
-              <p>
+              <div>
                 <span className="label-mono text-xs" style={{ color: "var(--text-tertiary)" }}>06</span>
                 <h2 className="mt-2 text-white font-medium">Contact</h2>
                 <p className="mt-3">
                   If you have a question about cookies or browser storage, contact us at{" "}
                   <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: "inherit" }}>{CONTACT_EMAIL}</a>.
                 </p>
-              </p>
+              </div>
             </div>
           </Section>
         </div>
@@ -86,7 +85,6 @@ export default function CookiesPage() {
           This page is a plain-language summary for a small independent project and is not legal advice.
         </p>
 
-        <SiteFooter />
       </div>
     </main>
   );

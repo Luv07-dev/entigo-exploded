@@ -149,7 +149,7 @@ export function CardStill({ device, label }: { device: Device; label: string }) 
             className="canvas-frame canvas-frame-plain"
           />
         ) : capture ? (
-          <>{slot.loading}</>
+          <div className="absolute inset-0 flex items-center justify-center">{slot.loading}</div>
         ) : (
           <ViewerPlaceholder label={label} />
         )}
