@@ -14,13 +14,25 @@ import { SmoothScroll, resetScroll } from "@/lib/smooth-scroll";
 import { useReducedMotion } from "@/lib/motion";
 import { VlyToolbar } from "../../vly-toolbar-readonly";
 
+import Landing from "@/pages/Landing";
+import Library from "@/pages/Library";
+import Explorer from "@/pages/Explorer";
+import MyDevices from "@/pages/MyDevices";
+import About from "@/pages/About";
+import Terms from "@/pages/Terms";
+import Privacy from "@/pages/Privacy";
+import Disclaimer from "@/pages/Disclaimer";
+import Cookies from "@/pages/Cookies";
+import Contact from "@/pages/Contact";
+import MouseAssembly from "@/pages/MouseAssembly";
+import PendriveDebug from "@/pages/PendriveDebug";
+import NotFound from "@/pages/NotFound";
+import AuthPage from "@/pages/Auth";
+
 import "@/index.css";
 
 /** The drive the home page opens with: SanDisk's 128 GB Ultra Fit. */
 export const HERO_ID = "ultrafit-128";
-
-const HERO_ID = "ultrafit-128";
-export { HERO_ID };
 
 const convex = new ConvexReactClient(
   (() => {
@@ -32,22 +44,6 @@ const convex = new ConvexReactClient(
   })(),
 );
 
-/**
- * If the build-time configured URL is not actually a running Convex deployment, swap
- * the client over to a known-good address so the rest of the app (including the drive
- * search action) can reach Convex.
- *
- * A real Convex deployment answers its root path with a non-empty "deployment is
- * running" page. A deployment that does not exist or has not started answers every path
- * with an empty 404, which includes the WebSocket upgrade path, so the client can never
- * connect and every Convex action (including the drive search) silently falls back to
- * the panel's "Live search is not available" state.
- *
- * This hook is best-effort and one-shot: it only runs once while the app is first
- * bootstrapping. If the known-good address is also unreachable, the client keeps the
- * original address and the search panel falls back to its "not available" state, which
- * is the correct behaviour for a genuine outage.
- */
 /**
  * If the build-time configured URL is not actually a running Convex deployment, swap
  * the client the auth provider uses over to a known-good address so the rest of the app
@@ -198,4 +194,3 @@ export function EntigoRouter() {
 }
 
 export { EntigoRouter as default };
-
