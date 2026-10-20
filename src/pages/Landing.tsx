@@ -51,23 +51,23 @@ function heroDevice(): Device {
 const STAGES: Stage[] = [
   {
     label: "Assembled",
-    title: "A flash drive, closed.",
-    body: "Two glossy halves clipped together, a red cap on the plug, and the board held inside on its ribs. Nothing inside is visible yet.",
+    title: "A drive that sits almost flush.",
+    body: "Two graphite halves, a folded steel plug and a lanyard eye at the back. There is no cap, and the board inside runs almost the full length of the shell.",
   },
   {
-    label: "Cap and clip",
-    title: "The cap is the only part that moves.",
-    body: "A moulded polycarbonate cap, and a strip of spring steel pressed into it. The clip pinches the plug shell, and that pinch is the only thing holding the cap on.",
+    label: "Two halves",
+    title: "The shell is two moulded halves.",
+    body: "Upper and lower casings clip together along a seam that runs the whole length. Nothing slides and nothing hinges: this drive is short because it carries no cap.",
   },
   {
-    label: "Shell, plug and board",
-    title: "Two halves around a folded tube.",
-    body: "The casings meet on a seam along both long edges. The plug is a folded steel shell soldered to the front of the board, which sits on the ribs inside the lower half.",
+    label: "Plug and board",
+    title: "The plug is a folded steel tube.",
+    body: "The USB-A shell is folded from 0.3 mm steel and soldered to the front of a 40 mm board. Nine gold contacts sit on the tongue that runs inside the shell.",
   },
   {
     label: "Everything",
-    title: "Thirteen parts, one of them a chip.",
-    body: "A lanyard eye, a contact plate, six passives, a crystal, an activity LED, one TSOP-48 flash package and a QFN-32 controller. That is the whole drive.",
+    title: "Eleven parts, two of them chips.",
+    body: "Two casing halves, a lanyard eye, the plug shell, a board with its contact plate, one BGA-100 flash package, a QFN-24 controller, a crystal, five capacitors and two resistors.",
   },
 ];
 
@@ -139,23 +139,11 @@ function Hero({
        */}
       <div className="relative z-0 h-[50vh] min-[900px]:order-2 min-[900px]:col-span-6 min-[900px]:h-auto">
         <div className="relative h-full min-[900px]:sticky min-[900px]:top-[var(--nav-height)] min-[900px]:h-[calc(100vh-64px)]">
-          {/* The light the drive stands in: 140% of the canvas on a wrapper that
-              never clips it, so the falloff finishes inside its own box and
-              there is no edge to find. */}
-          <div
-            aria-hidden
-            className="hero-glow absolute left-1/2 top-1/2 aspect-square w-[140%] -translate-x-1/2 -translate-y-1/2"
-          />
-          {/* The contact shadow: the same falloff, in black, under the drive. */}
-          <div
-            aria-hidden
-            className="hero-contact absolute left-1/2 top-[62%] h-[9%] w-[64%] -translate-x-1/2"
-          />
           <HeroStage
             device={device}
             explode={explode}
             reduced={reduced}
-            className="canvas-frame canvas-frame-plain relative z-10 h-full w-full"
+            className="canvas-frame canvas-frame-plain relative z-10 h-full w-full bg-none bg-transparent"
             onSelectPart={(id) => navigate(`/explorer/${device.id}?part=${id}`)}
           />
 
@@ -199,7 +187,7 @@ function Hero({
 
             <p className="hero-lede mt-6">
               Entigo pulls peripherals apart in 3D and explains what each piece
-              does. Start with the flash drive in your pocket.
+              does. Start with the drive that lives in your laptop.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -531,8 +519,7 @@ function CategoriesSection() {
     <Section id="categories">
       <SectionHeader
         label="The library"
-        title="Two live. Four next."
-        body="The viewer, the part list and the teardown guide are all device-agnostic. Adding a category is a data change."
+        title="Pick a device. Pull it apart."
         aside={
           <div className="flex md:justify-end">
             <Link to="/library" className="btn btn-ghost">

@@ -4,7 +4,7 @@
  * The library page mounts one WebGL canvas per device card, and there are
  * nineteen live devices: nineteen contexts, nineteen scene builds and nineteen
  * shadow passes at once, which is what made the page stop responding. The pool
- * in src/lib/use-canvas-slot.ts is the fix, and this checks the arithmetic of
+ * in src/lib/use-canvas-slot.tsx is the fix, and this checks the arithmetic of
  * it — who gets a slot, who is refused, and that the refusal is retried the
  * moment a slot is handed back. None of that is visible in a typecheck, and
  * none of it can be seen in a screenshot.
@@ -26,7 +26,7 @@ const {
   claimCanvasSlot,
   releaseCanvasSlot,
   onCanvasSlotFree,
-} = await server.ssrLoadModule("/src/lib/use-canvas-slot.ts");
+} = await server.ssrLoadModule("/src/lib/use-canvas-slot.tsx");
 
 let pass = 0;
 const failures = [];

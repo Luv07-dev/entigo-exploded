@@ -134,11 +134,7 @@ export default function AboutPage() {
 
       {/* Honesty */}
       <Section id="limits">
-        <SectionHeader
-          label="Limits"
-          title="What Entigo is not."
-          body="Being precise about this matters more than sounding impressive."
-        />
+        <SectionHeader label="Limits" title="What Entigo is not." />
 
         <div className="mt-14 grid gap-6 md:mt-20 md:grid-cols-3">
           {[
@@ -168,7 +164,6 @@ export default function AboutPage() {
         <SectionHeader
           label="Roadmap"
           title="One device finished properly, then the next."
-          body="The viewer, the part list, the teardown guide and the explode physics are all device-agnostic. Adding a device is a data change plus, optionally, a custom geometry function."
           aside={
             <div className="card p-5">
               <div className="flex items-baseline justify-between">
@@ -226,8 +221,9 @@ export default function AboutPage() {
               Accounts and uploads
             </h3>
             <p className="body-quiet mt-2.5">
-              Entigo has no sign-in and no uploads. Nothing you connect is sent
-              anywhere, and the requested-device list stays in your browser.
+              No account is needed to use Entigo, and there are no uploads.
+              Nothing you connect is sent anywhere, and the requested-device list
+              stays in your browser.
             </p>
           </div>
         </div>
@@ -244,9 +240,8 @@ export default function AboutPage() {
               models later.
             </h2>
             <p className="lead mt-6">
-              These categories are drawn as wireframes because that is exactly
-              what they are: planned, specified, not built. Nothing is pretending
-              to be finished.
+              These categories are drawn as wireframes because that is what they
+              are: planned and specified, not built.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link to={`/explorer/${live[0]?.id ?? HERO_ID}`} className="btn btn-primary">
@@ -255,20 +250,6 @@ export default function AboutPage() {
               <Link to="/library" className="btn btn-ghost">
                 Back to the library
               </Link>
-
-              <div className="mt-12 grid gap-6" id="founder">
-                <section className="border-t border-t-[#1A1A1A] pt-8">
-                  <p className="label-mono" style={{ color: "var(--text-tertiary)" }}>
-                    Founder
-                  </p>
-                  <p className="mt-3 text-white" style={{ fontWeight: 500 }}>
-                    {FOUNDER}
-                  </p>
-                  <p className="mt-2" style={{ color: "var(--text-secondary)" }}>
-                    {FOUNDER_LINE}
-                  </p>
-                </section>
-              </div>
             </div>
           </div>
 
@@ -284,6 +265,26 @@ export default function AboutPage() {
                 </span>
               </div>
             ))}
+          </div>
+        </div>
+      </Section>
+
+      {/* Founder */}
+      <Section id="founder">
+        <div
+          className="grid gap-6 pt-10 md:grid-cols-12 md:gap-8"
+          style={{ borderTop: "1px solid var(--hairline)" }}
+        >
+          <div className="md:col-span-3">
+            <p className="label-mono" style={{ color: "#8A8A8A" }}>
+              Founder
+            </p>
+          </div>
+          <div className="md:col-span-9">
+            <p style={{ color: "white", fontSize: 15, fontWeight: 500 }}>
+              {FOUNDER}
+            </p>
+            <p className="body-quiet mt-2 max-w-xl">{FOUNDER_LINE}</p>
           </div>
         </div>
       </Section>

@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { SectionLabel } from "@/components/Section";
 import { ModelPicker } from "@/components/ModelPicker";
 import { LocalScan } from "@/components/LocalScan";
+import { LogoLoader } from "@/components/LogoLoader";
 import {
   ConnectedDevicesPanel,
   RequestButton,
@@ -147,7 +148,10 @@ function ConnectCard({
         disabled={busy}
         className="btn btn-ghost btn-sm mt-4 justify-center disabled:opacity-50"
       >
-        {busy ? "Waiting for the browser…" : action}
+        <span className="inline-flex items-center gap-2">
+          <LogoLoader size={16} label="Scanning" color="#8a8a8a" active={busy} />
+          {busy ? "Scanning…" : action}
+        </span>
       </button>
     </div>
   );
@@ -213,7 +217,7 @@ function StatePanel({ state }: { state: ScanState }) {
             at, or cancel to come back here.
           </p>
           <div className="mt-6 flex items-center gap-3">
-            <span className="live-dot skeleton-pulse" />
+            <LogoLoader size={16} label="Waiting for a selection" color="#8a8a8a" />
             <span className="mono text-[11px]" style={{ color: "var(--text-secondary)" }}>
               waiting for a selection
             </span>

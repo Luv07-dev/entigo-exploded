@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { LogoLoader } from "@/components/LogoLoader";
+import { useEffect, useRef, useState } from "react";
 
 /* -------------------------------------------------------------------------- */
 /*  A page-wide budget for live WebGL canvases                                */
@@ -82,16 +81,6 @@ export interface CanvasSlot {
   granted: boolean;
 }
 
-function defaultLogoLoader(): ReactNode {
-  return (
-    <LogoLoader
-      size={28}
-      label="Loading"
-      color="#8a8a8a"
-    />
-  );
-}
-
 export function useCanvasSlot({
   limit = CANVAS_SLOT_LIMIT,
   margin = "300px",
@@ -101,19 +90,15 @@ export function useCanvasSlot({
    * — and with it the whole context — is handed back the moment it leaves.
    */
   enabled = true,
-  /** Branded loader shown while a canvas slot is not yet granted. */
-  loadingComponent,
 }: {
   limit?: number;
   margin?: string;
   enabled?: boolean;
-  loadingComponent?: ReactNode;
 } = {}): CanvasSlot {
   const token = useRef<symbol>(Symbol("canvas-slot"));
   const [host, setHost] = useState<HTMLElement | null>(null);
   const [near, setNear] = useState(false);
   const [granted, setGranted] = useState(false);
-  const shown = useRef(false);
 
   // Near is a band wider than the screen, so a card one flick away keeps its
   // model and scrolling back and forth does not rebuild geometry each time.
@@ -144,16 +129,11 @@ export function useCanvasSlot({
     if (!near) {
       releaseCanvasSlot(id);
       setGranted(false);
-      shown.current = false;
       return;
     }
 
     const tryClaim = () => {
-      const got = claimCanvasSlot(id, limit);
-      if (got) {
-        setGranted(true);
-        shown.current = true;
-      }
+      if (claimCanvasSlot(id, limit)) setGranted(true);
     };
     tryClaim();
 
@@ -162,21 +142,11 @@ export function useCanvasSlot({
       off();
       releaseCanvasSlot(id);
       setGranted(false);
-      shown.current = false;
     };
   }, [near, limit]);
-
-  const derivedLoading = enabled && near && !granted && !shown.current;
-  const loading: ReactNode =
-    derivedLoading && loadingComponent != null
-      ? loadingComponent
-      : derivedLoading
-        ? defaultLogoLoader()
-        : null;
 
   return {
     hostRef: setHost,
     granted: enabled && near && granted,
-    loading,
   };
 }

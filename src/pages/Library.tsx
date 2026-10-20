@@ -376,21 +376,6 @@ export default function Library() {
           </div>
         )}
 
-        <div className="relative mt-14 flex flex-col items-start justify-between gap-6 pt-8 md:flex-row md:items-center">
-          <div aria-hidden className="rule-fade" />
-          <p className="body-quiet max-w-xl">
-            Missing the thing in your pocket? Tell Entigo which device you have and
-            it goes on the list.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Link to="/my-devices" className="btn btn-primary">
-              Request a device
-            </Link>
-            <Link to="/about" className="btn btn-ghost">
-              How models are made
-            </Link>
-          </div>
-        </div>
       </section>
     </main>
   );

@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef } from "react";
 import { Box3, Vector3, type PerspectiveCamera } from "three";
 import { DeviceModel, type ExplodeTarget, type ViewMode } from "./DeviceModel";
 import { SectionCut, ViewerCanvas } from "./ViewerCanvas";
-import { LogoLoader } from "@/components/LogoLoader";
 
 
 import {
@@ -227,8 +226,8 @@ export function ExplorerStage({  device,
       className="canvas-frame"
       cameraPosition={[start.x, start.y, start.z]}
       fov={BASE_FOV}
-      loadingLabel="Assembling the drive"
-      loadingComponent={<LogoLoader size={48} color="#ffffff" />}
+      loadingLabel="Building the model"
+      loadingCaption="Building the model"
       onPointerMissed={onPointerMissed}
     >
       <ArcFocus

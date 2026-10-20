@@ -4,7 +4,7 @@ import { useThree } from "@react-three/fiber";
 import type { PerspectiveCamera } from "three";
 import { CardStage } from "./CardStage";
 import { DeviceModel } from "./DeviceModel";
-import { ViewerCanvas, ViewerPlaceholder, type CaptureRequest } from "./ViewerCanvas";
+import { ViewerCanvas, type CaptureRequest } from "./ViewerCanvas";
 import { FRAMING, deviceFraming, fitDistance } from "./framing";
 import { EXCLUSIVE_SLOT_LIMIT, useCanvasSlot } from "@/lib/use-canvas-slot";
 import { lerp } from "@/lib/motion";
@@ -92,9 +92,6 @@ function useStill(key: string) {
     limit: EXCLUSIVE_SLOT_LIMIT,
     margin: "240px",
     enabled: url === null,
-    loadingComponent: (
-      <LogoLoader size={32} label="Loading" color="#8a8a8a" />
-    ),
   });
 
   const capture = useMemo<CaptureRequest | undefined>(() => {
@@ -108,7 +105,7 @@ function useStill(key: string) {
     };
   }, [key, url]);
 
-  return { url, capture, hostRef: slot.hostRef, granted: slot.granted, slot };
+  return { url, capture, hostRef: slot.hostRef, granted: slot.granted };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -129,7 +126,7 @@ function StillImage({ url, className }: { url: string; className?: string }) {
 }
 
 export function CardStill({ device, label }: { device: Device; label: string }) {
-  const { url, capture, hostRef, granted, slot } = useStill(`card:${device.id}`);
+  const { url, capture, hostRef, granted } = useStill(`card:${device.id}`);
 
   return (
     /* The studio plate is part of the still, not of the canvas that takes it:
@@ -148,11 +145,18 @@ export function CardStill({ device, label }: { device: Device; label: string }) 
             capture={capture}
             className="canvas-frame canvas-frame-plain"
           />
-        ) : capture ? (
-          <>{slot.loading}</>
-        ) : (
-          <ViewerPlaceholder label={label} />
-        )}
+        ) : null}
+
+        {/* The loader is always mounted and hides itself, so a capture that
+            finishes a moment after it appeared cannot make it flicker. */}
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+          <LogoLoader
+            size={28}
+            label={label}
+            color="#8a8a8a"
+            active={!url && !(capture && granted)}
+          />
+        </div>
       </div>
     </div>
   );
@@ -252,6 +256,7 @@ function PanelCapture({
   return (
     <ViewerCanvas
       className="canvas-frame canvas-frame-plain"
+      showLoading={false}
       cameraPosition={start}
       fov={frame.fov}
       maxDpr={1.5}
@@ -289,9 +294,16 @@ export function PanelStill({
         <StillImage url={url} />
       ) : capture && granted ? (
         <PanelCapture device={device} frame={frame} capture={capture} />
-      ) : (
-        <ViewerPlaceholder label={label} />
-      )}
+      ) : null}
+
+      <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+        <LogoLoader
+          size={32}
+          label={label}
+          color="#8a8a8a"
+          active={!url && !(capture && granted)}
+        />
+      </div>
     </div>
   );
 }

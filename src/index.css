@@ -229,6 +229,21 @@
       animation-duration: 120s !important;
       animation-iteration-count: infinite !important;
     }
+
+    /*
+     * The loading mark has its own reduced-motion treatment: the halves hold
+     * still and the whole logo fades. Declared here, in the same layer and with
+     * a class selector, so it beats the blanket 0.01ms rule above and still
+     * runs at its intended 1.4s cadence.
+     */
+    .logo-loader {
+      animation: logo-loader-fade 1.4s ease-in-out infinite !important;
+    }
+
+    .logo-loader .lg-a,
+    .logo-loader .lg-b {
+      animation: none !important;
+    }
   }
 }
 
@@ -299,7 +314,7 @@
 
   .footer-link
   {
-    color: var(--text-secondary);
+    color: #a8a8a8;
     text-decoration: none;
     transition: color 150ms ease;
   }
@@ -562,33 +577,6 @@
     color: #a8a8a8;
   }
 
-  /*
-   * The light the hero model stands in. The wrapper it is painted on is 140%
-   * of the canvas and does not clip, so the falloff reaches zero well inside
-   * its own box and there is no edge to see — no border, no radius, no blur.
-   */
-  .hero-glow {
-    pointer-events: none;
-    overflow: visible;
-    background: radial-gradient(
-      closest-side,
-      rgba(255, 255, 255, 0.09) 0%,
-      rgba(255, 255, 255, 0.03) 55%,
-      rgba(255, 255, 255, 0) 100%
-    );
-  }
-
-  /* The ellipse the drive stands on. Same three stops as the glow, in black,
-     so it darkens the lit floor under the model and fades to nothing. */
-  .hero-contact {
-    pointer-events: none;
-    background: radial-gradient(
-      closest-side,
-      rgba(0, 0, 0, 0.55) 0%,
-      rgba(0, 0, 0, 0.3) 55%,
-      rgba(0, 0, 0, 0) 100%
-    );
-  }
 }
 
 /* ---------- Structure ---------- */
@@ -990,12 +978,23 @@
 
 /* ---------- Entigo logo loader ---------- */
 
+/*
+ * Two soft-cornered right triangles, one step apart along the inner diagonal.
+ * The top-left half slides in and down, the bottom-right half in and up, so
+ * they close on a thin gap and then pull apart. Only `transform` is animated,
+ * and the gap at the closest point stays visible — it is a breath, not a snap.
+ */
 .logo-loader {
-  display: inline-block;
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   line-height: 0;
 }
 
 .logo-loader svg {
+  display: block;
   overflow: visible;
 }
 
@@ -1005,45 +1004,48 @@
 }
 
 .logo-loader .lg-a {
-  transform-box: fill-box;
-  transform-origin: 90% 90%;
-  animation: lg-a 1.4s cubic-bezier(.55, 0, .25, 1) infinite alternate;
+  animation: lg-a 1.1s cubic-bezier(.65, 0, .35, 1) infinite alternate;
 }
 
 .logo-loader .lg-b {
-  transform-box: fill-box;
-  transform-origin: 10% 10%;
-  animation: lg-b 1.4s cubic-bezier(.55, 0, .25, 1) infinite alternate;
+  animation: lg-b 1.1s cubic-bezier(.65, 0, .35, 1) infinite alternate;
 }
 
 @keyframes lg-a {
   from {
-    transform: translate(0, 0) scale(1);
+    transform: translate(0, 0);
   }
   to {
-    transform: translate(0, 0) scale(0.72);
+    transform: translate(4.6px, 4.6px);
   }
 }
 
 @keyframes lg-b {
   from {
-    transform: translate(0, 0) scale(1);
+    transform: translate(0, 0);
   }
   to {
-    transform: translate(0, 0) scale(0.72);
+    transform: translate(-4.6px, -4.6px);
   }
 }
 
-/* Reduced motion: do not breathe the halves. Fade the whole logo instead. */
-@media (prefers-reduced-motion: reduce) {
-  .logo-loader .lg-a,
-  .logo-loader .lg-b {
-    animation: none;
-  }
+/* Off screen, stop drawing it. In view, the observer removes this class. */
+.logo-loader.is-paused .lg-a,
+.logo-loader.is-paused .lg-b,
+.logo-loader.is-paused {
+  animation-play-state: paused;
+}
 
-  .logo-loader {
-    animation: logo-loader-fade 1.4s ease-in-out infinite;
-  }
+.logo-loader-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 @keyframes logo-loader-fade {

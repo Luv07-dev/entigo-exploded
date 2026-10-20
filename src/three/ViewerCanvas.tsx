@@ -287,8 +287,15 @@ export interface ViewerCanvasProps {
   cameraPosition?: [number, number, number];
   fov?: number;
   className?: string;
-  /** Caption shown on the loading plate. */
+  /** Spoken label for the loading mark. */
   loadingLabel?: string;
+  /** A short line under the loading mark, in mono 11px. */
+  loadingCaption?: string;
+  /**
+   * False when the parent already draws its own loader over this canvas, so the
+   * panel does not end up with two marks on top of each other.
+   */
+  showLoading?: boolean;
   /** Branded loader shown while the canvas is not yet ready. */
   loadingComponent?: ReactNode;
   /** Turn off the built-in lights when a stage provides its own. */
@@ -376,6 +383,8 @@ export function ViewerCanvas({
   fov = 32,
   className,
   loadingLabel = "Building the model",
+  loadingCaption,
+  showLoading = true,
   loadingComponent,
   lights = true,
   maxDpr = 2,
@@ -446,17 +455,18 @@ export function ViewerCanvas({
 
   return (
     <div ref={hostRef} className={className ?? "canvas-frame"}>
-      {!ready && !failure && (
-        loadingComponent ?? (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3">
+      {showLoading &&
+        (loadingComponent ?? (
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
             <LogoLoader
               size={48}
-              label={loadingLabel ?? "Loading"}
+              label={loadingLabel}
               color="#ffffff"
+              caption={loadingCaption}
+              active={!ready && !failure}
             />
           </div>
-        )
-      )}
+        ))}
 
       <CanvasErrorBoundary
         renderFallback={fallback}
@@ -535,25 +545,6 @@ export function SectionCut({ at }: { at: number | null }) {
   }, [gl, at]);
 
   return null;
-}
-
-/**
- * The plate shown while a model is on its way: the same caption and the same
- * pulse the canvas itself draws, so a page that holds a canvas back until a
- * GPU slot is free does not look like a different page while it waits.
- */
-export function ViewerPlaceholder({ label }: { label: string }) {
-  return (
-    <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3">
-      <span className="label-mono skeleton-pulse" style={{ color: "var(--text-tertiary)" }}>
-        {label}
-      </span>
-      <div
-        className="h-px w-24 skeleton-pulse"
-        style={{ background: "linear-gradient(90deg, transparent, #444, transparent)" }}
-      />
-    </div>
-  );
 }
 
 export function ViewerFallback({
