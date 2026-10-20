@@ -291,12 +291,19 @@ export const driveSearch = action({
       return { configured: false, query, results: [] };
     }
 
+    /** Strip any result that cannot be shown in the panel, so a pathless or
+     * titleless row does not make the whole response look empty to the panel.
+     * Keep the answer/errors as-is: they already reflect what happened. */
+    function stripUselessRows(results: SearchResult[]) {
+      return results.filter((r) => r.title.trim() && r.link.trim());
+    }
+
     return {
       configured: true,
       query,
       answer: found.answer,
       total: found.total,
-      results: found.results,
+      results: stripUselessRows(found.results),
       error: found.error,
     };
   },

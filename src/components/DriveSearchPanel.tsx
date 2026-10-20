@@ -202,8 +202,22 @@ export function DriveSearchPanel({
           {state.kind === "loading" && (
             <div className="flex flex-col items-center justify-center gap-3 py-14">
               <GoogleMark size={26} className="animate-pulse" />
-              <span className="mono text-[10px] uppercase tracking-[0.16em]" style={{ color: "var(--text-tertiary)" }}>
+              <span
+                className="mono text-[10px] uppercase tracking-[0.16em]"
+                style={{ color: "var(--text-tertiary)" }}
+              >
                 Searching
+              </span>
+            </div>
+          )}
+          {state.kind === "done" && state.configured && !state.results.length && (
+            <div className="flex flex-col items-center justify-center gap-3 py-14">
+              <GoogleMark size={26} className="animate-pulse" />
+              <span
+                className="mono text-[10px] uppercase tracking-[0.16em]"
+                style={{ color: "var(--text-tertiary)" }}
+              >
+                No matches
               </span>
             </div>
           )}
