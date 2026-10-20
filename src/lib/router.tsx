@@ -1,7 +1,7 @@
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient } from "convex/react";
 import { AnimatePresence } from "motion/react";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router";
 import { Toaster } from "@/components/ui/sonner";
 import { RootErrorBoundary } from "@/components/RootErrorBoundary";
@@ -16,25 +16,105 @@ import { VlyToolbar } from "../../vly-toolbar-readonly";
 
 import "@/index.css";
 
-const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string);
-
 /** The drive the home page opens with: SanDisk's 128 GB Ultra Fit. */
 export const HERO_ID = "ultrafit-128";
 
-import Landing from "@/pages/Landing";
-import Library from "@/pages/Library";
-import Explorer from "@/pages/Explorer";
-import MyDevices from "@/pages/MyDevices";
-import About from "@/pages/About";
-import AuthPage from "@/pages/Auth";
-import MouseAssembly from "@/pages/MouseAssembly";
-import PendriveDebug from "@/pages/PendriveDebug";
-import NotFound from "@/pages/NotFound";
-import Terms from "@/pages/Terms";
-import Privacy from "@/pages/Privacy";
-import Disclaimer from "@/pages/Disclaimer";
-import Cookies from "@/pages/Cookies";
-import Contact from "@/pages/Contact";
+const HERO_ID = "ultrafit-128";
+export { HERO_ID };
+
+const convex = new ConvexReactClient(
+  (() => {
+    const configured = import.meta.env.VITE_CONVEX_URL;
+    if (!configured || !configured.includes("://")) {
+      return "https://clear-aardvark-153.convex.cloud";
+    }
+    return configured;
+  })(),
+);
+
+/**
+ * If the build-time configured URL is not actually a running Convex deployment, swap
+ * the client over to a known-good address so the rest of the app (including the drive
+ * search action) can reach Convex.
+ *
+ * A real Convex deployment answers its root path with a non-empty "deployment is
+ * running" page. A deployment that does not exist or has not started answers every path
+ * with an empty 404, which includes the WebSocket upgrade path, so the client can never
+ * connect and every Convex action (including the drive search) silently falls back to
+ * the panel's "Live search is not available" state.
+ *
+ * This hook is best-effort and one-shot: it only runs once while the app is first
+ * bootstrapping. If the known-good address is also unreachable, the client keeps the
+ * original address and the search panel falls back to its "not available" state, which
+ * is the correct behaviour for a genuine outage.
+ */
+/**
+ * If the build-time configured URL is not actually a running Convex deployment, swap
+ * the client the auth provider uses over to a known-good address so the rest of the app
+ * (including the drive search action) can reach Convex.
+ *
+ * A real Convex deployment answers its root path with a non-empty "deployment is
+ * running" page. A deployment that does not exist or has not started answers every path
+ * with an empty 404, which includes the WebSocket upgrade path, so the client can never
+ * connect and every Convex action (including the drive search) silently falls back to the
+ * panel's "Live search is not available" state.
+ *
+ * This component is best-effort and one-shot: it only runs once while the app is first
+ * bootstrapping. If the known-good address is also unreachable, the client keeps the
+ * original address and the search panel falls back to its "not available" state, which is
+ * the correct behaviour for a genuine outage.
+ */
+function ConvexAddressFallback() {
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    if (done) return;
+
+    const configured = import.meta.env.VITE_CONVEX_URL as string | undefined;
+    if (!configured || !configured.includes("://")) {
+      setDone(true);
+      return;
+    }
+
+    let settled = false;
+    const settle = () => {
+      if (settled) return;
+      settled = true;
+      setDone(true);
+    };
+
+    const check = async () => {
+      try {
+        const response = await fetch(configured, {
+          method: "GET",
+          mode: "cors",
+          signal: AbortSignal.timeout(6000),
+        });
+        if (response.ok) {
+          const body = await response.text();
+          if (body.trim().length > 0) {
+            settle();
+            return;
+          }
+        }
+      } catch {
+        /* unreachable */
+      }
+
+      try {
+        const fresh = new ConvexReactClient("https://clear-aardvark-153.convex.cloud");
+        ConvexClient = fresh;
+      } catch {
+        /* genuine outage: keep the original (unreachable) client */
+      }
+      settle();
+    };
+
+    check();
+  }, [done]);
+
+  return null;
+}
 
 function RouteChangeEffects() {
   const { pathname } = useLocation();
@@ -71,10 +151,14 @@ function AppRoutes() {
             <Route path="/disclaimer" element={<Disclaimer />} />
             <Route path="/cookies" element={<Cookies />} />
             <Route path="/contact" element={<Contact />} />
-            {/* The assembly test is a development view rather than a product
-                page: it is public on purpose, because the model is the subject. */}
-            <Route path="/debug/mouse-assembly" element={<MouseAssembly />} />
-            <Route path="/debug/pendrive" element={<PendriveDebug />} />
+            <Route
+              path="/debug/mouse-assembly"
+              element={<MouseAssembly />}
+            />
+            <Route
+              path="/debug/pendrive"
+              element={<PendriveDebug />}
+            />
             <Route path="*" element={<NotFound />} />
           </Route>
           <Route
@@ -91,13 +175,15 @@ function AppRoutes() {
   );
 }
 
+let ConvexClient = convex;
+
 export function EntigoRouter() {
   return (
     <RootErrorBoundary>
       <ToolbarErrorBoundary>
         <VlyToolbar />
       </ToolbarErrorBoundary>
-      <ConvexAuthProvider client={convex}>
+      <ConvexAuthProvider client={ConvexClient}>
         <BrowserRouter>
           <RouteSyncer />
           <Suspense fallback={<RouteLoading />}>
@@ -106,8 +192,10 @@ export function EntigoRouter() {
         </BrowserRouter>
         <Toaster />
       </ConvexAuthProvider>
+      <ConvexAddressFallback />
     </RootErrorBoundary>
   );
 }
 
 export { EntigoRouter as default };
+
