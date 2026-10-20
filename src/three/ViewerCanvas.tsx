@@ -463,9 +463,14 @@ export function ViewerCanvas({
 
   return (
     <div ref={hostRef} className={className ?? "canvas-frame"}>
-      {showLoading &&
-        (loadingComponent ?? (
-          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+      {showLoading && (
+        /*
+         * One centring wrapper for every loader, whether it is the default mark
+         * or a stage's own. A custom loader dropped straight into the host used
+         * to sit in its top-left corner instead of over the model.
+         */
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+          {loadingComponent ?? (
             <LogoLoader
               size={48}
               label={loadingLabel}
@@ -473,8 +478,9 @@ export function ViewerCanvas({
               caption={loadingCaption}
               active={!ready && !failure}
             />
-          </div>
-        ))}
+          )}
+        </div>
+      )}
 
       <CanvasErrorBoundary
         renderFallback={fallback}

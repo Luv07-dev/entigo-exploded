@@ -149,7 +149,7 @@ function ConnectCard({
         className="btn btn-ghost btn-sm mt-4 justify-center disabled:opacity-50"
       >
         <span className="inline-flex items-center gap-2">
-          <LogoLoader size={16} label="Scanning" color="#8a8a8a" active={busy} />
+          <LogoLoader size={16} label="Scanning" color="#ffffff" active={busy} />
           {busy ? "Scanning…" : action}
         </span>
       </button>
@@ -217,7 +217,7 @@ function StatePanel({ state }: { state: ScanState }) {
             at, or cancel to come back here.
           </p>
           <div className="mt-6 flex items-center gap-3">
-            <LogoLoader size={16} label="Waiting for a selection" color="#8a8a8a" />
+            <LogoLoader size={16} label="Waiting for a selection" color="#ffffff" />
             <span className="mono text-[11px]" style={{ color: "var(--text-secondary)" }}>
               waiting for a selection
             </span>

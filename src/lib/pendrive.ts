@@ -1155,9 +1155,9 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
           "Two 5.1 kΩ resistors, one per CC line, and nothing else in the Type-C specification is more important at this end: without them a charger does not know what it is looking at and supplies nothing.",
       },
       keyring: {
-        name: "Keyring hole",
-        materialUse: "Moulded through the end cap",
-        summary: "A hole through the cap, so the drive can hang on a ring.",
+        name: "Keyring loop",
+        materialUse: "Nickel-plated steel",
+        summary: "Posts through the end of the cap, so the drive can hang on a ring.",
       },
       pcb: {
         summary: "A four-layer board with a connector on each end.",
@@ -3258,9 +3258,12 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       { kind: "carriage", size: [body.length - 4, 3, pcb.width + 1.6], rails: true, seat: true },
       "plasticBody",
     );
-    // The open end meets the shell mouth; the closed end caps the Type-C tip.
-    // It sits clear of the metal frame so the rim does not bite into it.
-    capAt(cShellX + 1.65, 9, [46, 0, 0], "-x", [4.6, 10.45]);
+    // The open end butts the metal frame — no ring of daylight between them, and
+    // the Type-C shell starts inside the frame where it cannot be seen. The
+    // closed end caps the Type-C tip.
+    // 5.5 tall, not 4.6: the Type-C shell sits 0.45 up from the frame's axis,
+    // and the shallower cap's top wall ran through the steel.
+    capAt(cShellX + 1.25, 9, [46, 0, 0], "-x", [5.5, 10.45]);
     plugAt(front + dims.shellLength / 2, [-26, 0, 0]);
     push(
       "usb-c-shell",
@@ -3280,12 +3283,15 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       { kind: "cTongue", length: 7.5, width: 8, thickness: 0.8, contacts: 12 },
       "epoxy",
     );
+    // A loop posted through the end cap. It hangs off the cap's closed face
+    // with a hair of clearance rather than floating behind it: the old flat
+    // washer sat two millimetres clear of the cap and read as a loose part.
     push(
       "keyring",
       "keyring-hole",
-      [cShellX + 11.3, 0, 0],
+      [cShellX + 8.7, 0, 0],
       [48, 0, 0],
-      { kind: "ring", size: [7, 7], thickness: 0.9, wall: 1.6, corner: 3 },
+      { kind: "torus", radius: 2.2, tube: 0.7 },
       "steelBrushed",
     );
     boardAt([22, 0, 0]);
@@ -3322,12 +3328,20 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     const sensorX = dims.bodyCentre;
     const sensorY = halfHeight - 2.2;
     casingsAt(body.length, dims.bodyCentre, 34);
+    // Sunk a fifth of a millimetre below the shell's top face. Flush, its top
+    // surface was coplanar with the casing and shimmered as the model turned.
     push(
       "sensor-bezel",
       "sensor-bezel",
-      [sensorX, halfHeight - 0.5, 0],
+      [sensorX, halfHeight - 0.6, 0],
       [0, 18, 0],
-      { kind: "ring", size: [16, 17], thickness: 1, wall: 1.6, corner: 3 },
+      {
+        kind: "ring",
+        size: [13.9, 14.9],
+        thickness: 0.85,
+        wall: 1.6,
+        corner: 1.6,
+      },
       "plasticBody",
     );
     push(
@@ -3359,14 +3373,20 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       "plasticBody",
     );
     if (config.optional.slidingCover) {
+      // As long as the plug it covers. Nine millimetres left three of bare
+      // shell showing between the cover's open end and the nose, which read as
+      // a part poking out of the front of the drive.
       push(
         "sliding-cover",
         "sliding-cover",
-        [front + 4.5, 0, 0],
+        [front + 5.95, 0, 0],
         [-20, 0, 0],
         {
           kind: "tube",
-          size: [9, plug.height + 1.5, plug.width + 1.5],
+          // A tenth of clearance all round the shell. The old 1.5 mm oversize
+          // left the inner faces exactly on the shell's own top and bottom, so
+          // the two surfaces fought for the same pixels as the model turned.
+          size: [12.1, plug.height + 1.9, plug.width + 1.9],
           wall: 0.7,
           open: "+x",
           ribs: true,

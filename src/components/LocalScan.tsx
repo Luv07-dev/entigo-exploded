@@ -155,7 +155,7 @@ export function LocalScan() {
         <LogoLoader
           size={16}
           label="Scanning"
-          color="#8a8a8a"
+          color="#ffffff"
           active={status.kind === "probing"}
         />
         {status.kind === "probing" && (

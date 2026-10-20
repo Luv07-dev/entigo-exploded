@@ -153,7 +153,7 @@ export function CardStill({ device, label }: { device: Device; label: string }) 
           <LogoLoader
             size={28}
             label={label}
-            color="#8a8a8a"
+            color="#ffffff"
             active={!url && !(capture && granted)}
           />
         </div>
@@ -301,7 +301,7 @@ export function PanelStill({
         <LogoLoader
           size={32}
           label={label}
-          color="#8a8a8a"
+          color="#ffffff"
           active={!url && !(capture && granted)}
         />
       </div>

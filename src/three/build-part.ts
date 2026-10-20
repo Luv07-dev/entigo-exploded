@@ -344,6 +344,28 @@ function trayPieces(shape: Extract<PartShape, { kind: "tray" }>): Piece[] {
     pieces.push(piece([outerX, wall, width], [halfX + outerX / 2, roofY, 0], undefined, METAL_EDGE));
     pieces.push(piece([2 * halfX, wall, outerZ], [0, roofY, -(halfZ + outerZ / 2)], undefined, METAL_EDGE));
     pieces.push(piece([2 * halfX, wall, outerZ], [0, roofY, halfZ + outerZ / 2], undefined, METAL_EDGE));
+  } else if (shape.window) {
+    /*
+     * A window is a real opening, not a ring drawn on a solid roof: the roof is
+     * cut to the well's outer frame and the well ring below fills that cut. Done
+     * the other way, the roof plate and the well's top face sat in the same
+     * plane and shimmered against each other as the model turned, and the sensor
+     * underneath was sealed behind plastic.
+     */
+    const { length: windowLength, width: windowWidth } = shape.window;
+    const outline = shapeFromPoints(roundedRectPoints(length, width, corner));
+    outline.holes.push(
+      shapeFromPoints(
+        roundedRectPoints(
+          windowLength + 2.2,
+          windowWidth + 2.2,
+          Math.min(2, windowWidth / 4),
+          8,
+        ),
+        true,
+      ),
+    );
+    pieces.push({ geometry: extrudeFlat(outline, wall), position: [0, roofY, 0] });
   } else {
     pieces.push({ geometry: slabGeometry(length, wall, width, corner), position: [0, roofY, 0] });
   }
