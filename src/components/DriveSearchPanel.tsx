@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAction } from "convex/react";
+
+const DEBUG_SEARCH_DIAGNOSTICS = true;
 import { AnimatePresence, motion } from "motion/react";
 import { api } from "@/convex/_generated/api";
 import { GoogleMark } from "@/components/GoogleMark";
@@ -194,6 +196,28 @@ export function DriveSearchPanel({
             Search
           </button>
         </form>
+
+        {/* Diagnostics: render the raw action result shape so the deployed preview
+         * can be compared against what the server actually returns. Only the
+         * panel's real result state is captured here; network/auth failures
+         * reaching Convex would surface as the loading state never ending. */}
+        {DEBUG_SEARCH_DIAGNOSTICS && state.kind === "done" && (
+          <pre
+            className="mb-4 max-w-none overflow-auto rounded-xl bg-black/40 p-3 text-[11px] leading-relaxed"
+            style={{ color: "#f5a623", border: "1px solid rgba(245,166,35,0.4)" }}
+          >
+            {JSON.stringify(
+              {
+                configured: state.configured,
+                resultsCount: state.results.length,
+                error: state.error || undefined,
+                answer: state.answer ? state.answer.slice(0, 120) + (state.answer.length > 120 ? "…" : "") : undefined,
+              },
+              null,
+              2,
+            )}
+          </pre>
+        )}
 
         <div
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 sm:px-6"
