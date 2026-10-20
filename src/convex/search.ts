@@ -280,14 +280,16 @@ export const driveSearch = action({
       return { configured: false, query, results: [] };
     }
 
-    // Prefer Serper when it is present. It is the route that works when Google's
-    // own APIs are not open to the project, and it returns Google's own organic
-    // listing rather than a synthesized answer.
+    // Prefer Serper when present; it returns Google's own organic listing.
     if (serperKey) {
+      const found = await serperSearch(serperKey, query);
       return {
-        ...await serperSearch(serperKey, query),
         configured: true,
         query,
+        answer: found.answer ?? undefined,
+        total: found.total ?? undefined,
+        results: found.results,
+        error: found.error ?? undefined,
       };
     }
 
@@ -319,9 +321,7 @@ export const driveSearch = action({
     return {
       configured: true,
       query,
-      answer: found.answer ?? undefined,
-      total: found.total ?? undefined,
-      error: found.error ?? undefined,
+      ...(found as Record<string, unknown>),
     };
   },
 });
