@@ -263,7 +263,7 @@ export const driveSearch = action({
   returns: resultValidator,
   handler: async (_ctx, args) => {
     const query = args.query.trim().replace(/\s+/g, " ").slice(0, 160);
-    const cseKey = process.env.GOOGLE_SEARCH_API_KEY;
+    const cseKey = process.env.GOOGLE_SEARCH_API_KEY ?? process.env.NONPROD_APPLE_DEVICE_SEARCH_KEY;
     const engine = process.env.GOOGLE_SEARCH_ENGINE_ID;
     // Real Google results via a SERP service: this is the route that works
     // when Google's own APIs are not open to the project.
@@ -281,9 +281,9 @@ export const driveSearch = action({
         configured: false,
         query,
         results: [],
-        answer: undefined,
-        total: undefined,
-        error: undefined,
+        answer: "",
+        total: "",
+        error: "",
       };
     }
 
@@ -293,10 +293,10 @@ export const driveSearch = action({
       return {
         configured: true,
         query,
-        answer: serperFound.answer ?? undefined,
-        total: serperFound.total ?? undefined,
+        answer: serperFound.answer ?? "",
+        total: serperFound.total ?? "",
         results: serperFound.results,
-        error: serperFound.error ?? undefined,
+        error: serperFound.error ?? "",
       };
     }
 
