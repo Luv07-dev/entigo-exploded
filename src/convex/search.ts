@@ -318,10 +318,10 @@ export const driveSearch = action({
      * Keep the answer/errors as-is: they already reflect what happened. */
     return {
       configured: true,
-      query,
-      answer: found.answer,
-      total: found.total,      results: this.filterResultsForUI(found.results ?? []),
-      error: typeof found.error === "string" ? found.error : undefined,
+      query,      answer: found.answer ?? undefined,
+      total: found.total ?? undefined,
+      results: this.filterResultsForUI(found.results ?? []),
+      error: found.error ?? undefined,
     };
   },
 });
