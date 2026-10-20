@@ -280,11 +280,21 @@ export const driveSearch = action({
       return { configured: false, query, results: [] };
     }
 
+    // Prefer Serper when it is present. It is the route that works when Google's
+    // own APIs are not open to the project, and it returns Google's own organic
+    // listing rather than a synthesized answer.
+    if (serperKey) {
+      return {
+        ...await serperSearch(serperKey, query),
+        configured: true,
+        query,
+      };
+    }
+
+    // Otherwise fall back to the remaining routes in the original priority order.
     let found: Found;
     if (engine && cseKey) {
       found = await programmableSearch(cseKey, engine, query);
-    } else if (serperKey) {
-      found = await serperSearch(serperKey, query);
     } else if (geminiKey) {
       found = await groundedSearch(geminiKey, query);
     } else {
@@ -294,17 +304,28 @@ export const driveSearch = action({
     /** Strip any result that cannot be shown in the panel, so a pathless or
      * titleless row does not make the whole response look empty to the panel.
      * Keep the answer/errors as-is: they already reflect what happened. */
-    function stripUselessRows(results: SearchResult[]) {
-      return results.filter((r) => r.title.trim() && r.link.trim());
-    }
-
+    /** Strip any result that cannot be shown in the panel, so a pathless or
+     * titleless row does not make the whole response look empty to the panel.
+     * Keep the answer/errors as-is: they already reflect what happened. */
+    /** Strip any result that cannot be shown in the panel, so a pathless or
+     * titleless row does not make the whole response look empty to the panel.
+     * Keep the answer/errors as-is: they already reflect what happened. */
+    /** Strip any result that cannot be shown in the panel, so a pathless or
+     * titleless row does not make the whole response look empty to the panel.
+     * Keep the answer/errors as-is: they already reflect what happened. */
+    /** Strip any result that cannot be shown in the panel, so a pathless or
+     * titleless row does not make the whole response look empty to the panel.
+     * Keep the answer/errors as-is: they already reflect what happened. */
     return {
       configured: true,
       query,
       answer: found.answer,
       total: found.total,
-      results: stripUselessRows(found.results),
+      results: this.filterResultsForUI(found.results),
       error: found.error,
     };
+  },
+});
+
   },
 });
