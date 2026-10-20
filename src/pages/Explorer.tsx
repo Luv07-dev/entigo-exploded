@@ -11,6 +11,7 @@ import {
 } from "@/lib/devices";
 import { SPRING, clamp01, useReducedMotion } from "@/lib/motion";
 import { DriveSearchPanelSlot } from "@/components/DriveSearchPanel";
+import { GoogleMark } from "@/components/GoogleMark";
 
 /* -------------------------------------------------------------------------- */
 /*  Slider                                                                    */
@@ -820,12 +821,6 @@ export default function Explorer() {
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <ToolButton
-            onClick={() => setGoogleOpen(true)}
-            title="Look this drive up on Google, without leaving the page"
-          >
-            Search on Google
-          </ToolButton>
-          <ToolButton
             onClick={() => {
               setExplodeValue(0);
               setMode("normal");
@@ -889,6 +884,20 @@ export default function Explorer() {
             onPointerMissed={() => setSelectedId(null)}
             renderCallout={(part) => <PartCallout part={part} />}
           />
+
+          {/* On the model, not in the toolbar: the one action that leaves the
+              drive's own data stays visible at every width, white against the
+              dark stage, with the mark doing the branding instead of a word. */}
+          <button
+            type="button"
+            onClick={() => setGoogleOpen(true)}
+            aria-label="Search this drive on Google"
+            title="Search this drive without leaving the page"
+            className="press absolute right-4 top-4 z-20 flex h-9 items-center gap-2 rounded-full bg-white pl-3 pr-4 text-[12.5px] font-medium text-black shadow-[0_8px_28px_rgba(0,0,0,0.5)] transition-colors hover:bg-white/90"
+          >
+            <GoogleMark size={16} />
+            <span>Search</span>
+          </button>
 
           <div
             className="mono pointer-events-none absolute left-4 top-4 hidden text-[10px] uppercase tracking-widest md:block"

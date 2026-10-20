@@ -2,17 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { useAction } from "convex/react";
 import { AnimatePresence, motion } from "motion/react";
 import { api } from "@/convex/_generated/api";
-import { LogoLoader } from "@/components/LogoLoader";
+import { GoogleMark } from "@/components/GoogleMark";
 import { SPRING, useReducedMotion } from "@/lib/motion";
 import type { Device } from "@/lib/devices";
 
 /**
- * The drive, looked up on Google without leaving the page.
+ * The drive, looked up without leaving the page.
  *
- * The panel is a drawer inside the explorer rather than a popup window: the
- * model stays behind it, the query is already the drive's own name, and Escape
- * or the close button puts it away. Results come from the server action, so the
- * API key never reaches the browser.
+ * A centred card over the model, not a new window: the query is already the
+ * drive's own name, the results come from the server action, and Escape, the
+ * close button or the dimmed backdrop puts it away. The Google mark stands in
+ * for the name everywhere the interface would otherwise have to spell it out.
  */
 export function DriveSearchPanel({
   device,
@@ -27,7 +27,6 @@ export function DriveSearchPanel({
   const [query, setQuery] = useState(initialQuery);
   const [state, setState] = useState<
     | { kind: "loading" }
-    | { kind: "idle" }
     | {
         kind: "done";
         configured: boolean;
@@ -38,6 +37,8 @@ export function DriveSearchPanel({
       }
   >({ kind: "loading" });
   const request = useRef(0);
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
 
   const run = (nextQuery: string) => {
     const id = ++request.current;
@@ -66,6 +67,12 @@ export function DriveSearchPanel({
   };
 
   useEffect(() => {
+    previousFocus.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => previousFocus.current?.focus();
+  }, []);
+
+  useEffect(() => {
     run(initialQuery);
     // The query is built from the drive, which cannot change while the panel is
     // open; only a new drive remounts it.
@@ -74,7 +81,27 @@ export function DriveSearchPanel({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        onClose();
+        return;
+      }
+      // Keep Tab inside the card: the model behind it is still in the document,
+      // and a modal that lets focus wander out is not a modal for a keyboard.
+      if (event.key === "Tab" && cardRef.current) {
+        const items = cardRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input, [tabindex]:not([tabindex="-1"])',
+        );
+        if (items.length === 0) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -83,41 +110,60 @@ export function DriveSearchPanel({
   const googleUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
 
   return (
-    <div className="absolute inset-0 z-40" role="dialog" aria-modal="true" aria-label="Search on Google">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="absolute inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drive-search-title"
+    >
       <button
         type="button"
         aria-label="Close search"
-        onClick={onClose}
-        className="absolute inset-0 h-full w-full cursor-default bg-black/65 backdrop-blur-[2px]"
         tabIndex={-1}
+        onClick={onClose}
+        className="absolute inset-0 h-full w-full cursor-default bg-black/70 backdrop-blur-[3px]"
       />
 
-      <motion.aside
-        initial={reduced ? { opacity: 0 } : { opacity: 0, x: 36 }}
-        animate={{ opacity: 1, x: 0 }}
-        exit={reduced ? { opacity: 0 } : { opacity: 0, x: 36 }}
+      <motion.div
+        ref={cardRef}
+        initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 10 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 6 }}
         transition={{ type: "spring", ...SPRING.ui }}
-        className="absolute inset-y-0 right-0 flex w-full max-w-[460px] flex-col bg-[#070708] shadow-[-24px_0_60px_rgba(0,0,0,0.65)]"
-        style={{ borderLeft: "1px solid var(--hairline)" }}
+        className="relative flex max-h-[min(86vh,720px)] w-full max-w-[620px] flex-col overflow-hidden rounded-[26px] bg-[#0a0a0c]"
+        style={{
+          border: "1px solid rgba(255,255,255,0.11)",
+          boxShadow: "0 40px 120px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.06)",
+        }}
       >
-        <header
-          className="flex shrink-0 items-start justify-between gap-4 px-5 py-4"
-          style={{ borderBottom: "1px solid var(--hairline)" }}
-        >
-          <div>
-            <p className="label-mono" style={{ color: "var(--text-tertiary)" }}>
-              Google
-            </p>
-            <h2 className="mt-2 text-lg leading-tight text-white">What is this drive?</h2>
-            <p className="mt-1 text-xs" style={{ color: "var(--text-secondary)" }}>
-              {device.name}
-            </p>
+        <header className="flex shrink-0 items-start justify-between gap-4 px-5 pb-4 pt-5 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white"
+              aria-hidden
+            >
+              <GoogleMark size={18} />
+            </span>
+            <div className="min-w-0">
+              <h2 id="drive-search-title" className="text-[15px] font-medium leading-tight text-white">
+                Search this drive
+              </h2>
+              <p
+                className="mono mt-1 truncate text-[10px] uppercase tracking-[0.14em]"
+                style={{ color: "var(--text-tertiary)" }}
+              >
+                {device.name}
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="press mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-lg leading-none text-white transition-colors hover:bg-white/10"
+            className="press mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-lg leading-none text-white/80 transition-colors hover:bg-white/10 hover:text-white"
             style={{ border: "1px solid var(--hairline)" }}
           >
             ×
@@ -125,7 +171,7 @@ export function DriveSearchPanel({
         </header>
 
         <form
-          className="flex shrink-0 items-center gap-2 px-5 py-4"
+          className="flex shrink-0 items-center gap-2 px-5 pb-4 sm:px-6"
           onSubmit={(event) => {
             event.preventDefault();
             run(query);
@@ -135,119 +181,132 @@ export function DriveSearchPanel({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             aria-label="Search query"
-            className="min-w-0 flex-1 rounded-full bg-white/[0.04] px-4 py-2.5 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:bg-white/[0.07]"
+            autoFocus
+            className="min-w-0 flex-1 rounded-xl bg-white/[0.045] px-4 py-2.5 text-sm text-white outline-none transition-colors placeholder:text-white/30 focus:bg-white/[0.075]"
             style={{ border: "1px solid var(--hairline)" }}
             placeholder="Search this drive"
           />
           <button
             type="submit"
-            className="press rounded-full bg-white px-4 py-2.5 text-xs font-medium text-black"
+            className="press rounded-xl bg-white px-4 py-2.5 text-xs font-medium text-black transition-colors hover:bg-white/90 disabled:opacity-60"
             disabled={state.kind === "loading"}
           >
             Search
           </button>
         </form>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6">
+        <div
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 sm:px-6"
+          style={{ scrollbarWidth: "thin" }}
+        >
           {state.kind === "loading" && (
-            <div className="flex h-40 items-center justify-center">
-              <LogoLoader size={32} label="Searching Google" color="#ffffff" />
+            <div className="flex flex-col items-center justify-center gap-3 py-14">
+              <GoogleMark size={26} className="animate-pulse" />
+              <span className="mono text-[10px] uppercase tracking-[0.16em]" style={{ color: "var(--text-tertiary)" }}>
+                Searching
+              </span>
             </div>
           )}
 
           {state.kind === "done" && !state.configured && (
-            <div className="space-y-4 pt-4">
+            <div className="space-y-4 pt-2">
               <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                Live Google results are not set up yet. You can still open the same
-                search on Google, or read the drive's own write-up in the parts list.
+                Live search is not available right now. You can still open the same
+                search in a new tab, or read the drive's own write-up in the parts
+                list behind this card.
               </p>
-              <a
-                href={googleUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="btn btn-ghost inline-flex"
-              >
-                Open Google directly
+              <a href={googleUrl} target="_blank" rel="noreferrer" className="btn btn-ghost inline-flex">
+                Open this search ↗
               </a>
             </div>
           )}
 
           {state.kind === "done" && state.configured && state.error && (
-            <p className="pt-4 text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-              {state.error}
-            </p>
+            <div className="space-y-4 pt-2">
+              <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                {state.error}
+              </p>
+              <a href={googleUrl} target="_blank" rel="noreferrer" className="btn btn-ghost inline-flex">
+                Open this search ↗
+              </a>
+            </div>
           )}
 
           {state.kind === "done" && state.configured && !state.error && (
             <div>
               {state.answer && (
                 <div
-                  className="mt-2 rounded-2xl bg-white/[0.035] p-4"
+                  className="rounded-2xl bg-white/[0.04] p-4"
                   style={{ border: "1px solid var(--hairline)" }}
                 >
-                  <p className="label-mono" style={{ color: "var(--text-tertiary)" }}>
-                    Google says
-                  </p>
-                  <p className="mt-2 text-sm leading-relaxed" style={{ color: "#e7e7e7" }}>
+                  <div className="flex items-center gap-2">
+                    <GoogleMark size={12} />
+                    <span className="label-mono" style={{ color: "var(--text-tertiary)" }}>
+                      Answer
+                    </span>
+                  </div>
+                  <p className="mt-2.5 text-[13.5px] leading-relaxed" style={{ color: "#e8e8e8" }}>
                     {state.answer}
                   </p>
                 </div>
               )}
 
-              <div className="mt-6 flex items-baseline justify-between">
-                <span className="label-mono" style={{ color: "var(--text-tertiary)" }}>
-                  Results
-                </span>
-                {state.total && (
-                  <span className="mono tnum text-[10px]" style={{ color: "var(--text-tertiary)" }}>
-                    {state.total} found
-                  </span>
-                )}
-              </div>
+              {state.results.length > 0 && (
+                <>
+                  <div className="mt-6 flex items-baseline justify-between">
+                    <span className="label-mono" style={{ color: "var(--text-tertiary)" }}>
+                      Sources
+                    </span>
+                    {state.total && (
+                      <span className="mono tnum text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+                        {state.total} found
+                      </span>
+                    )}
+                  </div>
 
-              <ol className="mt-3 space-y-1">
-                {state.results.map((result, index) => (
-                  <li key={`${result.link}-${index}`}>
-                    <a
-                      href={result.link}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="group block rounded-xl px-2 py-3 transition-colors hover:bg-white/[0.045]"
-                    >
-                      <span className="mono text-[10px]" style={{ color: "var(--text-tertiary)" }}>
-                        {String(index + 1).padStart(2, "0")} · {result.source || "google"}
-                      </span>
-                      <span className="mt-1 block text-sm font-medium leading-snug text-white group-hover:underline">
-                        {result.title}
-                      </span>
-                      {result.snippet && (
-                        <span
-                          className="mt-1 block text-xs leading-relaxed"
-                          style={{ color: "var(--text-secondary)" }}
+                  <ol className="mt-2 space-y-0.5">
+                    {state.results.map((result, index) => (
+                      <li key={`${result.link}-${index}`}>
+                        <a
+                          href={result.link}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="group block rounded-xl px-2 py-2.5 transition-colors hover:bg-white/[0.045]"
                         >
-                          {result.snippet}
-                        </span>
-                      )}
-                    </a>
-                  </li>
-                ))}
-              </ol>
-
-              {state.results.length === 0 && (
-                <p className="mt-4 text-sm" style={{ color: "var(--text-secondary)" }}>
-                  Google returned no results for this drive.
-                </p>
+                          <span className="mono text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+                            {String(index + 1).padStart(2, "0")}
+                            {result.source ? ` · ${result.source}` : ""}
+                          </span>
+                          <span className="mt-1 block text-sm font-medium leading-snug text-white group-hover:underline">
+                            {result.title}
+                          </span>
+                          {result.snippet && (
+                            <span
+                              className="mt-1 block text-xs leading-relaxed"
+                              style={{ color: "var(--text-secondary)" }}
+                            >
+                              {result.snippet}
+                            </span>
+                          )}
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                </>
               )}
             </div>
           )}
         </div>
 
         <footer
-          className="flex shrink-0 items-center justify-between gap-3 px-5 py-3"
+          className="flex shrink-0 items-center justify-between gap-3 px-5 py-3 sm:px-6"
           style={{ borderTop: "1px solid var(--hairline)" }}
         >
-          <span className="mono text-[10px]" style={{ color: "var(--text-tertiary)" }}>
-            Google Programmable Search
+          <span className="flex items-center gap-2">
+            <GoogleMark size={12} />
+            <span className="mono text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+              Search
+            </span>
           </span>
           <a
             href={googleUrl}
@@ -255,11 +314,11 @@ export function DriveSearchPanel({
             rel="noreferrer"
             className="mono text-[10px] text-white/70 underline decoration-white/25 underline-offset-4 hover:text-white"
           >
-            google.com
+            Open this search ↗
           </a>
         </footer>
-      </motion.aside>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
