@@ -117,7 +117,9 @@ async function programmableSearch(
 type GroundingWeb = { uri?: string; title?: string; domain?: string };
 
 async function groundedSearch(key: string, query: string): Promise<Found> {
-  const model = process.env.GOOGLE_GEMINI_MODEL ?? "gemini-2.5-flash";
+  // The alias tracks whatever Flash model Google currently serves; pinning a
+  // numbered model is what made the first request a 404 once 2.5 was retired.
+  const model = process.env.GOOGLE_GEMINI_MODEL ?? "gemini-flash-latest";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
 
   let data: {
@@ -152,17 +154,20 @@ async function groundedSearch(key: string, query: string): Promise<Found> {
     data = (await response.json()) as typeof data;
     if (!response.ok) {
       const message = data.error?.message ?? "";
+      const denied = /denied access/i.test(message);
       const disabled =
         /SERVICE_DISABLED|API_KEY_SERVICE_BLOCKED|has not been used|is disabled|are blocked/i.test(
           message,
         );
       return {
         results: [],
-        error: disabled
-          ? "Search is not enabled for this Google key yet."
-          : response.status === 429
-            ? "The search quota is used up for now."
-            : `Google could not answer that search (${response.status}${message ? `: ${message.slice(0, 120)}` : ""}).`,
+        error: denied
+          ? "Google has not granted search access to this key's project yet."
+          : disabled
+            ? "Search is not enabled for this Google key yet."
+            : response.status === 429
+              ? "The search quota is used up for now."
+              : `Google could not answer that search (${response.status}${message ? `: ${message.slice(0, 120)}` : ""}).`,
       };
     }
   } catch {
@@ -202,19 +207,24 @@ export const driveSearch = action({
   returns: resultValidator,
   handler: async (_ctx, args) => {
     const query = args.query.trim().replace(/\s+/g, " ").slice(0, 160);
-    const key = process.env.GOOGLE_SEARCH_API_KEY;
+    const cseKey = process.env.GOOGLE_SEARCH_API_KEY;
     const engine = process.env.GOOGLE_SEARCH_ENGINE_ID;
+    // A Gemini API key is the route that works without a Programmable Search
+    // engine. It is a separate secret because the two keys are issued by two
+    // different Google products and either can be rotated on its own.
+    const geminiKey = process.env.GEMINI_API_KEY ?? cseKey;
 
     if (!query) {
-      return { configured: Boolean(key), query, results: [] };
+      return { configured: Boolean(cseKey || geminiKey), query, results: [] };
     }
-    if (!key) {
+    if (!geminiKey) {
       return { configured: false, query, results: [] };
     }
 
-    const found = engine
-      ? await programmableSearch(key, engine, query)
-      : await groundedSearch(key, query);
+    const found =
+      engine && cseKey
+        ? await programmableSearch(cseKey, engine, query)
+        : await groundedSearch(geminiKey, query);
 
     return {
       configured: true,
