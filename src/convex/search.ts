@@ -321,7 +321,7 @@ export const driveSearch = action({
       query,      answer: found.answer ?? undefined,
       total: found.total ?? undefined,
       results: this.filterResultsForUI(found.results ?? []),
-      error: found.error ?? undefined,
+      error: (found.error ?? "").slice(0),
     };
   },
 });
