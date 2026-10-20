@@ -185,6 +185,17 @@ function allowed(ids, boxA, boxB, housingUnion, sleeveBite = SLEEVE_BITE) {
     return "ring through eye";
   }
   if (ids.includes("retaining-loop") && ids.includes("loop-pin")) return "loop on pin";
+  // The Dual's washer is posted through the end cap, not hung behind it.
+  if ((ids.includes("keyring") || ids.includes("keyring-hole")) && ids.includes("cap")) {
+    return "ring on cap";
+  }
+  // The loop's near half is pressed into the tail: that overlap is the hinge.
+  if (
+    ids.includes("retaining-loop") &&
+    (ids.includes("body-upper") || ids.includes("body-lower"))
+  ) {
+    return "loop hinged in tail";
+  }
 
   // A carriage is the board's seat: the board sits between its rails.
   if ((ids.includes("carriage") || ids.includes("spacer")) && ids.includes("pcb")) {
@@ -197,6 +208,13 @@ function allowed(ids, boxA, boxB, housingUnion, sleeveBite = SLEEVE_BITE) {
 
   // The sensor stack is a sandwich: flex, sensor, bezel, window.
   if (ids.includes("sensor") && ids.includes("sensor-bezel")) return "sensor stack";
+  // The trim ring laps onto the casing round the sensor window.
+  if (
+    ids.includes("sensor-bezel") &&
+    (ids.includes("body-upper") || ids.includes("body-lower"))
+  ) {
+    return "bezel laps casing";
+  }
   if (ids.includes("sensor") && ids.includes("flex")) return "sensor flex";
   if (ids.includes("zif") && ids.includes("flex")) return "flex in socket";
   if (ids.includes("zif") && ids.includes("pcb")) return "socket on PCB";

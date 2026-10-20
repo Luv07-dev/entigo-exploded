@@ -1248,6 +1248,42 @@ function bezelPieces(shape: Extract<PartShape, { kind: "bezel" }>): Piece[] {
       position: [end * (shape.depth / 2 - 0.25), 0, 0],
     });
   }
+
+  /*
+   * A closed end. The sleeve used to be a plain tube: from the nose you looked
+   * straight past the plug and saw the board, carrier and spacer inside. These
+   * plates sit on the outside of the tube so the wide part of the board ends
+   * behind them, and the only way through is the connector's own opening.
+   */
+  const plateThickness = 1.1;
+  const endPlate = (
+    exit: { height: number; width: number; y?: number },
+    sign: -1 | 1,
+  ) => {
+    // The plate fills the sleeve's bore, not its wall, and sits flush with the
+    // end: a closed end face with one opening, not a second sleeve.
+    const plate = shapeFromPoints(
+      roundedRectPoints(
+        shape.width - wall * 2,
+        shape.height - wall * 2,
+        Math.max(0.1, corner - wall),
+      ),
+    );
+    const hole = roundedRectPoints(
+      exit.width,
+      exit.height,
+      Math.min(1.6, exit.height / 2),
+      8,
+    ).map(([x, y]) => [x, y + (exit.y ?? 0)] as [number, number]);
+    plate.holes.push(shapeFromPoints(hole, true));
+    pieces.push({
+      geometry: extrudeAlongX(plate, plateThickness),
+      position: [sign * (shape.depth / 2 - plateThickness / 2), 0, 0],
+    });
+  };
+  if (shape.frontExit) endPlate(shape.frontExit, -1);
+  if (shape.backExit) endPlate(shape.backExit, 1);
+
   return pieces;
 }
 
@@ -1285,7 +1321,14 @@ function ringPieces(shape: Extract<PartShape, { kind: "ring" }>): Piece[] {
   );
   pieces.push({
     geometry: extrudeFlat(seat, Math.max(0.1, shape.thickness * 0.4)),
-    position: [0, shape.thickness / 2 - Math.max(0.05, shape.thickness * 0.2), 0],
+    // A hair below the top face. At exactly the ring's own height the two top
+    // surfaces were coplanar, and the seat shimmered against the ring from
+    // almost every angle — the glitch on the fingerprint drive's sensor trim.
+    position: [
+      0,
+      shape.thickness / 2 - Math.max(0.05, shape.thickness * 0.2) - 0.06,
+      0,
+    ],
   });
   return pieces;
 }

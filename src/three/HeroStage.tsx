@@ -172,8 +172,10 @@ export function HeroStage({ device, explode, reduced, className, onSelectPart }:
   );
 
   return (
-    <ViewerCanvas
-      className={className ?? "canvas-frame"}
+    <div className="relative h-full w-full">
+      <div aria-hidden className="stage-glow" />
+      <ViewerCanvas
+      className={`${className ?? "canvas-frame"} relative z-10`}
       cameraPosition={[start.x, start.y, start.z]}
       fov={HERO_FOV}
       loadingLabel="Assembling the drive"
@@ -211,6 +213,7 @@ export function HeroStage({ device, explode, reduced, className, onSelectPart }:
           onSelectPart?.(id);
         }}
       />
-    </ViewerCanvas>
+      </ViewerCanvas>
+    </div>
   );
 }

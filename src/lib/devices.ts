@@ -316,6 +316,14 @@ export type PartShape =
       depth: number;
       wall: number;
       corner: number;
+      /**
+       * A closed end, with one opening for the plug. The plate sits on the
+       * outside face of the sleeve, so the board and carrier behind it stay
+       * hidden and the connector appears to pass through a real nose.
+       */
+      frontExit?: { height: number; width: number; y?: number };
+      /** The same, at the +x end: a Type-C plug or a tail connector. */
+      backExit?: { height: number; width: number; y?: number };
     }
   /**
    * The clear acrylic pipe that carries an indicator's light to a window in the

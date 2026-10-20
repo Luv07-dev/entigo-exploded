@@ -10,6 +10,7 @@ import {
   type Part,
 } from "@/lib/devices";
 import { SPRING, clamp01, useReducedMotion } from "@/lib/motion";
+import { DriveSearchPanelSlot } from "@/components/DriveSearchPanel";
 
 /* -------------------------------------------------------------------------- */
 /*  Slider                                                                    */
@@ -583,6 +584,7 @@ export default function Explorer() {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [focusNonce, setFocusNonce] = useState(0);
   const [sheetSnap, setSheetSnap] = useState(0);
+  const [googleOpen, setGoogleOpen] = useState(false);
 
   const orderedParts = useMemo(() => (device ? getPartsInTeardownOrder(device) : []), [device]);
   const selectedPart = useMemo(
@@ -818,6 +820,12 @@ export default function Explorer() {
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <ToolButton
+            onClick={() => setGoogleOpen(true)}
+            title="Look this drive up on Google, without leaving the page"
+          >
+            Search on Google
+          </ToolButton>
+          <ToolButton
             onClick={() => {
               setExplodeValue(0);
               setMode("normal");
@@ -971,6 +979,12 @@ export default function Explorer() {
           partList
         )}
       </BottomSheet>
+
+      <DriveSearchPanelSlot
+        open={googleOpen}
+        device={device}
+        onClose={() => setGoogleOpen(false)}
+      />
     </main>
   );
 }

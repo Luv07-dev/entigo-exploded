@@ -101,6 +101,13 @@ export default function PrivacyPage() {
                 computer at <span className="mono text-sm">127.0.0.1</span>. That
                 request never leaves your machine.
               </p>
+              <p>
+                If you choose “Search on Google” on a drive page, the drive’s name
+                is sent through this site’s server to Google’s Programmable Search
+                service, and Google’s results are shown in the panel. Nothing about
+                you is added to the query, and the search only happens when you ask
+                for it. Google handles that request under its own terms.
+              </p>
             </>
           ),
         },

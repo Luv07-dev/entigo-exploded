@@ -222,8 +222,10 @@ export function ExplorerStage({  device,
   );
 
   return (
-    <ViewerCanvas
-      className="canvas-frame"
+    <div className="relative h-full w-full">
+      <div aria-hidden className="stage-glow" />
+      <ViewerCanvas
+      className="canvas-frame canvas-frame-plain relative z-10"
       cameraPosition={[start.x, start.y, start.z]}
       fov={BASE_FOV}
       loadingLabel="Building the model"
@@ -262,6 +264,7 @@ export function ExplorerStage({  device,
         maxDistance={framing.exploded * 4.5}
         maxPolarAngle={Math.PI * 0.9}
       />
-    </ViewerCanvas>
+      </ViewerCanvas>
+    </div>
   );
 }

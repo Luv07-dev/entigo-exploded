@@ -1093,7 +1093,9 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       "A Type-A plug on one end and a Type-C plug on the other, both wired to the same controller, with the frame turning to cover whichever end is not in use. A four-layer board carries both connector layouts. This is a typical Ultra Dual Drive build, not a scan of one unit.",
     body: {
       kind: "dual",
-      length: 30,
+      // 30.6, not 30: the tail end plate sits outside the sleeve, and the board
+      // has to finish behind it or its wide end shows around the Type-C plug.
+      length: 30.6,
       width: 20,
       height: 9.5,
       wall: 0.9,
@@ -2789,7 +2791,10 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
         kind: "board",
         length: cap.pcbLength,
         width: pcb.width,
-        tongue: dims.tongueLength,
+        // Metal sleeves close their nose with a plate, so the wide part of the
+        // board has to begin behind that plate rather than through it.
+        tongue:
+          dims.tongueLength + (config.build === "sleeve" || config.build === "dual" ? 1.2 : 0),
         // The tongue is the widest thing that fits through the plug, and it is
         // built to the plug's own section by the shared builder, on the floor of
         // the shell rather than in the middle of it.
@@ -2892,9 +2897,11 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
         weld: true,
         plugExit: { height: plug.height, width: plug.width },
         slot: moulding.slot,
-        // The biometric drive's top half carries the sensor well. Every other
-        // casing is a plain moulding.
-        window: config.build === "biometric" ? { length: 14, width: 15 } : undefined,
+        // The biometric drive's top half carries the sensor well. The window
+        // stays smaller than the trim ring that seats over it, so the ring has
+        // a real land of casing to sit on: equal sizes left a 0.05 mm lip and
+        // the two surfaces shimmered against each other as the model turned.
+        window: config.build === "biometric" ? { length: 12.6, width: 13.6 } : undefined,
       },
       body.material,
     );
@@ -2986,9 +2993,12 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     const notchRetracted = notchExtended + SLIDE_EXTENSION;
 
     casingsAt(casingLength, casingCentre, 34, {
-      // A 22 × 6 channel through the roof: the button's stem rides it, and its
-      // flange — wider than the slot — is what keeps the button on the drive.
-      slot: { length: 22, width: 6 },
+      /*
+       * A 22 × 2.8 track, not a 22 × 6 hole. The old slot was as wide as the
+       * button's whole pad, so the casing read as open along the top and you
+       * could see the spring underneath; only the 2.4 mm stem needs to pass.
+       */
+      slot: { length: 22, width: 2.8 },
       ribs: false,
       guideRails: {
         width: 2,
@@ -3040,15 +3050,19 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     push(
       "slider-button",
       "slider-button",
-      [carriageCentre + 3, halfHeight + 0.8, 0],
+      // Low enough to look moulded into the roof rather than laid on top of
+      // it. The flange under the roof is longer than the slot and travels with
+      // the button, so it closes the slot from inside and the mechanism is
+      // never visible through the top.
+      [carriageCentre + 3, halfHeight + 1.15, 0],
       // Straight up the slot line, so the button leaves the drive the way a
       // thumb would find it.
       [0, 56, 0],
       {
         kind: "sliderButton",
-        size: [13, 4.6, 6],
+        size: [13.4, 3.2, 5.6],
         ribs: 5,
-        base: { length: 9, width: 7.4, thickness: 0.9 },
+        base: { length: 23, width: 7.4, thickness: 0.9 },
       },
       "plasticShell",
     );
@@ -3120,20 +3134,27 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     }
     casingsAt(body.length, dims.bodyCentre, 34);
     if (config.optional.retainingLoop) {
+      /*
+       * The loop turns on a pin that passes through its own eye. Its near half
+       * is buried in the tail, so the visible arc grows out of the casing; the
+       * old ring was centred behind the tail with the pin a millimetre off its
+       * hole, which is why it read as a detached washer in mid-air.
+       */
+      const loopX = dims.tail + EYE_RADIUS - 0.6;
       push(
         "retaining-loop",
         "retaining-loop",
-        [dims.tail + EYE_RADIUS * 2 + 2.4, 0, 0],
+        [loopX, 0, 0],
         [30, 0, 0],
-        { kind: "torus", radius: 3.4, tube: 1.1 },
+        { kind: "torus", radius: EYE_RADIUS, tube: 1.1 },
         "plasticBody",
       );
       push(
         "loop-pin",
         "loop-pin",
-        [dims.tail + 1, 0, 0],
+        [loopX, 0, 0],
         [20, 2, 0],
-        { kind: "cylinder", radius: 0.8, height: body.width * 0.6, axis: "z" },
+        { kind: "cylinder", radius: 0.85, height: 5, axis: "z" },
         "metalShell",
       );
     }
@@ -3177,6 +3198,11 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
         depth: body.length,
         wall: body.wall,
         corner: body.corner,
+        // The nose is a real wall with the plug's profile in it: the open tube
+        // showed the carrier and the board where the moulding should be. The
+        // hole is a hair smaller than the shell, so its edge tucks behind the
+        // plug's own lip and no gap shows around it at an angle.
+        frontExit: { height: plug.height - 0.1, width: plug.width - 0.1 },
       },
       "steelBrushed",
     );
@@ -3245,6 +3271,13 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
         depth: body.length,
         wall: body.wall,
         corner: body.corner,
+        // Type-A through the nose, Type-C out of the tail: both ends are real
+        // walls with the connector's own profile in them, so neither end reads
+        // as an open tube with the board showing inside.
+        frontExit: { height: plug.height - 0.1, width: plug.width - 0.1 },
+        // Both holes are a hair under the connector's own section, so the
+        // frame's edge hides behind the shell instead of ringing it with a gap.
+        backExit: { height: 2.2, width: 8, y: 0.45 },
       },
       "steelBrushed",
     );
@@ -3258,12 +3291,10 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       { kind: "carriage", size: [body.length - 4, 3, pcb.width + 1.6], rails: true, seat: true },
       "plasticBody",
     );
-    // The open end butts the metal frame — no ring of daylight between them, and
-    // the Type-C shell starts inside the frame where it cannot be seen. The
-    // closed end caps the Type-C tip.
-    // 5.5 tall, not 4.6: the Type-C shell sits 0.45 up from the frame's axis,
-    // and the shallower cap's top wall ran through the steel.
-    capAt(cShellX + 1.25, 9, [46, 0, 0], "-x", [5.5, 10.45]);
+    // A full-section rotating cover, not a small tube round the plug: it closes
+    // the whole tail, so the wide end of the board and the Type-C shell are
+    // hidden behind a finished cap instead of showing inside an open frame.
+    capAt(dims.tail + 4.5, 9, [46, 0, 0], "-x", [9.7, 20.4]);
     plugAt(front + dims.shellLength / 2, [-26, 0, 0]);
     push(
       "usb-c-shell",
@@ -3289,7 +3320,10 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     push(
       "keyring",
       "keyring-hole",
-      [cShellX + 8.7, 0, 0],
+      // The washer overlaps the cap's closed face by half a millimetre instead
+      // of hanging a hair behind it: a tenth of a millimetre of air read as a
+      // loose part at every camera angle.
+      [dims.tail + 11.2, 0, 0],
       [48, 0, 0],
       { kind: "torus", radius: 2.2, tube: 0.7 },
       "steelBrushed",
@@ -3328,17 +3362,18 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     const sensorX = dims.bodyCentre;
     const sensorY = halfHeight - 2.2;
     casingsAt(body.length, dims.bodyCentre, 34);
-    // Sunk a fifth of a millimetre below the shell's top face. Flush, its top
-    // surface was coplanar with the casing and shimmered as the model turned.
+    // A trim ring that laps onto the casing instead of a flat plate set into
+    // the hole: it covers the window's edges and stands a third of a millimetre
+    // proud, so nothing is coplanar with the roof.
     push(
       "sensor-bezel",
       "sensor-bezel",
-      [sensorX, halfHeight - 0.6, 0],
+      [sensorX, halfHeight - 0.25, 0],
       [0, 18, 0],
       {
         kind: "ring",
-        size: [13.9, 14.9],
-        thickness: 0.85,
+        size: [14.2, 15.2],
+        thickness: 1.1,
         wall: 1.6,
         corner: 1.6,
       },
