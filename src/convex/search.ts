@@ -9,11 +9,12 @@ import { action } from "./_generated/server";
  * The browser never sees the key: the action returns an answer and a handful of
  * sources, and the panel in the explorer renders them in place.
  *
- * There are two Google routes on purpose. A Programmable Search engine (key +
- * engine id) returns classic result links. Without an engine id — and the JSON
- * API no longer issues them to new projects — the same key is used for Gemini
- * with Google Search grounding, which answers the question and returns the
- * pages it read. Both give the panel the same shape.
+ * Three routes, tried in order. A Programmable Search engine (key + engine id)
+ * returns classic result links. Serper runs the same query a browser would and
+ * returns Google's own listing, which is the route that works when Google's
+ * APIs are not open to the project. Without either, the Gemini key is used with
+ * Google Search grounding, which answers the question and returns the pages it
+ * read. All three give the panel the same shape.
  */
 const resultValidator = v.object({
   configured: v.boolean(),
@@ -60,6 +61,61 @@ function hostOf(link: string) {
   } catch {
     return "";
   }
+}
+
+/**
+ * Real Google results, proxied: Serper runs the same search a browser runs and
+ * hands back the organic listing. It is the route that works when Google's own
+ * APIs are not open to the project, and the listing is still Google's own.
+ */
+async function serperSearch(key: string, query: string): Promise<Found> {
+  let data: {
+    organic?: Array<{ title?: string; link?: string; snippet?: string }>;
+    answerBox?: { answer?: string; snippet?: string };
+    searchInformation?: { formattedTotalResults?: string };
+    error?: { message?: string };
+  };
+  try {
+    const response = await fetch("https://google.serper.dev/search", {
+      method: "POST",
+      headers: { "X-API-KEY": key, "content-type": "application/json" },
+      signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({ q: query, num: 5, gl: "us", hl: "en" }),
+    });
+    data = (await response.json()) as typeof data;
+    if (!response.ok) {
+      return {
+        results: [],
+        error:
+          response.status === 401
+            ? "The search key was rejected."
+            : response.status === 429
+              ? "The search quota is used up for now."
+              : `Search returned ${response.status}${data.error?.message ? `: ${data.error.message}` : ""}.`,
+      };
+    }
+  } catch {
+    return { results: [], error: "Search could not be reached. Try again in a moment." };
+  }
+
+  const organic = data.organic ?? [];
+  const answer = (data.answerBox?.answer || organic[0]?.snippet || "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const results: SearchResult[] = organic
+    .filter((item) => item.title && item.link)
+    .slice(0, 5)
+    .map((item) => ({
+      title: item.title ?? "",
+      link: item.link ?? "",
+      snippet: (item.snippet ?? "").replace(/\s+/g, " ").trim(),
+      source: hostOf(item.link ?? ""),
+    }));
+
+  if (!answer && results.length === 0) {
+    return { results: [], error: "That search returned no results." };
+  }
+  return { answer: answer || undefined, total: data.searchInformation?.formattedTotalResults, results };
 }
 
 async function programmableSearch(
@@ -209,22 +265,31 @@ export const driveSearch = action({
     const query = args.query.trim().replace(/\s+/g, " ").slice(0, 160);
     const cseKey = process.env.GOOGLE_SEARCH_API_KEY;
     const engine = process.env.GOOGLE_SEARCH_ENGINE_ID;
+    // Real Google results via a SERP service: this is the route that works
+    // when Google's own APIs are not open to the project.
+    const serperKey = process.env.SERPER_API_KEY;
     // A Gemini API key is the route that works without a Programmable Search
     // engine. It is a separate secret because the two keys are issued by two
     // different Google products and either can be rotated on its own.
     const geminiKey = process.env.GEMINI_API_KEY ?? cseKey;
 
     if (!query) {
-      return { configured: Boolean(cseKey || geminiKey), query, results: [] };
+      return { configured: Boolean(cseKey || serperKey || geminiKey), query, results: [] };
     }
-    if (!geminiKey) {
+    if (!cseKey && !serperKey && !geminiKey) {
       return { configured: false, query, results: [] };
     }
 
-    const found =
-      engine && cseKey
-        ? await programmableSearch(cseKey, engine, query)
-        : await groundedSearch(geminiKey, query);
+    let found: Found;
+    if (engine && cseKey) {
+      found = await programmableSearch(cseKey, engine, query);
+    } else if (serperKey) {
+      found = await serperSearch(serperKey, query);
+    } else if (geminiKey) {
+      found = await groundedSearch(geminiKey, query);
+    } else {
+      return { configured: false, query, results: [] };
+    }
 
     return {
       configured: true,
