@@ -196,8 +196,16 @@ async function programmableSearch(
 
 type GroundingWeb = { uri?: string; title?: string; domain?: string };
 
+/** One earlier exchange in the panel, kept so a follow-up has context. */
+type Turn = { query: string; answer: string };
+
 /** Gemini with Google Search grounding: an answer plus the pages behind it. */
-async function groundedSearch(key: string, query: string): Promise<Found> {
+async function groundedSearch(
+  key: string,
+  query: string,
+  history: Turn[],
+  context: string,
+): Promise<Found> {
   // The alias tracks whatever Flash model Google currently serves; pinning a
   // numbered model is what made the first request a 404 once 2.5 was retired.
   const model = process.env.GOOGLE_GEMINI_MODEL ?? "gemini-flash-latest";
@@ -211,17 +219,34 @@ async function groundedSearch(key: string, query: string): Promise<Found> {
       signal: AbortSignal.timeout(20000),
       body: JSON.stringify({
         contents: [
+          // The earlier exchanges go back as their own turns, so "and how do I
+          // open it?" is answered about the drive on screen and not about
+          // whatever the words mean on their own.
+          ...history.slice(-4).flatMap((turn) => [
+            { role: "user", parts: [{ text: turn.query }] },
+            { role: "model", parts: [{ text: turn.answer }] },
+          ]),
           {
             role: "user",
             parts: [
               {
-                text: `Search for "${query}". In two or three sentences, say what this product is, who makes it, and one detail that sets it apart. Be factual and do not invent specifications.`,
+                text: [
+                  context ? `About the ${context}.` : "",
+                  history.length
+                    ? `Follow-up question: "${query}".`
+                    : `Search for "${query}".`,
+                  "Answer in four to six sentences, concretely: what it is, who makes it, how it is built or how it comes apart, and one detail that sets it apart.",
+                  "Use the search results; do not invent specifications or steps you cannot see.",
+                  "Plain prose, no headings, no lists, no markdown.",
+                ]
+                  .filter(Boolean)
+                  .join(" "),
               },
             ],
           },
         ],
         tools: [{ google_search: {} }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: 400 },
+        generationConfig: { temperature: 0.2, maxOutputTokens: 700 },
       }),
     });
   } catch {
@@ -282,10 +307,26 @@ async function groundedSearch(key: string, query: string): Promise<Found> {
 }
 
 export const driveSearch = action({
-  args: { query: v.string() },
+  args: {
+    query: v.string(),
+    /** What the user is looking at, so a follow-up stays about this device. */
+    context: v.optional(v.string()),
+    /** Earlier questions and answers, oldest first. */
+    history: v.optional(
+      v.array(v.object({ query: v.string(), answer: v.string() })),
+    ),
+  },
   returns: resultValidator,
   handler: async (_ctx, args) => {
     const query = tidy(args.query).slice(0, 160);
+    const context = tidy(args.context).slice(0, 120);
+    const history = (args.history ?? [])
+      .map((turn) => ({ query: tidy(turn.query).slice(0, 160), answer: tidy(turn.answer).slice(0, 1200) }))
+      .filter((turn) => turn.query && turn.answer);
+    // A plain results engine has no memory: the device's name rides along with
+    // a follow-up so the results are still about this drive. Gemini gets it as
+    // context instead, because its own turn history already carries the rest.
+    const searchQuery = history.length && context ? `${context} ${query}` : query;
     // The keys arrive under whichever name the deployment's key store uses:
     // the Custom Search key is filed as SEARCH_API_KEY on the hosted project.
     const cseKey =
@@ -304,11 +345,18 @@ export const driveSearch = action({
       return { configured: false, query, results: [] };
     }
 
+    /*
+     * Gemini first when there is a key for it: it is the route that answers in
+     * prose and can hold a conversation, and a follow-up needs both. Serper and
+     * Programmable Search are the fallbacks — a listing and one snippet are
+     * still better than an empty panel when the answer route is not open.
+     */
     const routes: Array<{ route: string; run: () => Promise<Found> }> = [];
-    if (serperKey) routes.push({ route: "serper", run: () => serperSearch(serperKey, query) });
+    if (geminiKey)
+      routes.push({ route: "gemini", run: () => groundedSearch(geminiKey, query, history, context) });
+    if (serperKey) routes.push({ route: "serper", run: () => serperSearch(serperKey, searchQuery) });
     if (cseKey && engine)
-      routes.push({ route: "programmable", run: () => programmableSearch(cseKey, engine, query) });
-    if (geminiKey) routes.push({ route: "gemini", run: () => groundedSearch(geminiKey, query) });
+      routes.push({ route: "programmable", run: () => programmableSearch(cseKey, engine, searchQuery) });
 
     const failures: Attempt[] = [];
     for (const { route, run } of routes) {

@@ -161,6 +161,8 @@ export type PartShape =
       chamfer?: number;
       /** The four pressed dents that catch a port's spring fingers. */
       dimples?: boolean;
+      /** The two stamped spring windows in the top face of the sleeve. */
+      windows?: boolean;
       /** How many gold contacts sit on the block inside this shell. */
       count?: number;
       /** If true, the shell is sliced lengthwise so the interior reads from the front. */

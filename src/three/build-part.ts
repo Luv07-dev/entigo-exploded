@@ -19,6 +19,7 @@ const planarUV = planarUVFromUv;
 export { planarUV };
 
 import { brushedSteelRoughness, chipMarkMap, matteNoiseNormal, passiveMarkMap, pcbMaps, lidMarkMap } from "./textures";
+import { USB_A_PLUG } from "@/lib/usb-a-plug";
 
 /* -------------------------------------------------------------------------- */
 /*  Geometry helpers                                                          */
@@ -739,6 +740,47 @@ function buildUsbAPlug(shape: Extract<PartShape, { kind: "plugShell" }>): Piece[
   }
 
   /*
+   * The stamped windows. A folded plug carries two rectangular openings in its
+   * top face, side by side and a third of the way back from the mouth: they are
+   * where the port's own spring fingers come down onto the sleeve, and they are
+   * the detail that makes a plug read as a plug rather than a metal box.
+   *
+   * They are drawn as a real opening rather than a painted rectangle: a black
+   * floor a hair above the sheet, so nothing fights the steel for the same
+   * depth, inside a pressed rim that stands up around it. The rim's own lip is
+   * what catches the light; the black inside is the dark of the cavity behind.
+   */
+  if (shape.windows !== false) {
+    const window = USB_A_PLUG.window;
+    const windowX = -length / 2 + window.inset;
+    const rimLength = window.length + 0.6;
+    const rimWidth = window.width + 0.55;
+    const rim = shapeFromPoints(roundedRectPoints(rimLength, rimWidth, window.corner + 0.12, 4));
+    rim.holes.push(
+      shapeFromPoints(
+        roundedRectPoints(window.length, window.width, window.corner, 4),
+        true,
+      ),
+    );
+    for (const z of [-window.pitch / 2, window.pitch / 2]) {
+      pieces.push({
+        geometry: roundedBoxGeometry([window.length + 0.1, 0.02, window.width + 0.1], 0.02, 2),
+        position: [windowX, height / 2 + 0.012, z],
+        material: "plasticShell",
+        tint: "#08090b",
+      });
+      pieces.push({
+        geometry: extrudeFlat(rim, 0.09),
+        // The rim stands 0.001 mm off the sheet: enough that the two surfaces
+        // are not coplanar at any zoom, far too little to see as a step.
+        position: [windowX, height / 2 + 0.046, z],
+        material: "metalShell",
+        maps: steel,
+      });
+    }
+  }
+
+  /*
    * The shell is empty on purpose. The contact tongue is the board's own
    * front end and the gold pads are printed on top of it (the `fingers`
    * part), so a moulded block and a second set of pads inside the shell would
@@ -1124,9 +1166,17 @@ function sliderButtonPieces(shape: Extract<PartShape, { kind: "sliderButton" }>)
   if (shape.base) {
     const base = shape.base;
     const neckBottom = -(padHeight / 2 + (height - padHeight));
+    /*
+     * The flange is as long as the part says, not as long as the pad above it.
+     * It used to be clamped to 1.2 pad lengths — 16 mm on a 13.4 mm button —
+     * which is shorter than the 18 mm slot it is meant to shut, so the ends of
+     * the track stood open and the mechanism showed through the top of the
+     * drive from either end. Only the neck has to fit the pad; the flange is
+     * the part that has to cover the slot.
+     */
     pieces.push(
       piece(
-        [Math.min(base.length, length * 1.2), base.thickness, Math.min(base.width, width * 1.4)],
+        [base.length, base.thickness, Math.min(base.width, width * 1.4)],
         [0, neckBottom + base.thickness / 2, 0],
         undefined, 0.08,
       ),
@@ -1379,15 +1429,19 @@ function cShellPieces(shape: Extract<PartShape, { kind: "cShell" }>): Piece[] {
     { geometry: extrudeAlongX(outer, length), material: "metalShell", maps: steel },
   ];
 
-  // The rolled lip around the mouth, and the step where the shell enters the
-  // housing: the two places a real plug shell is thicker than its own wall.
+  /*
+   * The mouth is the +X end. A Type-C plug leaves the drive through its tail, so
+   * the rolled lip belongs there and the crimped step that enters the housing
+   * belongs at the back: the other way round, the drive showed a closed end with
+   * the tongue hidden behind it, which is not a port at all.
+   */
   const lip = shapeFromPoints(roundedRectPoints(width + 0.14, height + 0.14, corner));
   lip.holes.push(
     shapeFromPoints(roundedRectPoints(Math.max(0.5, width - wall * 2), Math.max(0.4, height - wall * 2), Math.max(0.05, corner - wall)), true),
   );
   pieces.push({
     geometry: extrudeAlongX(lip, 0.5),
-    position: [-length / 2 + 0.25, 0, 0],
+    position: [length / 2 - 0.25, 0, 0],
     material: "metalShell",
     maps: steel,
   });
@@ -1398,19 +1452,19 @@ function cShellPieces(shape: Extract<PartShape, { kind: "cShell" }>): Piece[] {
   );
   pieces.push({
     geometry: extrudeAlongX(step, 1.2),
-    position: [length / 2 - 2.4, 0, 0],
+    position: [-length / 2 + 2.4, 0, 0],
     material: "metalShell",
     maps: steel,
   });
 
-  // The folded seam down one long side, and the two rear solder tabs.
+  // The folded seam down one long side, and the two solder tabs at the rear.
   pieces.push({
     geometry: piece([length - 1, 0.16, 0.34], [0, 0, -width / 2 + 0.04], "metalShell", 0.02).geometry,
     material: "metalShell",
     maps: steel,
   });
   for (const side of [-1, 1]) {
-    pieces.push(piece([1.2, 0.22, 1.4], [length / 2 - 0.8, side * (height / 2 - 0.16), 1.1], "metalShell", 0.03));
+    pieces.push(piece([1.2, 0.22, 1.4], [-length / 2 + 0.8, side * (height / 2 - 0.16), 1.1], "metalShell", 0.03));
   }
   return pieces;
 }

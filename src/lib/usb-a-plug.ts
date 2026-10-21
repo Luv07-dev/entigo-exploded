@@ -46,6 +46,23 @@ export const USB_A_PLUG = {
   contactPitch: 2.5,
   contactWidth: 1.5,
   contactLength: 4.0,
+  /**
+   * The two stamped windows in the top face of the sleeve: the openings a port's
+   * spring fingers look through. They sit side by side, a third of the way back
+   * from the mouth, and they are cut through the sheet, not printed on it.
+   */
+  window: {
+    /** Distance from the mouth to the centre of the pair. */
+    inset: 3.4,
+    /** Width of one window along the plug's length. */
+    length: 2.6,
+    /** Width of one window across the plug. */
+    width: 1.9,
+    /** Centre-to-centre spacing across the plug. */
+    pitch: 6.0,
+    /** Radius of the stamped corners. */
+    corner: 0.3,
+  },
 } as const;
 
 /** The clear height of the sleeve: 3.9 mm between the two inner faces. */
@@ -87,6 +104,7 @@ export function usbAPlugShell(
     corner: USB_A_PLUG.corner,
     chamfer: USB_A_PLUG.chamfer,
     dimples: true,
+    windows: true,
   };
 }
 

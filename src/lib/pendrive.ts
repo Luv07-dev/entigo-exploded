@@ -1090,7 +1090,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
     pcbTint: "#2b1747",
     tagline: "One board, two connectors, either end of the same frame.",
     description:
-      "A Type-A plug on one end and a Type-C plug on the other, both wired to the same controller, with the frame turning to cover whichever end is not in use. A four-layer board carries both connector layouts. This is a typical Ultra Dual Drive build, not a scan of one unit.",
+      "A Type-A plug on one end and a Type-C plug on the other, both wired to the same controller and both standing out of the same metal frame. A four-layer board carries both connector layouts. This is a typical Ultra Dual Drive build, not a scan of one unit.",
     body: {
       kind: "dual",
       // 30.6, not 30: the tail end plate sits outside the sleeve, and the board
@@ -1107,8 +1107,8 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
     chips: { controller: "QFN-32", crystal: true, pins: 32 },
     passives: { caps: 6, resistors: 2 },
     optional: {
-      cap: true,
-      keyring: true,
+      cap: false,
+      keyring: false,
       lanyardEye: false,
       led: false,
       writeProtect: false,
@@ -1131,15 +1131,10 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
         detail:
           "A frame this thin has nothing to hold a board, so the spacer is what does it: ribs and ledges that press the board flat and stop it rocking inside a metal sleeve that cannot be moulded with features of its own.",
       },
-      cap: {
-        name: "Rotating end cap",
-        materialUse: "Moulded ABS over the metal frame",
-        summary: "Turns to cover whichever connector is not in use.",
-        detail:
-          "It swivels on the frame rather than sliding off, so neither plug is ever left bare in a bag and neither can be lost. The detents that hold it at each end are moulded into its own inner wall.",
-      },
       "usb-c-shell": {
         summary: "An oval shell, which is what lets the plug go either way up.",
+        detail:
+          "Pressed through the frame's tail plate and standing proud of it, so the back of the drive is a port rather than a cap: an 8.25 × 2.4 mm stadium tube with a rolled lip at the mouth and the tongue set back inside it.",
       },
       "usb-c-tongue": {
         summary: "Twelve pads on each face, wired back through the board.",
@@ -1155,11 +1150,6 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
         summary: "Tell the Type-C port that this is a device, not a supply.",
         detail:
           "Two 5.1 kΩ resistors, one per CC line, and nothing else in the Type-C specification is more important at this end: without them a charger does not know what it is looking at and supplies nothing.",
-      },
-      keyring: {
-        name: "Keyring loop",
-        materialUse: "Nickel-plated steel",
-        summary: "Posts through the end of the cap, so the drive can hang on a ring.",
       },
       pcb: {
         summary: "A four-layer board with a connector on each end.",
@@ -1210,7 +1200,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       "body-upper": {
         summary: "The half with the sensor window in it.",
         detail:
-          "A moulded well for the sensor, with the flange the bezel ring presses into. It is the only casing on the site with a window that is not an opening for a plug, and it is why the module sits a whole millimetre below the surface.",
+          "A moulded well for the sensor, with the flange the bezel ring presses into. It is the only casing on the site with a window that is not an opening for a plug: the sensor's glass stands in the ring's own plane, level with the roof, so a finger runs onto it without finding an edge.",
       },
       "sensor-bezel": {
         detail:
@@ -1341,15 +1331,17 @@ export function configsByFamily(family: PendriveFamily): PendriveConfig[] {
 
 /*
  * Every gap in an assembled drive is somewhere it reads as two objects instead
- * of one, so the parts overlap in the places a real drive overlaps: the two
- * moulding halves share a tenth of a millimetre at the seam, the folded plug
- * shell is pressed a millimetre and a half into the nose it enters, a friction
- * cap grips five millimetres of the shell it covers, and the moulded lanyard eye
- * is part of the same wall it is moulded into. Nothing floats until the explode
- * begins, and the explode then moves the whole lot apart.
+ * of one, so the parts touch in the places a real drive touches: the two
+ * moulding halves meet exactly at the seam plane and a weld lip joins them, the
+ * folded plug shell is pressed a millimetre and a half into the nose it enters,
+ * a friction cap grips five millimetres of the shell it covers, and the moulded
+ * lanyard eye is part of the same wall it is moulded into. Nothing floats until
+ * the explode begins, and the explode then moves the whole lot apart.
+ *
+ * The halves used to overlap by a tenth of a millimetre instead, which left
+ * both outer walls in the same plane along that band and made the seam shimmer
+ * on every drive in the library.
  */
-/** Millimetres the two moulding halves overlap at the seam plane. */
-const SEAM = 0.1;
 /** Wall of the folded plug shell. Three tenths is a real one. */
 const SHELL_WALL = 0.3;
 /** A cap's wall. One millimetre of polycarbonate is what a real cap has. */
@@ -1372,7 +1364,7 @@ const TONGUE_DROP = USB_A_PLUG_TONGUE_DROP;
  * the layout the fixed-body drives use, and the explode carries them on from
  * there.
  */
-const SLIDE_EXTENSION = 10;
+const SLIDE_EXTENSION = 8;
 /**
  * The clip seat in a cap's roof: the clip is pressed against the inside of the
  * top wall, in a recess cut back into it, so nothing stands above the cap.
@@ -1896,8 +1888,13 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
       : pcb.thickness / 2 + nandHeight / 2 + 0.04);
 
   const halfHeight = body.height / 2;
-  /** Each half is a full half-height plus the overlap that closes the seam. */
-  const trayHeight = halfHeight + SEAM;
+  /*
+   * Each half is exactly half the body. The extra tenth of a millimetre of
+   * overlap put the upper half's outer wall and the lower half's in the same
+   * place over a band along the seam, and the two surfaces fought for the same
+   * depth as the drive turned; the weld lip is what closes the joint.
+   */
+  const trayHeight = halfHeight;
 
   /* ---- outer surfaces first, then everything the casing hides ------------ */
   if (config.optional.cap) {
@@ -2550,7 +2547,14 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
   const { body, plug, pcb, capacity: cap } = config;
   const front = dims.front;
   const halfHeight = body.height / 2;
-  const trayHeight = halfHeight + SEAM;
+  /*
+   * Each half is exactly half the body. The two used to overlap by a tenth of a
+   * millimetre at the seam plane, which put the upper half's outer wall and the
+   * lower half's in the same place over a 0.2 mm band: the two surfaces fought
+   * for the same depth and the seam shimmered as the drive turned. The weld lip
+   * is what holds them together now, and nothing doubles up.
+   */
+  const trayHeight = halfHeight;
   const boardFront = dims.boardFront;
   const boardCentre = dims.boardCentre;
   const boardBack = dims.boardBack;
@@ -2569,12 +2573,15 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
   /** The retracting drive's shell sits half a millimetre inside its nose. */
   const plugWall = config.build === "slide" ? 0.5 : 0;
   /**
-   * A push-slide is shown extended: the carriage, the board and the plug all
-   * stand 10 mm further forward than the layout the other drives use, and every
-   * package soldered to that board travels with them. The explode moves them on
-   * again from there.
+   * A push-slide is shown extended: the plug's mouth stands SLIDE_EXTENSION mm
+   * out of the casing's nose, and the board, the carriage and every package
+   * soldered to it travel with it. In the layout the other drives use, that
+   * mouth already sits a whole plug length ahead of the body — that is where a
+   * capped drive's plug goes — so the slide's parts move BACK by the difference
+   * rather than further forward, and the casing stays the length of the body it
+   * is made of.
    */
-  const bodyShift = config.build === "slide" ? -SLIDE_EXTENSION : 0;
+  const bodyShift = config.build === "slide" ? plug.length - SLIDE_EXTENSION : 0;
 
   /**
    * Components are soldered inside the body, never inside the plug shell: a
@@ -2587,7 +2594,10 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
    * nose; a push-slide's board rides 10 mm ahead of the casing, so its packages
    * are measured from the end of the tongue — the last point the shell covers.
    */
-  const noseLimit = config.build === "slide" ? tongueEnd : dims.bodyFront + plugWall;
+  // The shell's crimped back end is the last surface a package may reach: the
+  // sleeve is the only thing allowed inside a plug.
+  const noseLimit =
+    config.build === "slide" ? dims.boardFront + dims.shellLength : dims.bodyFront + plugWall;
   const inBody = (x: number, half: number) =>
     Math.max(noseLimit + half + CLEARANCE, Math.min(boardBack - half - CLEARANCE, x));
 
@@ -2980,25 +2990,44 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
      * is to see the shell, the carriage and the board standing out of the nose.
      */
     const travel = -SLIDE_EXTENSION;
-    const casingLength = plug.length + body.length;
-    const casingCentre = (front + dims.tail) / 2;
-    const casingFront = front;
+    /*
+     * The casing is the body's own length, not the length of the whole drive. It
+     * used to run over the plug as well, so its two halves stood 12 mm proud of
+     * the body under them and the drive read as a lid bolted to a different
+     * object. Both halves are now the same 44 mm moulding, and the plug is the
+     * only part that leaves the nose.
+     */
+    const casingLength = body.length;
+    const casingCentre = dims.bodyCentre;
+    const casingFront = dims.bodyFront;
+
+    // The carriage: the sled the board is mounted on, running in the rails.
+    const carriageLength = 26;
+    const carriageHeight = 1.55;
+    // It starts behind the sleeve's crimped end, so the plug and the sled never
+    // try to occupy the same millimetres of the nose.
+    const carriageCentre = casingFront + 6.5 + carriageLength / 2;
+    const carriageY = TONGUE_DROP - pcb.thickness / 2 - (carriageHeight / 2 - 0.55);
 
     // The rails the carriage rides, and the two notches its pawl locks into.
     const railZ = body.width / 2 - body.wall - 1;
     const railLength = 32;
     const railFrontWorld = casingFront + 1.5;
     const notchDepth = 0.4;
-    const notchExtended = -11.6;
+    // The latch rides on the carriage: its notch is wherever the pawl sits when
+    // the plug is out, and the second one a travel's length behind it.
+    const notchExtended = carriageCentre - carriageLength / 2 + 5 + 2.1;
     const notchRetracted = notchExtended + SLIDE_EXTENSION;
 
     casingsAt(casingLength, casingCentre, 34, {
       /*
-       * A 22 × 2.8 track, not a 22 × 6 hole. The old slot was as wide as the
-       * button's whole pad, so the casing read as open along the top and you
-       * could see the spring underneath; only the 2.4 mm stem needs to pass.
+       * An 18 × 2.6 track, shorter than the button's own flange. The old slot was
+       * as wide as the button's whole pad and longer than the flange that shuts
+       * it, so the casing read as open along the top and you could see the
+       * mechanism underneath; now the flange covers the track at both ends of
+       * its travel and nothing inside is ever visible from above.
        */
-      slot: { length: 22, width: 2.8 },
+      slot: { length: 18, width: 2.6 },
       ribs: false,
       guideRails: {
         width: 2,
@@ -3025,15 +3054,9 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       "plasticBody",
     );
 
-    // The carriage: the sled the board is mounted on, running in the rails.
-    // Its floor is 1 mm thick and its ledges meet the board's underside, so the
-    // board is carried rather than floating above the mechanism.
-    const carriageLength = 26;
-    const carriageHeight = 1.55;
-    // It starts behind the sleeve's flange, so the plug and the sled never try
-    // to occupy the same millimetres of the nose.
-    const carriageCentre = casingFront + 4.1 + carriageLength / 2;
-    const carriageY = TONGUE_DROP - pcb.thickness / 2 - (carriageHeight / 2 - 0.55);
+    // The sled itself. Its floor is 1 mm thick and its ledges meet the board's
+    // underside, so the board is carried rather than floating above the
+    // mechanism.
     push(
       "carriage",
       "carriage",
@@ -3062,7 +3085,9 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
         kind: "sliderButton",
         size: [13.4, 3.2, 5.6],
         ribs: 5,
-        base: { length: 23, width: 7.4, thickness: 0.9 },
+        // Longer than the slot by more than the button travels, so the track is
+        // shut behind it wherever it is pushed.
+        base: { length: 26, width: 7.4, thickness: 0.9 },
       },
       "plasticShell",
     );
@@ -3099,9 +3124,10 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
 
     if (config.optional.lanyardEye) eyeAt(dims.tail + EYE_RADIUS + CLEARANCE, [16, 0, 0]);
 
-    // The plug, standing 10 mm out of the nose: its flange is still inside the
-    // casing, through the bezel's opening, so the drive shows no joint.
-    plugAt(front + 0.5 + dims.shellLength / 2 + travel, [-20, 0, 0]);
+    // The plug, standing SLIDE_EXTENSION mm out of the nose: its flange is still
+    // inside the casing, through the bezel's opening, so the drive shows no
+    // joint where it slides.
+    plugAt(dims.boardFront + bodyShift + dims.shellLength / 2, [-20, 0, 0]);
     boardAt([-12, 0, 0]);
     // The gold layer is printed on the tongue, so it keeps the board's travel
     // along the drive; only its own small lift makes it a cascade step of its
@@ -3140,21 +3166,31 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
        * old ring was centred behind the tail with the pin a millimetre off its
        * hole, which is why it read as a detached washer in mid-air.
        */
-      const loopX = dims.tail + EYE_RADIUS - 0.6;
+      /*
+       * A hinged loop, not a washer on an axle. The ring grows out of the tail
+       * by its own rim, and the pin is a hinge pin through that rim: it sits at
+       * the loop's near edge, where a knuckle would be, so the hole in the
+       * middle stays open for a keyring. The old pin ran through the centre of
+       * the loop's hole, which read as a wheel on an axle rather than a loop
+       * that turns, and it sat on the casing's centreline where half of it was
+       * buried in the moulding.
+       */
+      const loopRadius = 3.2;
+      const loopX = dims.tail + loopRadius + 0.2;
       push(
         "retaining-loop",
         "retaining-loop",
         [loopX, 0, 0],
         [30, 0, 0],
-        { kind: "torus", radius: EYE_RADIUS, tube: 1.1 },
+        { kind: "torus", radius: loopRadius, tube: 1 },
         "plasticBody",
       );
       push(
         "loop-pin",
         "loop-pin",
-        [loopX, 0, 0],
+        [dims.tail + 0.2, 0, 0],
         [20, 2, 0],
-        { kind: "cylinder", radius: 0.85, height: 5, axis: "z" },
+        { kind: "cylinder", radius: 0.55, height: 4.8, axis: "z" },
         "metalShell",
       );
     }
@@ -3258,7 +3294,18 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
   /*  Two connectors on one board: the Ultra Dual Drive                 */
   /* ------------------------------------------------------------------ */
   if (config.build === "dual") {
-    const cShellX = boardBack + 2.75;
+    /*
+     * The Type-C plug leaves through the tail, not out of a cap. Its mouth is
+     * the +X end, so the shell stands 7.5 mm proud of the frame and the tongue
+     * sits inside it with its pads facing the port; the shell's crimped end is
+     * pressed through the frame's own tail plate, which is the only way the two
+     * connectors can share one board.
+     */
+    const cLength = 8;
+    const cMouth = dims.tail + 7.5;
+    const cShellX = cMouth - cLength / 2;
+    const cTongueLength = 7.5;
+    const cTongueX = cMouth - 0.9 - cTongueLength / 2;
     push(
       "outer-shell",
       "metal-frame",
@@ -3291,42 +3338,25 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       { kind: "carriage", size: [body.length - 4, 3, pcb.width + 1.6], rails: true, seat: true },
       "plasticBody",
     );
-    // A full-section rotating cover, not a small tube round the plug: it closes
-    // the whole tail, so the wide end of the board and the Type-C shell are
-    // hidden behind a finished cap instead of showing inside an open frame.
-    capAt(dims.tail + 4.5, 9, [46, 0, 0], "-x", [9.7, 20.4]);
     plugAt(front + dims.shellLength / 2, [-26, 0, 0]);
     push(
       "usb-c-shell",
       "usb-c-shell",
       [cShellX, 0.45, 0],
       [36, 0, 0],
-      { kind: "cShell", length: 8.5, height: 2.4, width: 8.25, wall: 0.25 },
+      { kind: "cShell", length: cLength, height: 2.4, width: 8.25, wall: 0.25 },
       "metalShell",
     );
     push(
       "usb-c-tongue",
       "usb-c-tongue",
-      // Bonded onto the board's tip, standing on its top face so the two do
-      // not share the same millimetre.
-      [cShellX - 3.75, TONGUE_DROP + pcb.thickness / 2 + 0.4, 0],
+      // Inside the shell and short of its mouth, on the shell's own centreline:
+      // a Type-C tongue is a paddle of its own, not the end of the board, so it
+      // sits level in the oval bore rather than low on the board's top face.
+      [cTongueX, 0.45, 0],
       [30, 0, 0],
-      { kind: "cTongue", length: 7.5, width: 8, thickness: 0.8, contacts: 12 },
+      { kind: "cTongue", length: cTongueLength, width: 8, thickness: 0.8, contacts: 12 },
       "epoxy",
-    );
-    // A loop posted through the end cap. It hangs off the cap's closed face
-    // with a hair of clearance rather than floating behind it: the old flat
-    // washer sat two millimetres clear of the cap and read as a loose part.
-    push(
-      "keyring",
-      "keyring-hole",
-      // The washer overlaps the cap's closed face by half a millimetre instead
-      // of hanging a hair behind it: a tenth of a millimetre of air read as a
-      // loose part at every camera angle.
-      [dims.tail + 11.2, 0, 0],
-      [48, 0, 0],
-      { kind: "torus", radius: 2.2, tube: 0.7 },
-      "steelBrushed",
     );
     boardAt([22, 0, 0]);
     contactsAt(dims.boardFront + USB_A_PLUG.contactLength / 2, [22, 8, 0]);
@@ -3360,7 +3390,14 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
   /* ------------------------------------------------------------------ */
   if (config.build === "biometric") {
     const sensorX = dims.bodyCentre;
-    const sensorY = halfHeight - 2.2;
+    /*
+     * The sensor is level with the casing, not sunk inside it: a fingerprint
+     * reader is a pad you lay a finger on, so its glass stands in the roof's
+     * own plane inside the trim ring, with nothing around it to catch a finger-
+     * nail. The ring is flush too, and the two are 0.02 mm apart so neither
+     * fights the other for the same depth.
+     */
+    const sensorY = halfHeight - 1.13;
     casingsAt(body.length, dims.bodyCentre, 34);
     // A trim ring that laps onto the casing instead of a flat plate set into
     // the hole: it covers the window's edges and stands a third of a millimetre
@@ -3368,7 +3405,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     push(
       "sensor-bezel",
       "sensor-bezel",
-      [sensorX, halfHeight - 0.25, 0],
+      [sensorX, halfHeight - 0.56, 0],
       [0, 18, 0],
       {
         kind: "ring",

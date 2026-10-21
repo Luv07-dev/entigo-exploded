@@ -33,6 +33,8 @@ const SPEC = {
   contactWidth: USB_A_PLUG.contactWidth,
   contactLength: USB_A_PLUG.contactLength,
   contactThickness: 0.1,
+  // The two stamped windows in the top face, read from the drives' own spec.
+  window: USB_A_PLUG.window,
 };
 
 /* -------------------------------------------------------------------------- */
@@ -274,6 +276,47 @@ export function buildUsbPlug({ mouthZ, bottomY, centerX }) {
   for (let i = 0; i < endRing.length; i++) {
     const j = (i + 1) % endRing.length;
     tongue.tri([centerX, cy, endZ], endRing[i], endRing[j], [0, 0, -1]);
+  }
+
+  /* ---- the stamped windows in the top face ---- */
+  /*
+   * Two rectangular openings side by side near the mouth, where a port's spring
+   * fingers come down onto the sleeve. The floor of each is black and sits a
+   * hundredth of a millimetre above the steel, so the two never share a depth;
+   * the pressed rim around it is a bright lip on the same sheet.
+   */
+  {
+    const top = bottomY + height;
+    const win = SPEC.window;
+    const zc = zFront + win.inset;
+    const hx = win.length / 2;
+    const hz = win.width / 2;
+    for (const dx of [-win.pitch / 2, win.pitch / 2]) {
+      const x = centerX + dx;
+      tongue.quad(
+        [x - hx, top + 0.012, zc - hz],
+        [x + hx, top + 0.012, zc - hz],
+        [x + hx, top + 0.012, zc + hz],
+        [x - hx, top + 0.012, zc + hz],
+        [0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0],
+      );
+      // The rim: four flat bars around the opening, a thousandth above the
+      // sheet so the lip reads without striping against it.
+      const y = top + 0.02;
+      const o = 0.16;
+      const bars = [
+        [x - hx - o, zc - hz - o, x + hx + o, zc - hz],
+        [x - hx - o, zc + hz, x + hx + o, zc + hz + o],
+        [x - hx - o, zc - hz, x - hx, zc + hz],
+        [x + hx, zc - hz, x + hx + o, zc + hz],
+      ];
+      for (const [x0, z0, x1, z1] of bars) {
+        shell.quad(
+          [x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1],
+          [0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0],
+        );
+      }
+    }
   }
 
   /* ---- four gold pads on the tongue's upper face ---- */
