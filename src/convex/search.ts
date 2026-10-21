@@ -286,9 +286,13 @@ export const driveSearch = action({
   returns: resultValidator,
   handler: async (_ctx, args) => {
     const query = tidy(args.query).slice(0, 160);
+    // The keys arrive under whichever name the deployment's key store uses:
+    // the Custom Search key is filed as SEARCH_API_KEY on the hosted project.
     const cseKey =
-      process.env.GOOGLE_SEARCH_API_KEY ?? process.env.NONPROD_APPLE_DEVICE_SEARCH_KEY;
-    const engine = process.env.GOOGLE_SEARCH_ENGINE_ID;
+      process.env.GOOGLE_SEARCH_API_KEY ??
+      process.env.SEARCH_API_KEY ??
+      process.env.NONPROD_APPLE_DEVICE_SEARCH_KEY;
+    const engine = process.env.GOOGLE_SEARCH_ENGINE_ID ?? process.env.GOOGLE_CSE_ID;
     const serperKey = process.env.SERPER_API_KEY;
     const geminiKey = process.env.GEMINI_API_KEY ?? cseKey;
     const configured = Boolean(cseKey || serperKey || geminiKey);
