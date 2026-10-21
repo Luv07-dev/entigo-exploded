@@ -127,7 +127,9 @@ class EntigoMouseViewer{
     // The drives' own surfaces for a plug: nickel-plated steel and gold-flashed
     // copper. The baked mouse used a lighter, glossier chrome that blew out to
     // white in the viewer's studio light.
-    shell.mat={c:[0.706,0.726,0.753],m:1,r:0.35,cc:0,e:[0,0,0],es:0};
+    shell.mat={c:[0.62,0.64,0.68],m:1,r:0.42,cc:0,e:[0,0,0],es:0};
+    // A black insulator under the pads, so the mouth does not end in a mirror.
+    tongue.mat={c:[0.05,0.055,0.062],m:0,r:0.55,cc:0.12,e:[0,0,0],es:0};
     contacts.mat={c:[0.788,0.647,0.345],m:1,r:0.25,cc:0,e:[0,0,0],es:0};
     this._uploadMesh(shell,plug.shell);this._uploadMesh(tongue,plug.tongue);this._uploadMesh(contacts,plug.contacts);
   }

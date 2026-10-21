@@ -230,15 +230,6 @@ export function buildUsbPlug({ mouthZ, bottomY, centerX }) {
   // plane and cannot stripe against each other.
   rim(bands[1].ring, zBack - 0.03, inner, zBack - 0.03, 1);
 
-  // End wall: the bore is closed just behind the tongue, so looking into the
-  // mouth shows a plug and not a tunnel through the model to the scene beyond.
-  const endZ = zBack - 0.55;
-  const endRing = ringAt(inner, endZ);
-  for (let i = 0; i < endRing.length; i++) {
-    const j = (i + 1) % endRing.length;
-    shell.tri([centerX, cy, endZ], endRing[i], endRing[j], [0, 0, -1]);
-  }
-
   /* ---- the tongue: a plate on the floor of the bore ---- */
   const tongue = mesh();
   const tW = SPEC.tongueWidth;
@@ -274,6 +265,16 @@ export function buildUsbPlug({ mouthZ, bottomY, centerX }) {
   };
   cap(tTop, 1);
   cap(tBottom, -1);
+
+  // The back of the bore: a dark insulator, not a plate of steel. It belongs to
+  // the tongue's material because a metal wall there is what made the mouth
+  // read as a bright box with a white slab in it.
+  const endZ = zBack - 0.55;
+  const endRing = ringAt(inner, endZ);
+  for (let i = 0; i < endRing.length; i++) {
+    const j = (i + 1) % endRing.length;
+    tongue.tri([centerX, cy, endZ], endRing[i], endRing[j], [0, 0, -1]);
+  }
 
   /* ---- four gold pads on the tongue's upper face ---- */
   const contacts = mesh();
