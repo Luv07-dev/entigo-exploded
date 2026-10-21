@@ -1,6 +1,7 @@
 /* Entigo mouse viewer — dependency-free WebGL2. Loads models registered on window.EntigoMice.
    Glossy PBR-style shading with a procedural studio environment, orbit camera, explode animation, part picking. */
 'use strict';
+import { buildUsbPlug } from './plug.js';
 const VS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor;
@@ -98,15 +99,42 @@ class EntigoMouseViewer{
       const bn=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bn);gl.bufferData(gl.ARRAY_BUFFER,S.n,gl.STATIC_DRAW);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.BYTE,true,0,0);
       const bi=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bi);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,S.i,gl.STATIC_DRAW);gl.bindVertexArray(null);
       const I=S.i;
-      // Centre of this part in model space: the mean of its own vertices. The label
-      // that names a part is anchored here, so it sits on the piece and not on the
-      // middle of the whole mouse.
-      let mx=0,my=0,mz=0;for(let j=0;j<nv;j++){mx+=Q[j*3];my+=Q[j*3+1];mz+=Q[j*3+2]}
+      // Centre and extent of this part in model space: the mean and the box of its
+      // own vertices. The label that names a part is anchored at the centre, and the
+      // plug is rebuilt inside the box the baked shell occupied.
+      let mx=0,my=0,mz=0,bx0=1e9,by0=1e9,bz0=1e9,bx1=-1e9,by1=-1e9,bz1=-1e9;
+      for(let j=0;j<nv;j++){const qx=Q[j*3],qy=Q[j*3+1],qz=Q[j*3+2];mx+=qx;my+=qy;mz+=qz;if(qx<bx0)bx0=qx;if(qx>bx1)bx1=qx;if(qy<by0)by0=qy;if(qy>by1)by1=qy;if(qz<bz0)bz0=qz;if(qz>bz1)bz1=qz}
+      const mnm=this.model.mn,szm=this.model.sz;
       const um=[mx/nv/65535,my/nv/65535,mz/nv/65535];
-      const center=[this.model.mn[0]+um[0]*this.model.sz[0],this.model.mn[1]+um[1]*this.model.sz[1],this.model.mn[2]+um[2]*this.model.sz[2]];
-      this.parts.push({name:pt.n,group:pt.g,mat:pt.mat,off:pt.off,delay:pt.dl||0,vao,count:I.length,type:I instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,hidden:false,id:this.parts.length,center})}
+      const center=[mnm[0]+um[0]*szm[0],mnm[1]+um[1]*szm[1],mnm[2]+um[2]*szm[2]];
+      const box={min:[mnm[0]+bx0/65535*szm[0],mnm[1]+by0/65535*szm[1],mnm[2]+bz0/65535*szm[2]],max:[mnm[0]+bx1/65535*szm[0],mnm[1]+by1/65535*szm[1],mnm[2]+bz1/65535*szm[2]]};
+      this.parts.push({name:pt.n,group:pt.g,mat:pt.mat,off:pt.off,delay:pt.dl||0,vao,count:I.length,type:I instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,hidden:false,id:this.parts.length,center,box,buffers:[bp2,bn,bi]})}
+    this._upgradePlug();
     this.dist=model.fitDist||260;this.target=model.target||[0,20,0];if(model.view){this.yaw=model.view[0];this.pitch=model.view[1]}this._dirty=true;return this}
-  dispose(){const gl=this.gl;for(const p of this.parts)gl.deleteVertexArray(p.vao);this.parts=[]}
+  dispose(){const gl=this.gl;for(const p of this.parts){gl.deleteVertexArray(p.vao);if(p.buffers)for(const b of p.buffers)gl.deleteBuffer(b)}this.parts=[]}
+  /**
+   * Replace the baked Type-A plug with the same folded sleeve, tongue and pads the
+   * drives use. The baked parts are kept in place — same names, groups, explode
+   * vectors and materials — so the parts list, teardown order and picking are
+   * untouched; only their geometry is rebuilt, at full precision.
+   */
+  _upgradePlug(){
+    const find=n=>this.parts.find(p=>p.name===n);
+    const shell=find('USB-A connector shell'),tongue=find('USB-A tongue'),contacts=find('USB-A gold contacts');
+    if(!shell||!tongue||!contacts||!shell.box)return;
+    const b=shell.box;
+    const plug=buildUsbPlug({mouthZ:b.min[2],bottomY:b.min[1],centerX:(b.min[0]+b.max[0])/2});
+    this._uploadMesh(shell,plug.shell);this._uploadMesh(tongue,plug.tongue);this._uploadMesh(contacts,plug.contacts);
+  }
+  /** Swap one part's geometry for a mesh in model millimetres. */
+  _uploadMesh(p,mesh){
+    const gl=this.gl;const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+    const bp=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bp);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
+    const bn=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bn);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.STATIC_DRAW);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.BYTE,true,0,0);
+    const bi=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bi);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.indices,gl.STATIC_DRAW);
+    gl.bindVertexArray(null);gl.deleteVertexArray(p.vao);
+    if(p.buffers)for(const b of p.buffers)gl.deleteBuffer(b);
+    p.vao=vao;p.count=mesh.indices.length;p.type=gl.UNSIGNED_INT;p.mn=[0,0,0];p.sz=[1,1,1];p.buffers=[bp,bn,bi];this._dirty=true}
   setExplode(t){this.explode=Math.max(0,Math.min(1,t));this._dirty=true}
   /** Slower, eased explode for a one-off jump (a button, a deep link). */
   animateExplode(to,ms=1400){const from=this.explode,t0=performance.now();const step=()=>{const k=Math.min(1,(performance.now()-t0)/ms);this.explode=from+(to-from)*(k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2);this._dirty=true;if(k<1)requestAnimationFrame(step)};step()}
@@ -143,6 +171,9 @@ class EntigoMouseViewer{
     const D=this.dist*(1+(this.model&&this.model.exZoom!=null?this.model.exZoom:0.42)*this.explode),ty=this.target[1]-(this.model&&this.model.exLift!=null?this.model.exLift:10)*this.explode;const tg=[this.target[0],ty,this.target[2]];const cp=Math.cos(this.pitch),sp=Math.sin(this.pitch);const cam=[tg[0]+D*cp*Math.sin(this.yaw),tg[1]+D*sp,tg[2]+D*cp*Math.cos(this.yaw)];
     const P=M4.persp(this.opts.fov*Math.PI/180,w/h,10,3000),V=M4.look(cam,tg,[0,1,0]);this._cam=cam;return {vp:M4.mul(P,V),w,h}}
   _draw(prog,id){const gl=this.gl;for(const p of this.parts){if(p.hidden)continue;const o=this._offsets(p);
+      // Baked parts live in the model's box; a rebuilt part carries its own (the
+      // plug uses millimetres directly, so its small features survive).
+      const mn=p.mn||this.model.mn,sz=p.sz||this.model.sz;gl.uniform3f(prog.u.uMin,mn[0],mn[1],mn[2]);gl.uniform3f(prog.u.uSize,sz[0],sz[1],sz[2]);
       gl.uniform3f(prog.u.uOff,o[0],o[1],o[2]);
       if(id){const k=p.id+1;gl.uniform3f(prog.u.uId,(k&255)/255,((k>>8)&255)/255,((k>>16)&255)/255)}
       else{const m=p.mat;gl.uniform3f(prog.u.uCol,m.c[0],m.c[1],m.c[2]);gl.uniform1f(prog.u.uMetal,m.m);gl.uniform1f(prog.u.uRough,m.r);gl.uniform1f(prog.u.uCC,m.cc);gl.uniform3f(prog.u.uEm,m.e[0],m.e[1],m.e[2]);gl.uniform1f(prog.u.uEmS,m.es);gl.uniform1f(prog.u.uHi,(p.id===this.hover||p.id===this.selected)?0.35:0)}

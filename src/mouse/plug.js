@@ -1,0 +1,286 @@
+/* Entigo mouse plug — a USB Type-A plug built from the library's own spec.
+ *
+ * The scanned mice ship with their plug baked into the model file. That mesh is
+ * a solid 12 × 4.5 mm block with a slab tongue and one flat gold plate, and its
+ * vertices are quantised to ten bits across a 250 mm model, so the plug cannot
+ * be any finer than a quarter of a millimetre. The drives on the same site draw
+ * their plug from USB_A_PLUG in src/lib/usb-a-plug.ts: a folded 0.3 mm sleeve
+ * with an open bore, a tongue lying on the floor of it and four separate pads.
+ *
+ * This module builds that plug as plain triangle data — no three, no textures —
+ * so the standalone viewer can swap it in for the baked one at load time. Every
+ * number comes from the same spec the drives use; only the placement (where the
+ * plug sits on this particular cable) is read from the model.
+ */
+import { USB_A_PLUG, USB_A_PLUG_TONGUE_STACK } from "../lib/usb-a-plug";
+
+const SPEC = {
+  width: USB_A_PLUG.width,
+  height: USB_A_PLUG.height,
+  length: USB_A_PLUG.length,
+  wall: USB_A_PLUG.wall,
+  corner: USB_A_PLUG.corner,
+  // 0.1 mm of air to each bore wall: a board that exactly matched the bore would
+  // share a face with it and stripe when the two are drawn at the same depth.
+  tongueWidth: USB_A_PLUG.tongueWidth - 0.2,
+  tongueStack: USB_A_PLUG_TONGUE_STACK,
+  tongueClearance: USB_A_PLUG.tongueClearance,
+  tongueSetback: USB_A_PLUG.tongueSetback,
+  // The sleeve, less the nose setback and the end wall behind the tongue.
+  tongueLength: USB_A_PLUG.length - USB_A_PLUG.tongueSetback - 0.7,
+  contactCount: USB_A_PLUG.contactCount,
+  contactPitch: USB_A_PLUG.contactPitch,
+  contactWidth: USB_A_PLUG.contactWidth,
+  contactLength: USB_A_PLUG.contactLength,
+  contactThickness: 0.1,
+};
+
+/* -------------------------------------------------------------------------- */
+/*  Small mesh builder                                                        */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Two int8 per normal, octahedral: the same packing the baked models use, which
+ * the viewer's shader decodes with `1 - |x| - |y|` and a fold below the equator.
+ */
+function packNormal(x, y, z) {
+  const l = Math.hypot(x, y, z) || 1;
+  x /= l;
+  y /= l;
+  z /= l;
+  const d = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1;
+  let u = x / d;
+  let v = y / d;
+  if (z < 0) {
+    const su = u < 0 ? -1 : 1;
+    const sv = v < 0 ? -1 : 1;
+    const uu = (1 - Math.abs(v)) * su;
+    const vv = (1 - Math.abs(u)) * sv;
+    u = uu;
+    v = vv;
+  }
+  const q = (n) => Math.max(-127, Math.min(127, Math.round(n * 127)));
+  return [q(u), q(v)];
+}
+
+function mesh() {
+  const positions = [];
+  const normals = [];
+  const indices = [];
+  const n = { length: 0 };
+
+  const vertex = (p, nrm) => {
+    positions.push(p[0], p[1], p[2]);
+    normals.push(...packNormal(nrm[0], nrm[1], nrm[2]));
+    return n.length++;
+  };
+
+  /** A quad with explicit corner normals; winding is fixed against their mean. */
+  const quad = (p0, p1, p2, p3, n0, n1, n2, n3) => {
+    const ax = p1[0] - p0[0], ay = p1[1] - p0[1], az = p1[2] - p0[2];
+    const bx = p2[0] - p0[0], by = p2[1] - p0[1], bz = p2[2] - p0[2];
+    const cx = ay * bz - az * by;
+    const cy = az * bx - ax * bz;
+    const cz = ax * by - ay * bx;
+    const mx = (n0[0] + n1[0] + n2[0] + n3[0]) / 4;
+    const my = (n0[1] + n1[1] + n2[1] + n3[1]) / 4;
+    const mz = (n0[2] + n1[2] + n2[2] + n3[2]) / 4;
+    const flip = cx * mx + cy * my + cz * mz < 0;
+    const P = flip ? [p0, p3, p2, p1] : [p0, p1, p2, p3];
+    const N = flip ? [n0, n3, n2, n1] : [n0, n1, n2, n3];
+    const a = vertex(P[0], N[0]);
+    const b = vertex(P[1], N[1]);
+    const c = vertex(P[2], N[2]);
+    const d = vertex(P[3], N[3]);
+    indices.push(a, b, c, a, c, d);
+  };
+
+  /** A triangle with one normal; winding is fixed the same way. */
+  const tri = (p0, p1, p2, nrm) => {
+    const ax = p1[0] - p0[0], ay = p1[1] - p0[1], az = p1[2] - p0[2];
+    const bx = p2[0] - p0[0], by = p2[1] - p0[1], bz = p2[2] - p0[2];
+    const cx = ay * bz - az * by;
+    const cy = az * bx - ax * bz;
+    const cz = ax * by - ay * bx;
+    const flip = cx * nrm[0] + cy * nrm[1] + cz * nrm[2] < 0;
+    const P = flip ? [p0, p2, p1] : [p0, p1, p2];
+    const a = vertex(P[0], nrm);
+    const b = vertex(P[1], nrm);
+    const c = vertex(P[2], nrm);
+    indices.push(a, b, c);
+  };
+
+  return {
+    quad,
+    tri,
+    done: () => ({
+      positions: new Float32Array(positions),
+      normals: new Int8Array(normals),
+      indices: new Uint32Array(indices),
+    }),
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Profiles                                                                  */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A rounded rectangle as an ordered ring of points and outward normals, in the
+ * XY plane. The straight runs fall out of the corner arcs: each arc ends where
+ * the flat face begins, so consecutive points already describe the edge.
+ */
+function roundedRect(width, height, radius, segments = 4) {
+  const hw = width / 2;
+  const hh = height / 2;
+  const r = Math.max(0.001, Math.min(radius, hw, hh));
+  const corners = [
+    [hw - r, hh - r, 0],
+    [-(hw - r), hh - r, Math.PI / 2],
+    [-(hw - r), -(hh - r), Math.PI],
+    [hw - r, -(hh - r), Math.PI * 1.5],
+  ];
+  const ring = [];
+  for (const [cx, cy, a0] of corners) {
+    for (let i = 0; i <= segments; i++) {
+      const a = a0 + (Math.PI / 2) * (i / segments);
+      const nx = Math.cos(a);
+      const ny = Math.sin(a);
+      ring.push({ x: cx + nx * r, y: cy + ny * r, nx, ny });
+    }
+  }
+  return ring;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Plug                                                                      */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Build the three meshes that make up a plug, in model millimetres.
+ *
+ * `mouthZ` is the front face along −Z, `bottomY` the underside of the sleeve and
+ * `centerX` the middle of the bore — all read from the baked shell so the new
+ * plug sits exactly where the old one did, on this model's cable.
+ */
+export function buildUsbPlug({ mouthZ, bottomY, centerX }) {
+  const { width, height, length, wall, corner } = SPEC;
+  const zFront = mouthZ;
+  const zBack = mouthZ + length;
+  const cy = bottomY + height / 2;
+
+  /* ---- the folded sleeve: outer wall, bore, and the two rims ---- */
+  const shell = mesh();
+  // Both rings carry the same number of points: the rims pair them up one for one.
+  const outer = roundedRect(width, height, corner, 4);
+  const inner = roundedRect(width - wall * 2, height - wall * 2, Math.max(0.03, corner - 0.2), 4);
+
+  const ringOut = (r, z, sign) =>
+    r.map((p) => [centerX + p.x, cy + p.y, z]);
+  const ringOutN = (r, sign) =>
+    r.map((p) => [p.nx * sign, p.ny * sign, 0]);
+
+  // Outer wall, facing out; bore facing in.
+  for (const [ring, z0, z1, sign] of [
+    [outer, zFront, zBack, 1],
+    [inner, zFront, zBack, -1],
+  ]) {
+    const A = ringOut(ring, z0);
+    const B = ringOut(ring, z1);
+    const N = ringOutN(ring, sign);
+    for (let i = 0; i < ring.length; i++) {
+      const j = (i + 1) % ring.length;
+      shell.quad(A[i], A[j], B[j], B[i], N[i], N[j], N[j], N[i]);
+    }
+  }
+
+  // Mouth rim (faces −Z) and back rim (faces +Z), each an annulus between the
+  // two profiles. The inner profile is walked the same way; its normals are
+  // irrelevant here because the rim's normal is the axis.
+  const frontOut = ringOut(outer, zFront);
+  const frontIn = ringOut(inner, zFront);
+  const backOut = ringOut(outer, zBack);
+  const backIn = ringOut(inner, zBack);
+  for (let i = 0; i < outer.length; i++) {
+    const j = (i + 1) % outer.length;
+    shell.quad(frontOut[i], frontOut[j], frontIn[j], frontIn[i],
+      [0, 0, -1], [0, 0, -1], [0, 0, -1], [0, 0, -1]);
+    shell.quad(backOut[i], backOut[j], backIn[j], backIn[i],
+      [0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1]);
+  }
+
+  // End wall: the bore is closed just behind the tongue, so looking into the
+  // mouth shows a plug and not a tunnel through the model to the scene beyond.
+  const endZ = zBack - 0.55;
+  const endRing = ringOut(inner, endZ);
+  for (let i = 0; i < endRing.length; i++) {
+    const j = (i + 1) % endRing.length;
+    shell.tri([centerX, cy, endZ], endRing[i], endRing[j], [0, 0, -1]);
+  }
+
+  /* ---- the tongue: a plate on the floor of the bore ---- */
+  const tongue = mesh();
+  const tW = SPEC.tongueWidth;
+  const tL = SPEC.tongueLength;
+  const tBottom = bottomY + wall + SPEC.tongueClearance;
+  const tTop = tBottom + SPEC.tongueStack;
+  const tFront = zFront + SPEC.tongueSetback;
+  const tCenterZ = tFront + tL / 2;
+  const tongueRing = roundedRect(tW, tL, 0.4, 4);
+
+  // Sides: the ring lives in (x, z); its normals point away from the plate.
+  const sideA = tongueRing.map((p) => [centerX + p.x, tBottom, tCenterZ + p.y]);
+  const sideB = tongueRing.map((p) => [centerX + p.x, tTop, tCenterZ + p.y]);
+  const sideN = tongueRing.map((p) => [p.nx, 0, p.ny]);
+  for (let i = 0; i < tongueRing.length; i++) {
+    const j = (i + 1) % tongueRing.length;
+    tongue.quad(sideA[i], sideA[j], sideB[j], sideB[i],
+      sideN[i], sideN[j], sideN[j], sideN[i]);
+  }
+
+  // Caps: a fan from the centre. The profile is convex, so a fan is enough.
+  const cap = (y, ny) => {
+    const centre = [centerX, y, tCenterZ];
+    for (let i = 0; i < tongueRing.length; i++) {
+      const j = (i + 1) % tongueRing.length;
+      tongue.tri(
+        centre,
+        [centerX + tongueRing[i].x, y, tCenterZ + tongueRing[i].y],
+        [centerX + tongueRing[j].x, y, tCenterZ + tongueRing[j].y],
+        [0, ny, 0],
+      );
+    }
+  };
+  cap(tTop, 1);
+  cap(tBottom, -1);
+
+  /* ---- four gold pads on the tongue's upper face ---- */
+  const contacts = mesh();
+  const { contactCount, contactPitch, contactWidth, contactLength, contactThickness } = SPEC;
+  const padY0 = tTop - 0.02;
+  const padY1 = tTop + contactThickness - 0.02;
+  const padZ0 = tFront + 0.35;
+  const padZ1 = padZ0 + contactLength;
+  for (let i = 0; i < contactCount; i++) {
+    const x = centerX + (i - (contactCount - 1) / 2) * contactPitch;
+    const x0 = x - contactWidth / 2;
+    const x1 = x + contactWidth / 2;
+    // Top, bottom and the four rims, as six flat quads.
+    contacts.quad([x0, padY1, padZ0], [x1, padY1, padZ0], [x1, padY1, padZ1], [x0, padY1, padZ1],
+      [0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]);
+    contacts.quad([x0, padY0, padZ0], [x1, padY0, padZ0], [x1, padY0, padZ1], [x0, padY0, padZ1],
+      [0, -1, 0], [0, -1, 0], [0, -1, 0], [0, -1, 0]);
+    contacts.quad([x0, padY0, padZ0], [x1, padY0, padZ0], [x1, padY1, padZ0], [x0, padY1, padZ0],
+      [0, 0, -1], [0, 0, -1], [0, 0, -1], [0, 0, -1]);
+    contacts.quad([x0, padY0, padZ1], [x1, padY0, padZ1], [x1, padY1, padZ1], [x0, padY1, padZ1],
+      [0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1]);
+    contacts.quad([x0, padY0, padZ0], [x0, padY0, padZ1], [x0, padY1, padZ1], [x0, padY1, padZ0],
+      [-1, 0, 0], [-1, 0, 0], [-1, 0, 0], [-1, 0, 0]);
+    contacts.quad([x1, padY0, padZ0], [x1, padY0, padZ1], [x1, padY1, padZ1], [x1, padY1, padZ0],
+      [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]);
+  }
+
+  return { shell: shell.done(), tongue: tongue.done(), contacts: contacts.done() };
+}
+
+export const USB_PLUG_SPEC = SPEC;
