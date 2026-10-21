@@ -169,50 +169,71 @@ export function buildUsbPlug({ mouthZ, bottomY, centerX }) {
   const zBack = mouthZ + length;
   const cy = bottomY + height / 2;
 
-  /* ---- the folded sleeve: outer wall, bore, and the two rims ---- */
+  /* ---- the folded sleeve: outer wall, bore, and the rims ---- */
   const shell = mesh();
   // Both rings carry the same number of points: the rims pair them up one for one.
-  const outer = roundedRect(width, height, corner, 4);
   const inner = roundedRect(width - wall * 2, height - wall * 2, Math.max(0.03, corner - 0.2), 4);
 
-  const ringOut = (r, z, sign) =>
-    r.map((p) => [centerX + p.x, cy + p.y, z]);
-  const ringOutN = (r, sign) =>
-    r.map((p) => [p.nx * sign, p.ny * sign, 0]);
+  const ringAt = (r, z) => r.map((p) => [centerX + p.x, cy + p.y, z]);
+  const ringNormals = (r, sign) => r.map((p) => [p.nx * sign, p.ny * sign, 0]);
 
-  // Outer wall, facing out; bore facing in.
-  for (const [ring, z0, z1, sign] of [
-    [outer, zFront, zBack, 1],
-    [inner, zFront, zBack, -1],
-  ]) {
-    const A = ringOut(ring, z0);
-    const B = ringOut(ring, z1);
-    const N = ringOutN(ring, sign);
+  /*
+   * The drive's sleeve, band for band: a 0.15 mm lead-in at the mouth — the lip
+   * that lets a plug find a port instead of catching on it — then the straight
+   * 12 × 4.5 run. The drive's proud back flange is what sits inside its casing;
+   * here the moulded boot is the casing over that end, so the sleeve stops at
+   * the boot face and the two meet flush.
+   */
+  const lead = Math.min(0.15, wall * 0.6, corner * 0.6);
+  const bands = [
+    { z0: zFront, z1: zFront + lead, ring: roundedRect(width - lead * 2, height - lead * 2, Math.max(0.05, corner - lead), 4) },
+    { z0: zFront + lead, z1: zBack, ring: roundedRect(width, height, corner, 4) },
+  ];
+
+  for (const { z0, z1, ring } of bands) {
+    const A = ringAt(ring, z0);
+    const B = ringAt(ring, z1);
+    const N = ringNormals(ring, 1);
     for (let i = 0; i < ring.length; i++) {
       const j = (i + 1) % ring.length;
       shell.quad(A[i], A[j], B[j], B[i], N[i], N[j], N[j], N[i]);
     }
   }
 
-  // Mouth rim (faces −Z) and back rim (faces +Z), each an annulus between the
-  // two profiles. The inner profile is walked the same way; its normals are
-  // irrelevant here because the rim's normal is the axis.
-  const frontOut = ringOut(outer, zFront);
-  const frontIn = ringOut(inner, zFront);
-  const backOut = ringOut(outer, zBack);
-  const backIn = ringOut(inner, zBack);
-  for (let i = 0; i < outer.length; i++) {
-    const j = (i + 1) % outer.length;
-    shell.quad(frontOut[i], frontOut[j], frontIn[j], frontIn[i],
-      [0, 0, -1], [0, 0, -1], [0, 0, -1], [0, 0, -1]);
-    shell.quad(backOut[i], backOut[j], backIn[j], backIn[i],
-      [0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1]);
+  // The bore, facing inward, from the mouth all the way to the end wall.
+  {
+    const A = ringAt(inner, zFront);
+    const B = ringAt(inner, zBack);
+    const N = ringNormals(inner, -1);
+    for (let i = 0; i < inner.length; i++) {
+      const j = (i + 1) % inner.length;
+      shell.quad(A[i], A[j], B[j], B[i], N[i], N[j], N[j], N[i]);
+    }
   }
+
+  /** An annulus at one z, between two rings, facing forward (−Z) or back (+Z). */
+  const rim = (outerRing, outerZ, innerRing, innerZ, nz) => {
+    const O = ringAt(outerRing, outerZ);
+    const I = ringAt(innerRing, innerZ);
+    const n = [0, 0, nz];
+    for (let i = 0; i < O.length; i++) {
+      const j = (i + 1) % O.length;
+      shell.quad(O[i], O[j], I[j], I[i], n, n, n, n);
+    }
+  };
+
+  // Mouth: the lead-in face between the drawn-in outer ring and the bore.
+  rim(bands[0].ring, bands[0].z0, inner, zFront, -1);
+  // The step where the lead-in meets the straight run.
+  rim(bands[1].ring, bands[1].z0, bands[0].ring, bands[1].z0, -1);
+  // The back is closed 0.03 mm inside the boot face, so the two never share a
+  // plane and cannot stripe against each other.
+  rim(bands[1].ring, zBack - 0.03, inner, zBack - 0.03, 1);
 
   // End wall: the bore is closed just behind the tongue, so looking into the
   // mouth shows a plug and not a tunnel through the model to the scene beyond.
   const endZ = zBack - 0.55;
-  const endRing = ringOut(inner, endZ);
+  const endRing = ringAt(inner, endZ);
   for (let i = 0; i < endRing.length; i++) {
     const j = (i + 1) % endRing.length;
     shell.tri([centerX, cy, endZ], endRing[i], endRing[j], [0, 0, -1]);

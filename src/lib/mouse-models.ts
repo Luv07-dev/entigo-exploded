@@ -26,10 +26,10 @@ const MOUSE_INFO: MouseInfo[] = [
   {
     id: "mouse-gaming",
     file: "g502",
-    name: "Gaming mouse (wired)",
+    name: "Logitech G502 Hero Gaming Mouse",
     tagline: "A braided cable, a sensor, and a rack of buttons.",
     description:
-      "A wired gaming mouse in the style of a high-end esports shape: a sculpted shell, a heavy scroll wheel, a row of thumb buttons, a removable weight tray and a braided USB cable. Pull it apart to see the board, the optical sensor and the switches under each button.",
+      "A wired gaming mouse with a sculpted shell, a heavy scroll wheel, a row of thumb buttons, a removable weight tray and a braided USB cable. Pull it apart to see the board, the optical sensor and the switches under each button.",
     specs: [
       { label: "connection", value: "wired USB" },
       { label: "buttons", value: "11" },
@@ -38,7 +38,7 @@ const MOUSE_INFO: MouseInfo[] = [
   },
   {
     id: "mouse-compact",
-    name: "Compact mouse (wired)",
+    name: "Logitech G203 Lightsync Gaming Mouse",
     file: "g203",
     tagline: "A small shell, one board, two switches.",
     description:
@@ -51,7 +51,7 @@ const MOUSE_INFO: MouseInfo[] = [
   },
   {
     id: "mouse-touch",
-    name: "Touch mouse (wireless)",
+    name: "Apple Magic Mouse",
     file: "magic",
     tagline: "No buttons: a touch surface over one battery.",
     description:
@@ -64,7 +64,7 @@ const MOUSE_INFO: MouseInfo[] = [
   },
   {
     id: "mouse-vertical",
-    name: "Vertical mouse (wireless)",
+    name: "Logitech MX Vertical Ergonomic Mouse",
     file: "mxv",
     tagline: "Held like a handshake, built around a battery.",
     description:

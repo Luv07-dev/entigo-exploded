@@ -88,14 +88,9 @@ function Hero({
   const navigate = useNavigate();
   const storyRef = useRef<HTMLDivElement | null>(null);
   const explode = useRef(0);
-  const counterRef = useRef<HTMLSpanElement | null>(null);
 
   const apply = (progress: number) => {
-    const value = shapeExplode(progress);
-    explode.current = value;
-    if (counterRef.current) {
-      counterRef.current.textContent = String(Math.round(value * 100)).padStart(3, "0");
-    }
+    explode.current = shapeExplode(progress);
   };
 
   useEffect(() => {
@@ -146,20 +141,6 @@ function Hero({
             className="canvas-frame canvas-frame-plain relative z-10 h-full w-full bg-none bg-transparent"
             onSelectPart={(id) => navigate(`/explorer/${device.id}?part=${id}`)}
           />
-
-          {/* The readout sits directly under the model, centred: the drive is
-              centred in the canvas, so the canvas's own 16px inset is 16px
-              below it. */}
-          <div
-            className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 mono text-[11px]"
-            style={{ color: "#8a8a8a" }}
-          >
-            <span>explode</span>
-            <span className="tnum text-white">
-              <span ref={counterRef}>000</span>%
-            </span>
-            <span>· drag to rotate</span>
-          </div>
         </div>
       </div>
 

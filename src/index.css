@@ -877,6 +877,11 @@
  * no corners and fades to nothing well inside its own box, so it can sit behind
  * a canvas without ever reading as a panel. The old rectangle was the 3D studio
  * floor; the glow itself should stay.
+ *
+ * `circle`, not an ellipse: the pool is measured from its centre in both axes,
+ * so it reads as a lamp behind the model instead of a smudge stretched across a
+ * column. closest-side keeps it inside the shape at every viewport, where the
+ * stage's own box is never square.
  */
 .stage-glow {
   position: absolute;
@@ -884,18 +889,18 @@
   pointer-events: none;
   background:
     radial-gradient(
-      44% 40% at 50% 46%,
+      circle closest-side at 50% 50%,
       rgba(255, 255, 255, 0.135) 0%,
-      rgba(255, 255, 255, 0.062) 25%,
-      rgba(255, 255, 255, 0.024) 46%,
-      rgba(255, 255, 255, 0.007) 62%,
-      rgba(255, 255, 255, 0) 79%
+      rgba(255, 255, 255, 0.062) 28%,
+      rgba(255, 255, 255, 0.024) 50%,
+      rgba(255, 255, 255, 0.007) 68%,
+      rgba(255, 255, 255, 0) 85%
     ),
     radial-gradient(
-      72% 66% at 50% 54%,
-      rgba(255, 255, 255, 0.045) 0%,
-      rgba(255, 255, 255, 0.012) 48%,
-      rgba(255, 255, 255, 0) 74%
+      circle farthest-side at 50% 50%,
+      rgba(255, 255, 255, 0.04) 0%,
+      rgba(255, 255, 255, 0.011) 48%,
+      rgba(255, 255, 255, 0) 76%
     );
 }
 

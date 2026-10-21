@@ -124,6 +124,11 @@ class EntigoMouseViewer{
     if(!shell||!tongue||!contacts||!shell.box)return;
     const b=shell.box;
     const plug=buildUsbPlug({mouthZ:b.min[2],bottomY:b.min[1],centerX:(b.min[0]+b.max[0])/2});
+    // The drives' own surfaces for a plug: nickel-plated steel and gold-flashed
+    // copper. The baked mouse used a lighter, glossier chrome that blew out to
+    // white in the viewer's studio light.
+    shell.mat={c:[0.706,0.726,0.753],m:1,r:0.35,cc:0,e:[0,0,0],es:0};
+    contacts.mat={c:[0.788,0.647,0.345],m:1,r:0.25,cc:0,e:[0,0,0],es:0};
     this._uploadMesh(shell,plug.shell);this._uploadMesh(tongue,plug.tongue);this._uploadMesh(contacts,plug.contacts);
   }
   /** Swap one part's geometry for a mesh in model millimetres. */
