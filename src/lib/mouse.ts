@@ -1,7 +1,8 @@
 import type { MaterialId } from "./materials";
 import { shapeHalfExtent } from "./part-shape";
 import type { Device, Part, PartShape } from "./devices";
-import { passiveGrid, type ChipMark, type PcbPlacement } from "./variant";
+import { passiveGrid, type PcbPlacement } from "./variant";
+import { CLOSEST_MATCH_MOUSE_ID, MOUSE_MODELS } from "./mouse-models";
 
 /* -------------------------------------------------------------------------- */
 /*  Config                                                                    */
@@ -126,167 +127,7 @@ export interface MouseConfig {
 /*  Variants                                                                  */
 /* -------------------------------------------------------------------------- */
 
-export const MOUSE_VARIANTS: MouseConfig[] = [
-  {
-    id: "dusk-matte-100",
-    maker: "Dusk",
-    label: "Matte 100",
-    tagline: "A typical matte office mouse: two buttons, one wheel, one sensor and a white side light strip.",
-    description:
-      "A matte dark grey wired office mouse with a smooth contoured body, a stereo cable and a thin white LED strip running along the upper side shell. Two side buttons sit below the strip, the left and right buttons meet at a diagonal seam, and a ridged scroll wheel sits between them. This is a typical Dusk Matte 100 design for that model.",
-    colour: "matte graphite",
-    bodyTint: "#242426",
-    accentTint: "#d8dde3",
-    gripTint: "#3a3c40",
-    plateTint: "#2c2e33",
-    pcbTint: "#1c3a34",
-    ledTint: "#f4f6f8",
-    body: { form: "symmetrical", length: 120, width: 64, height: 40, taper: 0.5, dish: 2.4 },
-    wheel: { model: "wide-22" },
-    anchors: {
-      sensor: { length: 0.79, width: 0 },
-      wheel: { length: 0.79, width: 0 },
-      leftSwitch: { length: 0.67, width: -0.62 },
-      rightSwitch: { length: 0.67, width: 0.62 },
-      middleSwitch: { length: 0.86, width: 0 },
-      controller: { length: 0.15, width: 0 },
-      battery: { length: 0.3, width: 0 },
-      radio: { length: 0.17, width: 0 },
-      chargingPort: { length: 0.98, width: 0, level: -0.05 },
-      cableExit: { length: 1, width: 0 },
-      feet: [
-        { length: 0.12, width: -0.62, level: -1 },
-        { length: 0.12, width: 0.62, level: -1 },
-        { length: 0.84, width: -0.62, level: -1 },
-        { length: 0.84, width: 0.62, level: -1 },
-      ],
-      bosses: [
-        { length: 0.13, width: -0.7 },
-        { length: 0.13, width: 0.7 },
-        { length: 0.82, width: -0.7 },
-        { length: 0.82, width: 0.7 },
-      ],
-      pcb: { tail: 0.08, nose: 0.94, inset: 4 },
-    },
-    sensor: { dpi: [800, 2400] },
-    switches: { kind: "mechanical", rating: "20 million clicks (typical)" },
-    connection: { wired: true, label: "USB-A, fixed stereo cable" },
-    sideButtons: 2,
-    dpi: false,
-    marks: { word: "DUSK", code: "DM-100" },
-    usbIds: [
-      { vendorId: "2c44", productId: "0100", label: "Dusk Matte 100" },
-      { vendorId: "2c44", productId: "0101", label: "Dusk Matte 100 (rev B)" },
-    ],
-  },
-  {
-    id: "luna-magic-white",
-    maker: "Luna",
-    label: "Magic White",
-    tagline: "A typical slim wireless mouse: a glossy cap, a flat cell and a power slider.",
-    description:
-      "A slim wireless mouse whose top shell is a glossy pearlescent white cap over a darker grey base. It runs from a flat lithium-polymer pouch that charges over USB-C, turns on with a small power slider on the underside, and glides on two long PTFE strips either side of a central recess. A sensor window sits near the front edge, slightly offset from centre. This is a typical Luna Magic White design for that model.",
-    colour: "pearl white",
-    bodyTint: "#e9edf0",
-    accentTint: "#9aa1a8",
-    gripTint: "#cfd4d8",
-    plateTint: "#e3e7ea",
-    pcbTint: "#2a2c30",
-    ledTint: "#e9fbff",
-    body: { form: "compact", length: 100, width: 60, height: 34, taper: 0.34, dish: 1.6 },
-    wheel: { model: "office-20" },
-    anchors: {
-      sensor: { length: 0.78, width: 0 },
-      wheel: { length: 0.78, width: 0 },
-      leftSwitch: { length: 0.65, width: -0.6 },
-      rightSwitch: { length: 0.65, width: 0.6 },
-      middleSwitch: { length: 0.85, width: 0 },
-      controller: { length: 0.14, width: 0 },
-      battery: { length: 0.56, width: 0 },
-      radio: { length: 0.16, width: 0 },
-      chargingPort: { length: 0.97, width: 0, level: -0.05 },
-      cableExit: { length: 1, width: 0 },
-      feet: [
-        { length: 0.14, width: -0.58, level: -1 },
-        { length: 0.14, width: 0.58, level: -1 },
-        { length: 0.82, width: -0.58, level: -1 },
-        { length: 0.82, width: 0.58, level: -1 },
-      ],
-      bosses: [
-        { length: 0.15, width: -0.68 },
-        { length: 0.15, width: 0.68 },
-        { length: 0.8, width: -0.68 },
-        { length: 0.8, width: 0.68 },
-      ],
-      pcb: { tail: 0.08, nose: 0.93, inset: 4 },
-    },
-    sensor: { dpi: [1000, 2600] },
-    switches: { kind: "mechanical", rating: "10 million clicks (typical)" },
-    connection: { wired: false, label: "2.4 GHz, nano receiver" },
-    battery: { kind: "lipo", capacity: "3.7 V pouch, 500 mAh (typical)", tint: "#2f4f6f" },
-    receiver: { kind: "nano" },
-    usbC: true,
-    sideButtons: 0,
-    dpi: false,
-    marks: { word: "LUNA", code: "MW-1" },
-    usbIds: [
-      { vendorId: "2c44", productId: "0220", label: "Luna Magic White" },
-      { vendorId: "2c44", productId: "0221", label: "Luna Magic White (silent)" },
-    ],
-  },
-  {
-    id: "fnatic-orange-fbx",
-    maker: "Fnatic",
-    label: "Orange FBX",
-    tagline: "A typical esports mouse: an orange shell with central branding and two side buttons.",
-    description:
-      "A wired esports mouse in glossy orange over a dark core, with a textured orange shell split into four grip panels and a dark central strip carrying the wordmark and a DPI indicator. Two side buttons sit above the side grip, a braided cable leaves the nose and a textured scroll wheel sits between the buttons. This is a typical Fnatic Orange FBX design for that model.",
-    colour: "orange and black",
-    bodyTint: "#ffa500",
-    accentTint: "#2b2d31",
-    gripTint: "#e08a00",
-    plateTint: "#2b2d31",
-    pcbTint: "#151619",
-    ledTint: "#ffe9b8",
-    body: { form: "esports", length: 120, width: 66, height: 40, taper: 0.5, dish: 1.8, sectionExp: 4.2 },
-    wheel: { model: "wide-22" },
-    anchors: {
-      sensor: { length: 0.8, width: 0 },
-      wheel: { length: 0.8, width: 0 },
-      leftSwitch: { length: 0.68, width: -0.6 },
-      rightSwitch: { length: 0.68, width: 0.6 },
-      middleSwitch: { length: 0.87, width: 0 },
-      controller: { length: 0.14, width: 0 },
-      battery: { length: 0.3, width: 0 },
-      radio: { length: 0.16, width: 0 },
-      chargingPort: { length: 0.98, width: 0, level: -0.05 },
-      cableExit: { length: 1, width: 0 },
-      feet: [
-        { length: 0.11, width: -0.64, level: -1 },
-        { length: 0.11, width: 0.64, level: -1 },
-        { length: 0.85, width: -0.64, level: -1 },
-        { length: 0.85, width: 0.64, level: -1 },
-      ],
-      bosses: [
-        { length: 0.12, width: -0.72 },
-        { length: 0.12, width: 0.72 },
-        { length: 0.83, width: -0.72 },
-        { length: 0.83, width: 0.72 },
-      ],
-      pcb: { tail: 0.08, nose: 0.94, inset: 4 },
-    },
-    sensor: { dpi: [400, 12000] },
-    switches: { kind: "optical", rating: "100 million clicks, optical (typical)" },
-    connection: { wired: true, braided: true, label: "USB-A, braided cable" },
-    sideButtons: 2,
-    dpi: true,
-    thumbRest: false,
-    marks: { word: "FNATIC", code: "FBX" },
-    usbIds: [
-      { vendorId: "2c44", productId: "0400", label: "Fnatic Orange FBX" },
-    ],
-  },
-];
+export const MOUSE_VARIANTS: MouseConfig[] = MOUSE_MODELS;
 
 /** The variant a device id belongs to, for the geometry that reads the config. */
 export function mouseConfigFor(deviceId: string): MouseConfig | undefined {
@@ -298,7 +139,7 @@ export function mouseConfigFor(deviceId: string): MouseConfig | undefined {
  * lands here rather than opening nothing, and the UI says it is the closest
  * match rather than pretending the ids were recognised.
  */
-export const CLOSEST_MATCH_MOUSE = "dusk-matte-100";
+export const CLOSEST_MATCH_MOUSE = CLOSEST_MATCH_MOUSE_ID;
 
 /* -------------------------------------------------------------------------- */
 /*  Geometry the layout and the shell agree on                                */
@@ -1128,7 +969,6 @@ export function buildMouseParts(config: MouseConfig, centre = true): Part[] {
   const {
     L,
     W,
-    H,
     wall,
     anchors,
     halfL,
@@ -1338,10 +1178,20 @@ export function buildMouseParts(config: MouseConfig, centre = true): Part[] {
     );
   }
   if (config.battery?.kind === "lipo") {
+    /*
+     * A pouch cell sits under the board rather than on the floor of the shell:
+     * every tall body would otherwise leave the cell stranded at the bottom
+     * with its leads well short of the power header. On a low body the two
+     * positions are the same, so this only lifts the cell where there is room
+     * above it.
+     */
+    const cellHeight = COMPONENT_LIBRARY.cell.lipo.thickness * 2;
+    const onFloor = floorY + cellHeight / 2;
+    const underBoard = pcbY - pcbThickness / 2 - cellHeight / 2 - 0.3;
     push(
       "battery",
       "battery",
-      [batteryX, floorY + (COMPONENT_LIBRARY.cell.lipo.thickness * 2) / 2, 0],
+      [batteryX, Math.max(onFloor, underBoard), 0],
       [0, -24, 0],
       {
         kind: "box",
@@ -2008,6 +1858,9 @@ export function buildMouse(config: MouseConfig): Device {
   };
 }
 
-export const MOUSE_DEVICES: Device[] = MOUSE_VARIANTS.map((config) => buildMouse(config));export function getMouseDevice(id: string): Device | undefined {
+
+export const MOUSE_DEVICES: Device[] = MOUSE_VARIANTS.map((config) => buildMouse(config));
+
+export function getMouseDevice(id: string): Device | undefined {
   return MOUSE_DEVICES.find((device) => device.id === id);
 }

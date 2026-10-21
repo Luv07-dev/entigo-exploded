@@ -313,7 +313,7 @@ export default function Library() {
             <div className="md:col-span-5 md:pt-2">
               <p className="lead">
                 Every model is drawn procedurally from real component dimensions — no downloads,
-                no model files. Thirteen flash drives and three mice are finished; the rest are
+                no model files. Thirteen flash drives and four mice are finished; the rest are
                 queued.
               </p>
             </div>

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useAction } from "convex/react";
 
-const DEBUG_SEARCH_DIAGNOSTICS = true;
 import { AnimatePresence, motion } from "motion/react";
 import { api } from "@/convex/_generated/api";
 import { GoogleMark } from "@/components/GoogleMark";
@@ -197,28 +196,6 @@ export function DriveSearchPanel({
           </button>
         </form>
 
-        {/* Diagnostics: render the raw action result shape so the deployed preview
-         * can be compared against what the server actually returns. Only the
-         * panel's real result state is captured here; network/auth failures
-         * reaching Convex would surface as the loading state never ending. */}
-        {DEBUG_SEARCH_DIAGNOSTICS && state.kind === "done" && (
-          <pre
-            className="mb-4 max-w-none overflow-auto rounded-xl bg-black/40 p-3 text-[11px] leading-relaxed"
-            style={{ color: "#f5a623", border: "1px solid rgba(245,166,35,0.4)" }}
-          >
-            {JSON.stringify(
-              {
-                configured: state.configured,
-                resultsCount: state.results.length,
-                error: state.error || undefined,
-                answer: state.answer ? state.answer.slice(0, 120) + (state.answer.length > 120 ? "…" : "") : undefined,
-              },
-              null,
-              2,
-            )}
-          </pre>
-        )}
-
         <div
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 sm:px-6"
           style={{ scrollbarWidth: "thin" }}
@@ -234,7 +211,19 @@ export function DriveSearchPanel({
               </span>
             </div>
           )}
-          {state.kind === "done" && state.configured && !state.results.length && (
+          {state.kind === "done" && !state.configured && (
+            <div className="space-y-4 pt-2">
+              <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                Live search is not available right now. You can still open the same search in a new
+                tab, or read the drive's own write-up in the parts list behind this card.
+              </p>
+              <a href={googleUrl} target="_blank" rel="noreferrer" className="btn btn-ghost inline-flex">
+                Open this search ↗
+              </a>
+            </div>
+          )}
+
+          {state.kind === "done" && state.configured && !state.error && !state.results.length && (
             <div className="flex flex-col items-center justify-center gap-3 py-14">
               <GoogleMark size={26} className="animate-pulse" />
               <span
@@ -243,19 +232,6 @@ export function DriveSearchPanel({
               >
                 No matches
               </span>
-            </div>
-          )}
-
-          {state.kind === "done" && (!state.configured || !state.results.length) && (
-            <div className="space-y-4 pt-2">
-              <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                Live search is not available for this drive right now. You can still open the same
-                search in a new tab, or read the drive's own write-up in the parts
-                list behind this card.
-              </p>
-              <a href={googleUrl} target="_blank" rel="noreferrer" className="btn btn-ghost inline-flex">
-                Open this search ↗
-              </a>
             </div>
           )}
 
