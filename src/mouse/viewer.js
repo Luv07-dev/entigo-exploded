@@ -1,6 +1,5 @@
 /* Entigo mouse viewer — dependency-free WebGL2. Loads models registered on window.EntigoMice.
    Glossy PBR-style shading with a procedural studio environment, orbit camera, explode animation, part picking. */
-(function(){
 'use strict';
 const VS=`#version 300 es
 precision highp float;
@@ -107,6 +106,7 @@ class EntigoMouseViewer{
   setView(yaw,pitch,dist){if(yaw!=null)this.yaw=yaw;if(pitch!=null)this.pitch=pitch;if(dist!=null)this.dist=dist;this._dirty=true}
   setHidden(name,h){for(const p of this.parts)if(p.name===name)p.hidden=h;this._dirty=true}
   setSelected(i){this.selected=i;this._dirty=true}
+  setHover(i){if(this.hover!==i){this.hover=i;this._dirty=true}}
   getParts(){return this.parts.map(p=>({id:p.id,name:p.name,group:p.group,hidden:p.hidden}))}
   setHiddenById(i,h){if(this.parts[i])this.parts[i].hidden=h;this._dirty=true}
   isolate(i){for(const p of this.parts)p.hidden=(i!=null&&p.id!==i);this._dirty=true}
@@ -119,7 +119,7 @@ class EntigoMouseViewer{
     c.addEventListener('pointermove',e=>{if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>2)drag.m=true;drag.x=e.clientX;drag.y=e.clientY;this.yaw-=dx*0.006;this.pitch=Math.max(-1.5,Math.min(1.5,this.pitch+dy*0.008));this._dirty=true}
       else if(this.opts.pickable&&this.onHover){const r=c.getBoundingClientRect();const i=this.pick(e.clientX-r.left,e.clientY-r.top);if(i!==this.hover){this.hover=i;this._dirty=true;this.onHover(i<0?null:this.parts[i])}}});
     c.addEventListener('pointerup',e=>{if(drag&&!drag.m&&this.onSelect){const r=c.getBoundingClientRect();const i=this.pick(e.clientX-r.left,e.clientY-r.top);this.selected=i;this._dirty=true;this.onSelect(i<0?null:this.parts[i])}drag=null});
-    c.addEventListener('wheel',e=>{e.preventDefault();this.dist=Math.max(60,Math.min(900,this.dist*Math.exp(e.deltaY*0.001)));this._dirty=true},{passive:false});
+    c.addEventListener('wheel',e=>{if(!this.opts.pickable)return;e.preventDefault();this.dist=Math.max(60,Math.min(900,this.dist*Math.exp(e.deltaY*0.001)));this._dirty=true},{passive:false});
   }
   _offsets(p){const t=ease(Math.max(0,Math.min(1,(this.explode-p.delay*0.35)/(1-p.delay*0.35))));return [p.off[0]*t,p.off[1]*t,p.off[2]*t]}
   _vp(){const gl=this.gl,c=this.canvas;const dpr=Math.min(window.devicePixelRatio||1,2);const w=Math.max(1,Math.round(c.clientWidth*dpr)),h=Math.max(1,Math.round(c.clientHeight*dpr));
@@ -149,5 +149,4 @@ class EntigoMouseViewer{
   destroy(){cancelAnimationFrame(this._raf);this.dispose()}
 }
 
-window.EntigoMouseViewer=EntigoMouseViewer;
-})();
+export { EntigoMouseViewer };

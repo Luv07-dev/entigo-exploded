@@ -285,7 +285,7 @@ for (let value = 0; value < 256; value += 1) OVER_255[value] = value / 255;
  * per pixel instead of inside the sampler; and `/ 255` comes from a table.
  *
  * The output is byte-for-byte what the straightforward version produced, which
- * is checked in perf-check.mjs: same picture, a fraction of the time.
+ * was measured when it was introduced: same picture, a fraction of the time.
  */
 export function boardNormalMap(
   height: Uint8ClampedArray,

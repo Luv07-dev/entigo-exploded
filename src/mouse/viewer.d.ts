@@ -1,0 +1,52 @@
+export interface MouseViewerPart {
+  id: number;
+  name: string;
+  group: string;
+  hidden: boolean;
+}
+
+export interface MouseViewerModel {
+  id: string;
+  bits: number;
+  parts: unknown[];
+  view?: [number, number];
+  [key: string]: unknown;
+}
+
+export interface MouseViewerOptions {
+  exposure?: number;
+  autoRotate?: number;
+  fov?: number;
+  shadow?: boolean;
+  pickable?: boolean;
+  /** Keep the drawing buffer so the canvas can be read back as an image. */
+  preserve?: boolean;
+}
+
+export class EntigoMouseViewer {
+  constructor(canvas: HTMLCanvasElement, opts?: MouseViewerOptions);
+  yaw: number;
+  pitch: number;
+  dist: number;
+  explode: number;
+  hover: number;
+  selected: number;
+  parts: Array<MouseViewerPart & { mat: unknown }>;
+  canvas: HTMLCanvasElement;
+  gl: WebGL2RenderingContext;
+  onHover: ((part: MouseViewerPart | null) => void) | null;
+  onSelect: ((part: MouseViewerPart | null) => void) | null;
+  load(model: MouseViewerModel): Promise<this>;
+  render(): void;
+  setExplode(t: number): void;
+  animateExplode(to: number, ms?: number): void;
+  setView(yaw?: number | null, pitch?: number | null, dist?: number | null): void;
+  animateView(yaw?: number | null, pitch?: number | null, dist?: number | null, ms?: number): void;
+  setSelected(index: number): void;
+  setHover(index: number): void;
+  setHiddenById(index: number, hidden: boolean): void;
+  isolate(index: number | null): void;
+  showAll(): void;
+  getParts(): MouseViewerPart[];
+  destroy(): void;
+}
