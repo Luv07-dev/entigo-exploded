@@ -422,9 +422,9 @@ function HowItWorks({ device }: { device: Device }) {
             component.
           </p>
           <p className="body-quiet mt-6 max-w-lg">
-            There are no model files. Each part is generated at load time from
-            those measurements, so the whole library is a few kilobytes and any
-            part can be swapped for a scanned one later.
+            The flash drives have no model files: each part is generated at load
+            time from those measurements. The mice are detailed models with a
+            full interior, loaded only when you open one.
           </p>
           <div
             className="mono mt-10 flex flex-wrap gap-x-6 gap-y-2 text-[11px] uppercase tracking-widest"

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { AnimatePresence, motion, useSpring } from "motion/react";
 import { ExplorerStage } from "@/three/ExplorerStage";
+import { MouseStage } from "@/mouse/MouseStage";
 import { PartCallout } from "@/three/PartCallout";
 import {
   getDevice,
@@ -767,6 +768,8 @@ export default function Explorer() {
           >
             Isolate
           </ToolButton>
+          {!device.model && (
+            <>
           <ToolButton
             active={section !== null}
             onClick={() => setSection(section === null ? 0.42 : null)}
@@ -789,6 +792,8 @@ export default function Explorer() {
                 {String(Math.round(section * 100)).padStart(2, "0")}%
               </span>
             </div>
+          )}
+            </>
           )}
           <ToolButton
             disabled={hiddenCount === 0}
@@ -868,22 +873,39 @@ export default function Explorer() {
       {/* Body */}
       <div className="relative flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1">
-          <ExplorerStage
-            device={device}
-            explode={explodeRef}
-            selectedId={selectedId}
-            hoveredId={hoveredId}
-            mode={mode}
-            isolate={isolate}
-            hiddenIds={hiddenIds}
-            removedIds={removedIds}
-            focusNonce={focusNonce}
-            section={section === null ? null : sectionAmount(device, section)}
-            onHoverPart={setHoveredId}
-            onSelectPart={(id) => focusPart(id)}
-            onPointerMissed={() => setSelectedId(null)}
-            renderCallout={(part) => <PartCallout part={part} />}
-          />
+          {device.model ? (
+            <MouseStage
+              device={device}
+              explode={explodeRef}
+              selectedId={selectedId}
+              hoveredId={hoveredId}
+              xray={mode === "xray"}
+              isolate={isolate}
+              hiddenIds={hiddenIds}
+              removedIds={removedIds}
+              focusNonce={focusNonce}
+              onHoverPart={setHoveredId}
+              onSelectPart={(id) => focusPart(id)}
+              onPointerMissed={() => setSelectedId(null)}
+            />
+          ) : (
+            <ExplorerStage
+              device={device}
+              explode={explodeRef}
+              selectedId={selectedId}
+              hoveredId={hoveredId}
+              mode={mode}
+              isolate={isolate}
+              hiddenIds={hiddenIds}
+              removedIds={removedIds}
+              focusNonce={focusNonce}
+              section={section === null ? null : sectionAmount(device, section)}
+              onHoverPart={setHoveredId}
+              onSelectPart={(id) => focusPart(id)}
+              onPointerMissed={() => setSelectedId(null)}
+              renderCallout={(part) => <PartCallout part={part} />}
+            />
+          )}
 
           {/* On the model, not in the toolbar: the one action that leaves the
               drive's own data stays visible at every width, white against the

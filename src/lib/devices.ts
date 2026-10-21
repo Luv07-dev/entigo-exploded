@@ -1,5 +1,5 @@
 import { PENDRIVE_DEVICES } from "./pendrive";
-import { buildMouse, CLOSEST_MATCH_MOUSE, MOUSE_VARIANTS } from "./mouse";
+import { MOUSE_MODEL_DEVICES } from "./mouse-models";
 import { USB_A_PLUG, USB_A_PLUG_TONGUE_DROP, usbAPlugContacts, usbAPlugShell, usbAPlugTongue } from "./usb-a-plug";
 import type { MaterialId } from "./materials";
 import type { ChipMark, PcbPlacement } from "./variant";
@@ -505,6 +505,11 @@ export interface Device {
   scaleReference?: { label: string; note: string };
   parts: Part[];
   usbIds: UsbId[];
+  /**
+   * Set for devices drawn from a real model file by the standalone viewer in
+   * src/mouse, rather than from the procedural part builders.
+   */
+  model?: { file: "g502" | "g203" | "magic" | "mxv" };
 }
 
 export interface DeviceCategoryInfo {
@@ -1007,7 +1012,7 @@ export const DEVICE_LIBRARY: DeviceLibrary = {
   // The Kingston DataTraveler is the hand-authored model; the pendrives are
   // generated from their configs in pendrive.ts, and the mice from theirs in
   // mouse.ts. Another mouse is another config and nothing else.
-  devices: [PENDRIVE, ...PENDRIVE_DEVICES, ...MOUSE_VARIANTS.map(buildMouse), ...COMING_SOON],
+  devices: [PENDRIVE, ...PENDRIVE_DEVICES, ...MOUSE_MODEL_DEVICES, ...COMING_SOON],
 };
 
 /* -------------------------------------------------------------------------- */
@@ -1120,7 +1125,7 @@ export function matchDeviceWithConfidence(readout: DeviceReadout): DeviceMatch |
 
   const kind = kindOf(readout);
   if (kind === "mouse") {
-    const closest = getDevice(CLOSEST_MATCH_MOUSE) ?? DEVICE_LIBRARY.devices.find((d) => d.category === "mouse") ?? null;
+    const closest = getDevice("mouse-compact") ?? DEVICE_LIBRARY.devices.find((d) => d.category === "mouse") ?? null;
     if (closest) return { device: closest, closest: true };
   }
   if (kind === "flash") {

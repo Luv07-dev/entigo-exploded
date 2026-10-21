@@ -28,7 +28,7 @@ export const FRAMING: Record<
   // hero turns, and a 40 mm drive is at its widest across the frame when it is
   // side-on: the margin that keeps the cap inside the column through a whole
   // turn, and through a drag to any polar, is 1.02. Anything tighter cuts the
-  // end off at some angle — the sweep in mouse-render.mjs is the measurement.
+  // end off at some angle — a sweep through every angle was the measurement.
   hero: { fov: 34, margin: 1.02 },
   explorer: { fov: 32, margin: 1.02 },
   card: { fov: 30, margin: 1.2 },

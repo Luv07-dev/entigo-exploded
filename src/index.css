@@ -1014,6 +1014,19 @@
   }
 }
 
+/* Screen-reader label, never painted. */
+.logo-loader-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Off screen, stop drawing it. In view, the observer removes this class. */
 .logo-loader.is-paused .lg-a,
 .logo-loader.is-paused .lg-b,

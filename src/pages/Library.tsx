@@ -3,6 +3,8 @@ import { Link } from "react-router";
 import { motion } from "motion/react";
 import { CardStage } from "@/three/CardStage";
 import { CardStill } from "@/three/StillStage";
+import { MouseStage } from "@/mouse/MouseStage";
+import { MouseStill } from "@/mouse/MouseStill";
 import { DeviceGlyph } from "@/components/DeviceGlyph";
 import { useSpotlight } from "@/components/Spotlight";
 import {
@@ -158,18 +160,31 @@ function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
               transition: "opacity 180ms linear",
             }}
           >
-            <CardStill device={device} label={`${device.parts.length} parts`} />
+            {device.model ? (
+              <MouseStill device={device} />
+            ) : (
+              <CardStill device={device} label={`${device.parts.length} parts`} />
+            )}
           </div>
 
           {stage.granted && (
             <div className="absolute inset-0">
-              <CardStage
-                device={device}
-                hovered={hovered}
-                reduced={reduced}
-                className="canvas-frame canvas-frame-plain"
-                onReady={() => setDrawn(true)}
-              />
+              {device.model ? (
+                <MouseStage
+                  device={device}
+                  explode={hovered ? 0.42 : 0}
+                  className="canvas-frame canvas-frame-plain"
+                  onReady={() => setDrawn(true)}
+                />
+              ) : (
+                <CardStage
+                  device={device}
+                  hovered={hovered}
+                  reduced={reduced}
+                  className="canvas-frame canvas-frame-plain"
+                  onReady={() => setDrawn(true)}
+                />
+              )}
             </div>
           )}
           <div className="spotlight pointer-events-none absolute inset-0" />
@@ -312,9 +327,9 @@ export default function Library() {
             </div>
             <div className="md:col-span-5 md:pt-2">
               <p className="lead">
-                Every model is drawn procedurally from real component dimensions — no downloads,
-                no model files. Thirteen flash drives and three mice are finished; the rest are
-                queued.
+                The flash drives are drawn procedurally from real component dimensions; the four
+                mice are detailed models loaded when you open them. Thirteen flash drives and
+                four mice are finished; the rest are queued.
               </p>
             </div>
           </div>

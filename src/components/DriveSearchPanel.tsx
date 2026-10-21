@@ -25,7 +25,10 @@ export function DriveSearchPanel({
 }) {
   const reduced = useReducedMotion();
   const search = useAction(api.search.driveSearch);
-  const initialQuery = `${device.name} USB flash drive`;
+  const initialQuery =
+    device.category === "mouse"
+      ? `${device.name.replace(/\s*\(.*\)\s*/, " ").trim()} inside teardown`
+      : `${device.name} USB flash drive`;
   const [query, setQuery] = useState(initialQuery);
   const [state, setState] = useState<
     | { kind: "loading" }
