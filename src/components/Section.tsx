@@ -35,7 +35,10 @@ export function Section({
   );
 }
 
-/** A small mono heading with a leading dot, used above section titles. */
+/**
+ * A small mono label with a leading dot. It reports a state (a scan waiting, a
+ * filter with no match), never a restatement of the heading underneath it.
+ */
 export function SectionLabel({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-center gap-2">
@@ -47,12 +50,10 @@ export function SectionLabel({ children }: { children: ReactNode }) {
 
 /** Two-column editorial header: title left, description right. */
 export function SectionHeader({
-  label,
   title,
   body,
   aside,
 }: {
-  label: string;
   title: ReactNode;
   body?: ReactNode;
   aside?: ReactNode;
@@ -60,11 +61,10 @@ export function SectionHeader({
   return (
     <div className="grid gap-8 md:grid-cols-12 md:gap-10">
       <div className="md:col-span-7">
-        <SectionLabel>{label}</SectionLabel>
-        <h2 className="display-2 headline-fade mt-5">{title}</h2>
+        <h2 className="display-2 headline-fade">{title}</h2>
         {body && <p className="lead mt-5 max-w-xl">{body}</p>}
       </div>
-      {aside && <div className="md:col-span-5 md:pt-9">{aside}</div>}
+      {aside && <div className="md:col-span-5">{aside}</div>}
     </div>
   );
 }

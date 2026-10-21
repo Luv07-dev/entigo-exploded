@@ -482,12 +482,7 @@ export default function MyDevices() {
       <section className="relative">
         <div aria-hidden className="rule-fade" style={{ top: "auto", bottom: 0 }} />
         <div className="shell py-14 md:py-20">
-          <div className="flex items-center gap-2.5">
-            <span className="live-dot" />
-            <span className="label-mono">Chrome and Edge · permission based</span>
-          </div>
-
-          <div className="mt-6 grid gap-8 md:grid-cols-12">
+          <div className="grid gap-8 md:grid-cols-12">
             <div className="md:col-span-7">
               <h1 className="display-2 headline-fade">
                 See your own device,

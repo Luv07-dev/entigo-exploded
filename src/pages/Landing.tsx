@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { HeroStage } from "@/three/HeroStage";
 import { PanelStill } from "@/three/StillStage";
-import { Section, SectionHeader, SectionLabel } from "@/components/Section";
+import { Section, SectionHeader } from "@/components/Section";
 import { DeviceGlyph } from "@/components/DeviceGlyph";
 import { useSpotlight } from "@/components/Spotlight";
 import {
@@ -232,7 +232,7 @@ function Hero({
 function PartMarquee({ device }: { device: Device }) {
   const names = getPartsInTeardownOrder(device).map((part) => part.name);
   return (
-    <div className="marquee relative overflow-hidden py-4">
+    <div className="marquee relative mt-10 overflow-hidden py-7 md:mt-14 md:py-8">
       <div aria-hidden className="rule-fade" />
       <div aria-hidden className="rule-fade" style={{ top: "auto", bottom: 0 }} />
       <div className="marquee-track">
@@ -261,7 +261,6 @@ function InsideSection({ device }: { device: Device }) {
   return (
     <Section id="inside">
       <SectionHeader
-        label="What is inside"
         title={`${parts.length} parts, in teardown order.`}
         body="Listed in the order you would actually take them off. Open any one to have the camera fly to it and read what it is made of."
         aside={
@@ -414,8 +413,7 @@ function HowItWorks({ device }: { device: Device }) {
     <Section id="how">
       <div className="grid gap-10 md:grid-cols-12 md:gap-12">
         <div className="md:col-span-6">
-          <SectionLabel>How the models are made</SectionLabel>
-          <h2 className="display-2 headline-fade mt-5">Real dimensions.</h2>
+          <h2 className="display-2 headline-fade">Real dimensions.</h2>
           <p className="lead mt-6 max-w-lg">
             A USB-A plug is 12.0 × 4.5 × 12.0 mm. A flash drive board is about 30 × 0.8 mm.
             A TSOP-48 flash package is 15 × 11 mm. Every part uses the size of the real
@@ -518,7 +516,6 @@ function CategoriesSection() {
   return (
     <Section id="categories">
       <SectionHeader
-        label="The library"
         title="Pick a device. Pull it apart."
         aside={
           <div className="flex md:justify-end">
@@ -548,8 +545,7 @@ function DeviceSection() {
     <Section id="devices" leak>
       <div className="grid gap-10 md:grid-cols-12 md:gap-10">
         <div className="md:col-span-6">
-          <SectionLabel>The inside view</SectionLabel>
-          <h2 className="display-2 headline-fade mt-5">Scan your device.</h2>
+          <h2 className="display-2 headline-fade">Scan your device.</h2>
           <p className="lead mt-6 max-w-lg">
             Entigo asks the browser for the device you plug in, matches the vendor
             and product identifiers against the library, and opens the matching

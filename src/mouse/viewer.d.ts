@@ -3,6 +3,8 @@ export interface MouseViewerPart {
   name: string;
   group: string;
   hidden: boolean;
+  /** Centre of the part in model space, in millimetres. */
+  center?: [number, number, number];
 }
 
 export interface MouseViewerModel {
@@ -48,5 +50,7 @@ export class EntigoMouseViewer {
   isolate(index: number | null): void;
   showAll(): void;
   getParts(): MouseViewerPart[];
+  /** Anchor for a part's label: its centre projected to CSS pixels, or null. */
+  projectPart(index: number): { x: number; y: number } | null;
   destroy(): void;
 }

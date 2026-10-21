@@ -76,7 +76,7 @@ class EntigoMouseViewer{
     const gl=this.gl=canvas.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:!!opts.preserve});
     if(!gl)throw new Error('WebGL2 not available');
     this.prog=mkProg(gl,VS,FS);this.pprog=mkProg(gl,PVS,PFS);this.idprog=mkProg(gl,VS,IDFS);
-    this.yaw=-0.62;this.pitch=0.42;this.dist=300;this.target=[0,20,0];this.explode=0;this._ex=0;this.model=null;this.parts=[];this.hover=-1;this.selected=-1;this.visible=null;
+    this.yaw=-0.62;this.pitch=0.42;this.dist=300;this.target=[0,20,0];this.explode=0;this._ex=0;this.model=null;this.parts=[];this.hover=-1;this.selected=-1;this.visible=null;this._hoverAt=null;
     const quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);this.quad=quad;
     this.pvao=gl.createVertexArray();gl.bindVertexArray(this.pvao);gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.bindVertexArray(null);
     this._bind();this._raf=requestAnimationFrame(this._loop.bind(this));this._t0=performance.now();this._dirty=true;
@@ -98,16 +98,28 @@ class EntigoMouseViewer{
       const bn=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bn);gl.bufferData(gl.ARRAY_BUFFER,S.n,gl.STATIC_DRAW);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.BYTE,true,0,0);
       const bi=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bi);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,S.i,gl.STATIC_DRAW);gl.bindVertexArray(null);
       const I=S.i;
-      this.parts.push({name:pt.n,group:pt.g,mat:pt.mat,off:pt.off,delay:pt.dl||0,vao,count:I.length,type:I instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,hidden:false,id:this.parts.length})}
+      // Centre of this part in model space: the mean of its own vertices. The label
+      // that names a part is anchored here, so it sits on the piece and not on the
+      // middle of the whole mouse.
+      let mx=0,my=0,mz=0;for(let j=0;j<nv;j++){mx+=Q[j*3];my+=Q[j*3+1];mz+=Q[j*3+2]}
+      const um=[mx/nv/65535,my/nv/65535,mz/nv/65535];
+      const center=[this.model.mn[0]+um[0]*this.model.sz[0],this.model.mn[1]+um[1]*this.model.sz[1],this.model.mn[2]+um[2]*this.model.sz[2]];
+      this.parts.push({name:pt.n,group:pt.g,mat:pt.mat,off:pt.off,delay:pt.dl||0,vao,count:I.length,type:I instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,hidden:false,id:this.parts.length,center})}
     this.dist=model.fitDist||260;this.target=model.target||[0,20,0];if(model.view){this.yaw=model.view[0];this.pitch=model.view[1]}this._dirty=true;return this}
   dispose(){const gl=this.gl;for(const p of this.parts)gl.deleteVertexArray(p.vao);this.parts=[]}
   setExplode(t){this.explode=Math.max(0,Math.min(1,t));this._dirty=true}
+  /** Slower, eased explode for a one-off jump (a button, a deep link). */
   animateExplode(to,ms=1400){const from=this.explode,t0=performance.now();const step=()=>{const k=Math.min(1,(performance.now()-t0)/ms);this.explode=from+(to-from)*(k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2);this._dirty=true;if(k<1)requestAnimationFrame(step)};step()}
   setView(yaw,pitch,dist){if(yaw!=null)this.yaw=yaw;if(pitch!=null)this.pitch=pitch;if(dist!=null)this.dist=dist;this._dirty=true}
   setHidden(name,h){for(const p of this.parts)if(p.name===name)p.hidden=h;this._dirty=true}
   setSelected(i){this.selected=i;this._dirty=true}
   setHover(i){if(this.hover!==i){this.hover=i;this._dirty=true}}
   getParts(){return this.parts.map(p=>({id:p.id,name:p.name,group:p.group,hidden:p.hidden}))}
+  /** Where a part's centre sits on the canvas right now, in CSS pixels, or null when it is behind the camera. */
+  projectPart(i){const p=this.parts[i];if(!this.model||!p)return null;const o=this._offsets(p);const x=p.center[0]+o[0],y=p.center[1]+o[1],z=p.center[2]+o[2];const {vp}=this._vp();
+    const cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15];if(cw<=0.001)return null;
+    const cx=vp[0]*x+vp[4]*y+vp[8]*z+vp[12],cy=vp[1]*x+vp[5]*y+vp[9]*z+vp[13];
+    return {x:(cx/cw*0.5+0.5)*this.canvas.clientWidth,y:(0.5-cy/cw*0.5)*this.canvas.clientHeight}}
   setHiddenById(i,h){if(this.parts[i])this.parts[i].hidden=h;this._dirty=true}
   isolate(i){for(const p of this.parts)p.hidden=(i!=null&&p.id!==i);this._dirty=true}
   showAll(){for(const p of this.parts)p.hidden=false;this._dirty=true}
@@ -117,7 +129,11 @@ class EntigoMouseViewer{
     c.style.touchAction='none';
     c.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,m:false};c.setPointerCapture(e.pointerId)});
     c.addEventListener('pointermove',e=>{if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>2)drag.m=true;drag.x=e.clientX;drag.y=e.clientY;this.yaw-=dx*0.006;this.pitch=Math.max(-1.5,Math.min(1.5,this.pitch+dy*0.008));this._dirty=true}
-      else if(this.opts.pickable&&this.onHover){const r=c.getBoundingClientRect();const i=this.pick(e.clientX-r.left,e.clientY-r.top);if(i!==this.hover){this.hover=i;this._dirty=true;this.onHover(i<0?null:this.parts[i])}}});
+      // Hover picking needs a read-back from the GPU, which stalls until the
+      // frame it asked for has been drawn. Queue the position instead and let
+      // the loop pick once per frame: a pointer that fires several moves per
+      // frame used to pay for a full pick pass each time.
+      else if(this.opts.pickable&&this.onHover){const r=c.getBoundingClientRect();this._hoverAt={x:e.clientX-r.left,y:e.clientY-r.top}}});
     c.addEventListener('pointerup',e=>{if(drag&&!drag.m&&this.onSelect){const r=c.getBoundingClientRect();const i=this.pick(e.clientX-r.left,e.clientY-r.top);this.selected=i;this._dirty=true;this.onSelect(i<0?null:this.parts[i])}drag=null});
     c.addEventListener('wheel',e=>{if(!this.opts.pickable)return;e.preventDefault();this.dist=Math.max(60,Math.min(900,this.dist*Math.exp(e.deltaY*0.001)));this._dirty=true},{passive:false});
   }
@@ -144,7 +160,12 @@ class EntigoMouseViewer{
     const pr=this.idprog;gl.useProgram(pr.p);gl.uniformMatrix4fv(pr.u.uVP,false,vp);gl.uniform3fv(pr.u.uMin,this.model.mn);gl.uniform3fv(pr.u.uSize,this.model.sz);this._draw(pr,true);
     const dpr=w/c.clientWidth;const px=new Uint8Array(4);gl.readPixels(Math.round(x*dpr),h-1-Math.round(y*dpr),1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     const k=px[0]|(px[1]<<8)|(px[2]<<16);return k-1}
-  _loop(){this._raf=requestAnimationFrame(this._loop.bind(this));if(this.opts.autoRotate){const t=performance.now();this.yaw+=(t-this._t0)*0.001*this.opts.autoRotate;this._t0=t;this._dirty=true}else this._t0=performance.now();
+  _loop(){this._raf=requestAnimationFrame(this._loop.bind(this));
+    // A resized canvas has a stale drawing buffer, so ask for a frame even when
+    // nothing else moved.
+    const c=this.canvas,dpr=Math.min(window.devicePixelRatio||1,2);if(c.width!==Math.round(c.clientWidth*dpr)||c.height!==Math.round(c.clientHeight*dpr))this._dirty=true;
+    if(this.opts.autoRotate){const t=performance.now();this.yaw+=(t-this._t0)*0.001*this.opts.autoRotate;this._t0=t;this._dirty=true}else this._t0=performance.now();
+    if(this._hoverAt){const p=this._hoverAt;this._hoverAt=null;const i=this.pick(p.x,p.y);if(i!==this.hover){this.hover=i;this._dirty=true;if(this.onHover)this.onHover(i<0?null:this.parts[i])}}
     if(this._dirty){this._dirty=false;this.render()}}
   destroy(){cancelAnimationFrame(this._raf);this.dispose()}
 }

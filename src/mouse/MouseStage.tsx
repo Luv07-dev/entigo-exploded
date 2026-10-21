@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { LogoLoader } from "@/components/LogoLoader";
+import { CalloutChip, CalloutDot, CalloutLeader } from "@/three/PartCallout";
 import { loadMouseModelData } from "@/lib/mouse-models";
 import type { Device } from "@/lib/devices";
+import { createSpringState, stepSpring } from "@/lib/motion";
 import { EntigoMouseViewer, type MouseViewerModel } from "./viewer.js";
 import { MOUSE_MODEL_META } from "./models-meta";
 
@@ -24,8 +26,6 @@ export interface MouseStageProps {
   removedIds?: ReadonlySet<string>;
   xray?: boolean;
   isolate?: boolean;
-  /** Bumps when the page wants the camera to settle back on the part. */
-  focusNonce?: number;
   interactive?: boolean;
   autoRotate?: number;
   /** Keep the drawing buffer so the canvas can be read back as an image. */
@@ -40,6 +40,16 @@ export interface MouseStageProps {
 const EMPTY: ReadonlySet<string> = new Set();
 
 /**
+ * The explode spring for a scanned mouse.
+ *
+ * Softer than the drives' shared `SPRING.ui`, because the mouse viewer has no
+ * per-part spring of its own: this one carries the whole motion, so it has to
+ * take long enough to read — about half a second to 95%, with the viewer's own
+ * per-part stagger running on top of it.
+ */
+const EXPLODE_SPRING = { stiffness: 110, damping: 22, mass: 1 };
+
+/**
  * One scanned mouse, drawn by the standalone viewer in src/mouse. The viewer
  * owns its own WebGL2 context, which is released the moment this unmounts.
  */
@@ -52,7 +62,6 @@ export function MouseStage({
   removedIds = EMPTY,
   xray = false,
   isolate = false,
-  focusNonce = 0,
   interactive = true,
   autoRotate = 0,
   preserve = false,
@@ -127,21 +136,31 @@ export function MouseStage({
     };
   }, [file, autoRotate, interactive, preserve]);
 
-  /* ---- explosion: follow the value, eased, one frame at a time ---- */
+  /*
+   * Explosion, integrated as a spring rather than a lerp. The drive opens over
+   * half a second under its own momentum; the mouse used to snap open in three
+   * or four frames, which read as a glitch next to it.
+   */
   useEffect(() => {
     if (!ready) return;
+    const spring = createSpringState(viewerRef.current?.explode ?? 0);
     let raf = 0;
-    let shown = viewerRef.current?.explode ?? 0;
-    const tick = () => {
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 1 / 15);
+      last = now;
       const viewer = viewerRef.current;
       if (viewer) {
         const source = explodeRef.current;
         const target = typeof source === "number" ? source : source.current;
-        if (Math.abs(target - shown) > 0.0005) {
-          shown += (target - shown) * 0.2;
-          if (Math.abs(target - shown) < 0.0008) shown = target;
-          viewer.setExplode(shown);
+        stepSpring(spring, target, dt, EXPLODE_SPRING);
+        const settled =
+          Math.abs(target - spring.value) < 0.0004 && Math.abs(spring.velocity) < 0.0004;
+        if (settled) {
+          spring.value = target;
+          spring.velocity = 0;
         }
+        viewer.setExplode(spring.value);
       }
       raf = requestAnimationFrame(tick);
     };
@@ -176,13 +195,52 @@ export function MouseStage({
     viewer.setHover(hoveredId ? Number(hoveredId.slice(1)) : -1);
   }, [ready, hoveredId]);
 
-  /* ---- settle the camera when the page asks ---- */
+  /*
+   * The label on the selected part. The drive flies a camera to the part and
+   * pins a plate on it; the mouse keeps the view the visitor set and pins the
+   * same plate, so clicking a part names it instead of silently opening a
+   * panel on the right.
+   */
+  const callout = useMemo(() => {
+    if (!selectedId || !selectedId.startsWith("p")) return null;
+    // A label over a part that was just taken off the model would point at
+    // nothing, so it goes with the part.
+    if (hiddenIds.has(selectedId) || removedIds.has(selectedId)) return null;
+    const index = Number(selectedId.slice(1));
+    const part = device.parts.find((candidate) => candidate.id === selectedId);
+    if (!Number.isInteger(index) || index < 0 || !part) return null;
+    return { index, name: part.name, spec: part.spec };
+  }, [device, selectedId, hiddenIds, removedIds]);
+
+  const calloutRef = useRef<HTMLDivElement | null>(null);
+
+  /* ---- keep the label on its part while the camera moves ---- */
   useEffect(() => {
-    const viewer = viewerRef.current;
-    if (!ready || !viewer || focusNonce === 0 || !file) return;
-    const home = MOUSE_MODEL_META[file].view;
-    viewer.animateView(home[0], home[1], null, 700);
-  }, [ready, focusNonce, file]);
+    if (!ready || !callout) return;
+    let raf = 0;
+    const tick = () => {
+      const viewer = viewerRef.current;
+      const label = calloutRef.current;
+      if (viewer && label) {
+        const point = viewer.projectPart(callout.index);
+        if (point) {
+          const width = viewer.canvas.clientWidth;
+          // Above the part, unless there is no room up there.
+          const below = point.y < 104;
+          label.style.left = `${Math.min(Math.max(point.x, 72), Math.max(72, width - 72))}px`;
+          label.style.top = `${point.y}px`;
+          label.style.transform = below ? "translate(-50%, 0)" : "translate(-50%, -100%)";
+          label.style.flexDirection = below ? "column-reverse" : "column";
+          label.style.opacity = "1";
+        } else {
+          label.style.opacity = "0";
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [ready, callout]);
 
   if (!file) return null;
 
@@ -203,6 +261,19 @@ export function MouseStage({
           transition: "opacity 200ms linear",
         }}
       />
+      {callout && (
+        <div
+          key={callout.index}
+          ref={calloutRef}
+          aria-hidden
+          className="pointer-events-none absolute left-0 top-0 z-20 flex flex-col items-center"
+          style={{ opacity: 0, transition: "opacity 160ms linear" }}
+        >
+          <CalloutChip name={callout.name} spec={callout.spec} />
+          <CalloutLeader height={24} />
+          <CalloutDot />
+        </div>
+      )}
       {!ready && !failed && (
         <div className="absolute inset-0 z-10 flex items-center justify-center">
           <LogoLoader size={interactive ? 48 : 28} label="Loading model" color="#ffffff" />

@@ -883,7 +883,6 @@ export default function Explorer() {
               isolate={isolate}
               hiddenIds={hiddenIds}
               removedIds={removedIds}
-              focusNonce={focusNonce}
               onHoverPart={setHoveredId}
               onSelectPart={(id) => focusPart(id)}
               onPointerMissed={() => setSelectedId(null)}

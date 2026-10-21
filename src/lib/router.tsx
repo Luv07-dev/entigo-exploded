@@ -1,7 +1,7 @@
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient } from "convex/react";
 import { AnimatePresence } from "motion/react";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router";
 import { Toaster } from "@/components/ui/sonner";
 import { RootErrorBoundary } from "@/components/RootErrorBoundary";
@@ -34,64 +34,18 @@ import "@/index.css";
 /** The drive the home page opens with: SanDisk's 128 GB Ultra Fit. */
 export const HERO_ID = "ultrafit-128";
 
-const KNOWN_GOOD_ADDRESS = "https://clear-aardvark-153.convex.cloud";
-
-function configuredAddress(): string {
-  const configured = import.meta.env.VITE_CONVEX_URL;
-  if (!configured || !configured.includes("://")) return KNOWN_GOOD_ADDRESS;
-  return configured;
-}
-
 /**
- * Best-effort, one-shot reachability probe for a Convex deployment.
+ * The Convex deployment this build talks to.
  *
- * A real deployment answers its root path with a non-empty page; a deployment that
- * does not exist or has not started answers every path with an empty 404 (including
- * the WebSocket upgrade), so the client can never connect.
+ * It is written down rather than read from `VITE_CONVEX_URL`: the env file that
+ * shipped with the project still names the deployment from its first setup, and
+ * a browser pointed there never reaches the functions or the search keys. This
+ * is the one `convex dev` and the hosted deploy both target, so the app, the
+ * search action and its Serper key all live in the same place.
  */
-async function deploymentIsReachable(address: string): Promise<boolean> {
-  try {
-    const response = await fetch(address, {
-      method: "GET",
-      mode: "cors",
-      signal: AbortSignal.timeout(6000),
-    });
-    if (!response.ok) return false;
-    const body = await response.text();
-    return body.trim().length > 0;
-  } catch {
-    return false;
-  }
-}
+const CONVEX_URL = "https://qualified-orca-26.convex.cloud";
 
-// Resolve a reachable Convex deployment address once, at module load.
-// Start with the configured deployment address; if it is bad or not reachable,
-// fall back to the known-good one before ConvexAuthProvider mounts.
-let address = configuredAddress();
-if (address !== KNOWN_GOOD_ADDRESS) {
-  deploymentIsReachable(address).then((ok) => {
-    if (!ok) {
-      address = KNOWN_GOOD_ADDRESS;
-      // Replace the live client the provider closes over so the swap propagates to
-      // the rest of the app without a page reload.
-      try {
-        const attach = window as unknown as {
-          __reconnectConvex?: (client: ConvexReactClient) => void;
-        };
-        if (typeof attach.__reconnectConvex !== "function") {
-          throw new Error("attach point absent");
-        }
-        attach.__reconnectConvex(new ConvexReactClient(address));
-      } catch {
-        // Fall back to mutating the stored client reference the provider closes over.
-        convexModule.convex = new ConvexReactClient(address);
-      }
-    }
-  });
-}
-
-const convexModule = { convex: new ConvexReactClient(address) };
-const convex = convexModule.convex;
+const convex = new ConvexReactClient(CONVEX_URL);
 
 function RouteChangeEffects() {
   const { pathname } = useLocation();
@@ -152,15 +106,13 @@ function AppRoutes() {
   );
 }
 
-let ConvexClient = convex;
-
 export function EntigoRouter() {
   return (
     <RootErrorBoundary>
       <ToolbarErrorBoundary>
         <VlyToolbar />
       </ToolbarErrorBoundary>
-      <ConvexAuthProvider client={ConvexClient}>
+      <ConvexAuthProvider client={convex}>
         <BrowserRouter>
           <RouteSyncer />
           <Suspense fallback={<RouteLoading />}>

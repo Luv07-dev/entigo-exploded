@@ -28,8 +28,7 @@ export function LegalPage({
   return (
     <main>
       <div className="mx-auto w-full max-w-[720px] px-5 py-14 md:px-8 md:py-20">
-        <p className="label-mono">Entigo</p>
-        <h1 className="display-2 headline-fade mt-4">{title}</h1>
+        <h1 className="display-2 headline-fade">{title}</h1>
         {updated && (
           <p className="mt-4 text-sm" style={{ color: "var(--text-tertiary)" }}>
             Last updated: {updated}

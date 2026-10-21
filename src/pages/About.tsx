@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Section, SectionHeader, SectionLabel } from "@/components/Section";
+import { Section, SectionHeader } from "@/components/Section";
 import { DeviceGlyph } from "@/components/DeviceGlyph";
 import { CATEGORIES, DEVICE_LIBRARY } from "@/lib/devices";
 import { HERO_ID } from "@/lib/router";
@@ -73,12 +73,7 @@ export default function AboutPage() {
       <section className="relative">
         <div aria-hidden className="rule-fade" style={{ top: "auto", bottom: 0 }} />
         <div className="shell py-14 md:py-24">
-          <div className="flex items-center gap-2.5">
-            <span className="live-dot" />
-            <span className="label-mono">About Entigo</span>
-          </div>
-
-          <h1 className="display-2 headline-fade mt-6 max-w-3xl">
+          <h1 className="display-2 headline-fade max-w-3xl">
             Exploded hardware,
             <br />
             opened by hand.
@@ -108,7 +103,6 @@ export default function AboutPage() {
       {/* How models are made */}
       <Section id="method">
         <SectionHeader
-          label="How the models are made"
           title="A drawing you can turn."
           body="Five rules. They are the reason a new device takes an afternoon rather than a redesign."
         />
@@ -134,7 +128,7 @@ export default function AboutPage() {
 
       {/* Honesty */}
       <Section id="limits">
-        <SectionHeader label="Limits" title="What Entigo is not." />
+        <SectionHeader title="What Entigo is not." />
 
         <div className="mt-14 grid gap-6 md:mt-20 md:grid-cols-3">
           {[
@@ -162,7 +156,6 @@ export default function AboutPage() {
       {/* Roadmap */}
       <Section id="roadmap">
         <SectionHeader
-          label="Roadmap"
           title="One device finished properly, then the next."
           aside={
             <div className="card p-5">
@@ -233,8 +226,7 @@ export default function AboutPage() {
       <Section id="waiting">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
-            <SectionLabel>Waiting their turn</SectionLabel>
-            <h2 className="display-2 headline-fade mt-5">
+            <h2 className="display-2 headline-fade">
               Outlines today,
               <br />
               models later.
