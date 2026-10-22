@@ -324,6 +324,9 @@ export default function Library() {
                 mice are detailed models loaded when you open them. Thirteen flash drives and
                 four mice are finished; the rest are queued.
               </p>
+              <Link to="/compare" className="btn btn-ghost btn-sm mt-5">
+                Put two on the compare bench
+              </Link>
             </div>
           </div>
 

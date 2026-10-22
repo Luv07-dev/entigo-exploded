@@ -16,6 +16,7 @@ import { VlyToolbar } from "../../vly-toolbar-readonly";
 
 import Landing from "@/pages/Landing";
 import Library from "@/pages/Library";
+import Compare from "@/pages/Compare";
 import Explorer from "@/pages/Explorer";
 import MyDevices from "@/pages/MyDevices";
 import About from "@/pages/About";
@@ -74,6 +75,7 @@ function AppRoutes() {
           >
             <Route path="/" element={<Landing />} />
             <Route path="/library" element={<Library />} />
+            <Route path="/compare" element={<Compare />} />
             <Route path="/explorer/:deviceId" element={<Explorer />} />
             <Route path="/my-devices" element={<MyDevices />} />
             <Route path="/about" element={<About />} />

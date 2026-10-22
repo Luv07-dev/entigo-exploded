@@ -199,6 +199,8 @@ export interface ExplorerStageProps {
   /** Section cut position for the USB shell, or null for a whole model. */
   sectionShell?: number | null;
   section?: number | null;
+  /** Keep the drawing buffer so the explorer can save the frame it shows. */
+  preserveBuffer?: boolean;
   /** The cap and the push-slide, if this drive has either. */
   mechanism?: MechanismState;
   dragId?: string | null;
@@ -220,6 +222,7 @@ export function ExplorerStage({  device,
   focusNonce,
   sectionShell = null,
   section = null,
+  preserveBuffer = false,
   mechanism,
   dragId = null,
   onPartDrag,
@@ -245,6 +248,7 @@ export function ExplorerStage({  device,
       // Same reason as the hero: the studio floor is a wide plane, and on this
       // dark panel its edge reads as a rectangle behind the drive.
       ground={false}
+      preserveBuffer={preserveBuffer}
       onPointerMissed={onPointerMissed}
     >
       <ArcFocus

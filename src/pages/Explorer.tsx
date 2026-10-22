@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { AnimatePresence, motion, useSpring } from "motion/react";
 import { ExplorerStage } from "@/three/ExplorerStage";
+import { RealSizeStage } from "@/three/RealSizeStage";
 import { MouseStage } from "@/mouse/MouseStage";
 import { PartCallout } from "@/three/PartCallout";
 import {
@@ -13,6 +14,13 @@ import {
 import { SPRING, clamp01, useReducedMotion } from "@/lib/motion";
 import { CAP_MECHANISM, SLIDE_MECHANISM } from "@/lib/pendrive";
 import type { MechanismState } from "@/three/DeviceModel";
+import {
+  DIAGNOSIS,
+  DIAGNOSIS_START,
+  diagnosisPartId,
+  type DiagnosisResult,
+} from "@/lib/diagnose";
+import { downloadCanvasPng, downloadPartsCsv } from "@/lib/downloads";
 import { DriveSearchPanelSlot } from "@/components/DriveSearchPanel";
 import { GoogleMark } from "@/components/GoogleMark";
 
@@ -23,6 +31,15 @@ import { GoogleMark } from "@/components/GoogleMark";
  * what tells the user the plug has reached either end.
  */
 const SLIDE_DRAG_PIXELS = 260;
+
+/** The 1:1 view's calibration, remembered per browser. */
+const REAL_SCALE_KEY = "entigo:real-scale";
+
+function storedRealScale(): number {
+  if (typeof window === "undefined") return 1;
+  const stored = Number(window.localStorage.getItem(REAL_SCALE_KEY));
+  return Number.isFinite(stored) && stored >= 0.7 && stored <= 1.3 ? stored : 1;
+}
 
 /* -------------------------------------------------------------------------- */
 /*  Slider                                                                    */
@@ -605,6 +622,18 @@ export default function Explorer() {
   const [plugSlide, setPlugSlide] = useState(1);
   const plugSlideRef = useRef(1);
   const [capOff, setCapOff] = useState(false);
+  /*
+   * The other three tools: the drive at one to one, the fault-finding tree, and
+   * the export menu. The 1:1 view keeps its calibration in local storage — a
+   * user calibrates once against a card, not once per visit.
+   */
+  const [realSize, setRealSize] = useState(false);
+  const [calibration, setCalibration] = useState(storedRealScale);
+  const [diagnosisId, setDiagnosisId] = useState<string | null>(null);
+  const [diagnosisTrail, setDiagnosisTrail] = useState<string[]>([]);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exported, setExported] = useState<string | null>(null);
+  const stageHostRef = useRef<HTMLDivElement | null>(null);
   const hasSlide = useMemo(
     () => Boolean(device?.parts.some((part) => part.id === "slider-button")),
     [device],
@@ -618,7 +647,24 @@ export default function Explorer() {
     plugSlideRef.current = 1;
     setPlugSlide(1);
     setCapOff(false);
+    setRealSize(false);
+    setDiagnosisId(null);
+    setDiagnosisTrail([]);
+    setExportOpen(false);
   }, [device?.id]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(REAL_SCALE_KEY, String(calibration));
+    }
+  }, [calibration]);
+
+  // The confirmation under the toolbar is a glance, not a log entry.
+  useEffect(() => {
+    if (!exported) return;
+    const timer = window.setTimeout(() => setExported(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [exported]);
 
   const setSlideValue = useCallback((value: number) => {
     const next = clamp01(value);
@@ -732,6 +778,14 @@ export default function Explorer() {
 
   const hiddenCount = hiddenIds.size;
   const teardownLimitReached = teardown && cursor >= orderedParts.length;
+
+  const diagnosis = diagnosisId ? DIAGNOSIS[diagnosisId] ?? null : null;
+  const diagnosisResult: DiagnosisResult | null =
+    diagnosis?.kind === "result" ? diagnosis : null;
+  const diagnosisPart = diagnosisResult ? diagnosisPartId(diagnosisResult, device) : null;
+  const diagnosisPartName = diagnosisPart
+    ? orderedParts.find((part) => part.id === diagnosisPart)?.name ?? diagnosisPart
+    : null;
 
   const partList = (
     <div>
@@ -864,6 +918,38 @@ export default function Explorer() {
         <span className="hidden h-4 w-px shrink-0 md:block" style={{ background: "var(--hairline)" }} />
 
         <div className="flex shrink-0 items-center gap-1.5">
+          {!device.model && (
+            <ToolButton
+              active={realSize}
+              onClick={() => setRealSize((prev) => !prev)}
+              title="Show the drive at its real size, from above"
+            >
+              1:1
+            </ToolButton>
+          )}
+          {!device.model && (
+            <ToolButton
+              active={diagnosisId !== null}
+              onClick={() =>
+                setDiagnosisId((prev) => (prev ? null : DIAGNOSIS_START))
+              }
+              title="Work out which part is at fault"
+            >
+              Diagnose
+            </ToolButton>
+          )}
+          <ToolButton
+            active={exportOpen}
+            onClick={() => setExportOpen((prev) => !prev)}
+            title="Save this view or the part list"
+          >
+            Export
+          </ToolButton>
+        </div>
+
+        <span className="hidden h-4 w-px shrink-0 md:block" style={{ background: "var(--hairline)" }} />
+
+        <div className="flex shrink-0 items-center gap-1.5">
           {!teardown ? (
             <ToolButton onClick={startTeardown} title="Walk through a real disassembly">
               Guided teardown
@@ -902,6 +988,63 @@ export default function Explorer() {
         </div>
       </div>
 
+      {/*
+        * The export menu lives outside the toolbar on purpose. The toolbar
+        * scrolls horizontally on a narrow screen, and an `overflow-x: auto` box
+        * is also a scroll container vertically: a dropdown mounted inside it is
+        * clipped to a 40 px strip.
+        */}
+      {exportOpen && (
+        <>
+          <button
+            type="button"
+            aria-label="Close the export menu"
+            onClick={() => setExportOpen(false)}
+            className="fixed inset-0 z-30 cursor-default"
+            tabIndex={-1}
+          />
+          <div
+            className="absolute right-4 top-12 z-40 w-60 overflow-hidden rounded-lg"
+            style={{
+              border: "1px solid var(--hairline)",
+              background: "rgba(8,9,11,0.97)",
+              boxShadow: "0 18px 40px rgba(0,0,0,0.55)",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                const canvas = stageHostRef.current?.querySelector("canvas") ?? null;
+                const saved = downloadCanvasPng(canvas, device);
+                setExported(saved ? "View saved as a PNG" : "No frame to save yet — try again in a moment");
+                setExportOpen(false);
+              }}
+              className="flex w-full flex-col items-start gap-0.5 px-3 py-2.5 text-left transition-colors hover:bg-white/5"
+            >
+              <span className="text-[12px] text-white">Save this view</span>
+              <span className="mono text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+                PNG · what is on screen now
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                downloadPartsCsv(device);
+                setExported("Part list saved as CSV");
+                setExportOpen(false);
+              }}
+              className="flex w-full flex-col items-start gap-0.5 px-3 py-2.5 text-left transition-colors hover:bg-white/5"
+              style={{ borderTop: "1px solid var(--hairline)" }}
+            >
+              <span className="text-[12px] text-white">Part list</span>
+              <span className="mono text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+                CSV · {orderedParts.length} rows, teardown order
+              </span>
+            </button>
+          </div>
+        </>
+      )}
+
       {/* Teardown caption */}
       <AnimatePresence>
         {teardown && (
@@ -931,11 +1074,15 @@ export default function Explorer() {
 
       {/* Body */}
       <div className="relative flex min-h-0 flex-1">
-        <div className="relative min-w-0 flex-1">
-          {device.model ? (
+        <div ref={stageHostRef} className="relative min-w-0 flex-1">
+          {realSize && !device.model ? (
+            <RealSizeStage device={device} scale={calibration} />
+          ) : device.model ? (
             <MouseStage
               device={device}
               explode={explodeRef}
+              // So "Save this view" can read the frame back on a mouse too.
+              preserve
               selectedId={selectedId}
               hoveredId={hoveredId}
               xray={mode === "xray"}
@@ -958,6 +1105,7 @@ export default function Explorer() {
               removedIds={removedIds}
               focusNonce={focusNonce}
               section={section === null ? null : sectionAmount(device, section)}
+              preserveBuffer
               mechanism={mechanism}
               dragId={hasSlide ? "slider-button" : null}
               onPartDrag={(_id, dx) =>
@@ -975,7 +1123,7 @@ export default function Explorer() {
             * press, the push-slide is a slider that can also be worked by
             * dragging the thumb button on the model itself.
             */}
-          {mechanism && (
+          {mechanism && !realSize && (
             <div
               className="absolute left-4 top-4 z-20 flex flex-col items-start gap-2 rounded-lg px-3 py-2.5 md:top-12"
               style={{
@@ -1047,8 +1195,182 @@ export default function Explorer() {
             className="mono pointer-events-none absolute left-4 top-4 hidden text-[10px] uppercase tracking-widest md:block"
             style={{ color: "var(--text-tertiary)" }}
           >
-            drag to orbit · scroll to zoom · right-drag to pan
+            {realSize
+              ? "1:1 · no orbit · dashed card is the calibration"
+              : "drag to orbit · scroll to zoom · right-drag to pan"}
           </div>
+
+          {/* 1:1 calibration. The model is already at 96 dpi; this corrects a
+              screen that reports CSS pixels at some other physical size. */}
+          {realSize && !device.model && (
+            <div className="absolute inset-x-0 bottom-4 z-20 flex justify-center px-4">
+              <div
+                className="flex w-full max-w-lg flex-col gap-2 rounded-lg px-3 py-2.5"
+                style={{
+                  border: "1px solid var(--hairline)",
+                  background: "rgba(8,9,11,0.9)",
+                  backdropFilter: "blur(10px)",
+                }}
+              >
+                <div className="flex items-center gap-3">
+                  <span
+                    className="mono shrink-0 text-[10px] uppercase tracking-wider"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    Calibrate
+                  </span>
+                  <input
+                    type="range"
+                    min={70}
+                    max={130}
+                    value={Math.round(calibration * 100)}
+                    onChange={(event) => setCalibration(Number(event.target.value) / 100)}
+                    className="h-1 w-full cursor-pointer accent-white"
+                    aria-label="Real-size calibration"
+                  />
+                  <span className="mono tnum w-10 shrink-0 text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+                    {Math.round(calibration * 100)}%
+                  </span>
+                  <ToolButton onClick={() => setRealSize(false)}>Back to 3D</ToolButton>
+                </div>
+                <p className="mono text-[9px] leading-relaxed" style={{ color: "var(--text-tertiary)" }}>
+                  Hold a bank card against the dashed outline and adjust until they
+                  match. Saved in this browser.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Fault-finding: a short tree of the questions a support desk asks,
+              ending on a part of this drive that the camera can fly to. */}
+          {diagnosis && (
+            <div
+              className="absolute right-4 top-16 z-30 flex max-h-[min(70%,520px)] w-[310px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl"
+              style={{
+                border: "1px solid var(--hairline)",
+                background: "rgba(8,9,11,0.96)",
+                boxShadow: "0 24px 60px rgba(0,0,0,0.6)",
+                backdropFilter: "blur(12px)",
+              }}
+            >
+              <div
+                className="flex shrink-0 items-center justify-between px-3 py-2"
+                style={{ borderBottom: "1px solid var(--hairline)" }}
+              >
+                <span className="label-mono" style={{ color: "var(--text-secondary)" }}>
+                  Fault-finding
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDiagnosisId(null)}
+                  aria-label="Close fault-finding"
+                  className="mono px-1 text-[13px] text-white/60 transition-colors hover:text-white"
+                >
+                  ×
+                </button>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto p-3.5">
+                {diagnosis.kind === "question" ? (
+                  <div className="flex flex-col gap-2.5">
+                    <p className="text-[13px] leading-snug text-white">{diagnosis.question}</p>
+                    {diagnosis.hint && (
+                      <p className="mono text-[10px] leading-relaxed" style={{ color: "var(--text-tertiary)" }}>
+                        {diagnosis.hint}
+                      </p>
+                    )}
+                    <div className="mt-1 flex flex-col gap-1.5">
+                      {diagnosis.options.map((option) => (
+                        <button
+                          key={option.next}
+                          type="button"
+                          onClick={() => {
+                            setDiagnosisTrail((trail) => [...trail, diagnosisId ?? DIAGNOSIS_START]);
+                            setDiagnosisId(option.next);
+                          }}
+                          className="rounded-md px-2.5 py-2 text-left text-[12px] text-white/90 transition-colors hover:bg-white/10"
+                          style={{ border: "1px solid var(--hairline)" }}
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2.5">
+                    <span className="label-mono" style={{ color: "var(--accent-live)" }}>
+                      Likely cause
+                    </span>
+                    <p className="text-[13px] font-medium leading-snug text-white">
+                      {diagnosisResult?.title}
+                    </p>
+                    <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                      {diagnosisResult?.body}
+                    </p>
+                    <ul className="mt-1 flex flex-col gap-1.5">
+                      {diagnosisResult?.checks.map((check) => (
+                        <li key={check} className="flex gap-2 text-[11.5px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                          <span style={{ color: "var(--text-tertiary)" }}>—</span>
+                          <span>{check}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    {diagnosisPart && diagnosisPartName && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRealSize(false);
+                          focusPart(diagnosisPart);
+                          setSheetSnap(1);
+                          setDiagnosisId(null);
+                        }}
+                        className="btn btn-primary btn-sm mt-1 self-start"
+                      >
+                        Show the {diagnosisPartName.toLowerCase()}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+              <div
+                className="flex shrink-0 items-center justify-between gap-2 px-3 py-2"
+                style={{ borderTop: "1px solid var(--hairline)" }}
+              >
+                <button
+                  type="button"
+                  disabled={diagnosisTrail.length === 0}
+                  onClick={() => {
+                    const trail = [...diagnosisTrail];
+                    const previous = trail.pop();
+                    setDiagnosisTrail(trail);
+                    setDiagnosisId(previous ?? DIAGNOSIS_START);
+                  }}
+                  className="mono text-[10px] uppercase tracking-wider text-white/60 transition-colors hover:text-white disabled:opacity-30"
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDiagnosisTrail([]);
+                    setDiagnosisId(DIAGNOSIS_START);
+                  }}
+                  className="mono text-[10px] uppercase tracking-wider text-white/60 transition-colors hover:text-white"
+                >
+                  Start over
+                </button>
+              </div>
+            </div>
+          )}
+
+          {exported && (
+            <div
+              role="status"
+              className="mono pointer-events-none absolute left-1/2 top-3 z-30 -translate-x-1/2 rounded-full px-3 py-1.5 text-[10px] text-white"
+              style={{ background: "rgba(8,9,11,0.92)", border: "1px solid var(--hairline)" }}
+            >
+              {exported}
+            </div>
+          )}
 
           {/* Slider */}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden p-4 lg:block">

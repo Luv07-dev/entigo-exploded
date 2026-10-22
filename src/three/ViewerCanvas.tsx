@@ -286,6 +286,18 @@ export interface ViewerCanvasProps {
   children: ReactNode;
   cameraPosition?: [number, number, number];
   fov?: number;
+  /**
+   * An orthographic camera instead of a perspective one. The 1:1 view needs
+   * it: with no foreshortening, a world unit maps to a fixed number of CSS
+   * pixels, which is the whole point of drawing a drive at its real size.
+   */
+  orthographic?: boolean;
+  /**
+   * Keep the drawing buffer after each frame. Off by default because it costs
+   * memory and a copy; the explorer turns it on when its export control is
+   * open, so "save this view" can read the last frame back.
+   */
+  preserveBuffer?: boolean;
   className?: string;
   /** Spoken label for the loading mark. */
   loadingLabel?: string;
@@ -388,6 +400,8 @@ export function ViewerCanvas({
   children,
   cameraPosition = [7, 4.2, 9],
   fov = 32,
+  orthographic = false,
+  preserveBuffer = false,
   className,
   loadingLabel = "Building the model",
   loadingCaption,
@@ -494,9 +508,11 @@ export function ViewerCanvas({
             alpha: true,
             powerPreference: "high-performance",
             failIfMajorPerformanceCaveat: false,
-            // Only a capture needs the buffer after the frame that drew it.
-            preserveDrawingBuffer: Boolean(capture),
+            // Only a capture or an export needs the buffer after the frame
+            // that drew it.
+            preserveDrawingBuffer: Boolean(capture) || preserveBuffer,
           }}
+          orthographic={orthographic}
           camera={{ position: cameraPosition, fov, near: 0.1, far: 200 }}
           onPointerMissed={onPointerMissed}
           onCreated={({ gl }) => {

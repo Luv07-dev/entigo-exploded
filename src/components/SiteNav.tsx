@@ -3,6 +3,7 @@ import { EntigoLogo } from "./EntigoLogo";
 
 const LINKS = [
   { to: "/library", label: "Library" },
+  { to: "/compare", label: "Compare" },
   { to: "/my-devices", label: "My devices" },
   { to: "/about", label: "About" },
 ];
@@ -55,7 +56,10 @@ export function SiteNav() {
 
         <div className="flex items-center gap-2">
           <nav className="flex items-center gap-1 sm:hidden" aria-label="Primary">
-            {LINKS.map((link) => (
+            {/* Four links plus the action does not fit a 360 px phone; About
+                is in the footer, so the small screen keeps the three that
+                lead into the product. */}
+            {LINKS.filter((link) => link.to !== "/about").map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
