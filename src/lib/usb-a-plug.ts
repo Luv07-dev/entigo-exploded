@@ -54,21 +54,22 @@ export const USB_A_PLUG = {
   contactLength: 4.0,
   /**
    * The two stamped windows in the top face of the sleeve: the openings a port's
-   * spring fingers look through. Small, set back past the middle of the visible
-   * sleeve rather than close to the lip, and cut clean through the roof plate —
-   * a window is a hole, and a hole you can see into is the whole point of it.
+   * spring fingers look through. They are square, 1.6 mm on a side, on a 4.9 mm
+   * pitch: that is the pair you see on a SanDisk plug, measured off the face
+   * rather than guessed — two small dark squares either side of a centre dimple,
+   * set well back from the lip, cut clean through the roof plate.
    */
   window: {
     /** Distance from the mouth to the centre of the pair. */
-    inset: 4.8,
+    inset: 4.6,
     /** Width of one window along the plug's length. */
-    length: 1.9,
+    length: 1.6,
     /** Width of one window across the plug. */
-    width: 1.5,
+    width: 1.6,
     /** Centre-to-centre spacing across the plug. */
-    pitch: 5.0,
+    pitch: 4.9,
     /** Radius of the stamped corners. */
-    corner: 0.25,
+    corner: 0.2,
   },
 } as const;
 
