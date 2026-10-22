@@ -18,6 +18,16 @@ function pick(id: string | null, fallback: Device): Device {
   return BENCH.find((device) => device.id === id) ?? fallback;
 }
 
+/**
+ * A picker that opens where it is, not where the operating system feels like.
+ *
+ * A native `<select>` renders its list in a browser popup that can land on the
+ * other side of the viewport, over the wrong control and with none of the
+ * site's type or colour. This is a plain listbox, anchored under its own
+ * button, so the choice is always made in the place the eye is already
+ * looking — and it keeps the dimensions of each candidate visible while the
+ * list is open, which is most of the reason to open it at all.
+ */
 function Picker({
   label,
   device,
@@ -27,30 +37,166 @@ function Picker({
   device: Device;
   onChange: (id: string) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const optionId = (index: number) => `bench-${label}-option-${index}`;
+
+  const openList = () => {
+    setActive(Math.max(0, BENCH.findIndex((item) => item.id === device.id)));
+    setOpen(true);
+  };
+
+  const close = (refocus = true) => {
+    setOpen(false);
+    if (refocus) buttonRef.current?.focus();
+  };
+
+  const commit = (index: number) => {
+    const next = BENCH[index];
+    if (!next) return;
+    onChange(next.id);
+    close();
+  };
+
+  // A click anywhere else, or a tap on the page behind, puts the list away.
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
+
+  // Keep the highlighted row visible inside a list that has to scroll.
+  useEffect(() => {
+    if (!open) return;
+    const rows = listRef.current?.querySelectorAll<HTMLElement>('[role="option"]');
+    rows?.[active]?.scrollIntoView({ block: "nearest" });
+  }, [open, active]);
+
+  const onKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (!open) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openList();
+      }
+      return;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      close();
+    } else if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActive((index) => (index + 1) % BENCH.length);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActive((index) => (index - 1 + BENCH.length) % BENCH.length);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      setActive(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      setActive(BENCH.length - 1);
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      commit(active);
+    } else if (event.key === "Tab") {
+      setOpen(false);
+    }
+  };
+
   return (
-    <label className="card flex items-center gap-3 px-3 py-2.5">
-      <span className="label-mono shrink-0" style={{ color: "var(--text-tertiary)" }}>
-        {label}
-      </span>
-      <select
-        value={device.id}
-        onChange={(event) => onChange(event.target.value)}
-        aria-label={`Drive ${label}`}
-        className="mono min-w-0 flex-1 cursor-pointer appearance-none bg-transparent text-[12px] text-white outline-none"
+    <div ref={rootRef} className="relative">
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={() => (open ? close() : openList())}
+        onKeyDown={onKeyDown}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? `bench-${label}-list` : undefined}
+        aria-activedescendant={open ? optionId(active) : undefined}
+        aria-label={`Drive ${label}: ${device.name}`}
+        className="card flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left transition-colors hover:border-white/20"
+        style={open ? { borderColor: "var(--hairline-strong)" } : undefined}
       >
-        {BENCH.map((item) => (
-          <option key={item.id} value={item.id} className="bg-black">
-            {item.name}
-          </option>
-        ))}
-      </select>
-      <span aria-hidden className="mono shrink-0 text-[10px]" style={{ color: "var(--text-tertiary)" }}>
-        ▾
-      </span>
-      <span className="mono hidden shrink-0 text-[10px] tnum sm:block" style={{ color: "var(--text-tertiary)" }}>
-        {device.envelope[0]} × {device.envelope[2]} × {device.envelope[1]} mm
-      </span>
-    </label>
+        <span className="label-mono shrink-0" style={{ color: "var(--text-tertiary)" }}>
+          {label}
+        </span>
+        <span className="mono min-w-0 flex-1 truncate text-[12px] text-white">
+          {device.name}
+        </span>
+        <span className="mono hidden shrink-0 text-[10px] tnum md:block" style={{ color: "var(--text-tertiary)" }}>
+          {device.envelope[0]} × {device.envelope[2]} × {device.envelope[1]} mm
+        </span>
+        <svg
+          aria-hidden
+          viewBox="0 0 10 10"
+          width="9"
+          height="9"
+          className="shrink-0 transition-transform duration-200"
+          style={{
+            transform: open ? "rotate(180deg)" : "rotate(0deg)",
+            color: open ? "#fff" : "var(--text-tertiary)",
+          }}
+        >
+          <path d="M1 3.5 5 7.5 9 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        </svg>
+      </button>
+
+      {open && (
+        <ul
+          ref={listRef}
+          id={`bench-${label}-list`}
+          role="listbox"
+          aria-label={`Drives for ${label}`}
+          tabIndex={-1}
+          className="absolute inset-x-0 top-full z-40 mt-2 max-h-[min(21rem,52vh)] overflow-y-auto rounded-lg p-1 shadow-2xl"
+          style={{
+            border: "1px solid var(--hairline-strong)",
+            background: "#080808",
+            boxShadow: "0 24px 60px rgba(0,0,0,0.85)",
+          }}
+        >
+          {BENCH.map((item, index) => {
+            const selected = item.id === device.id;
+            const highlighted = index === active;
+            return (
+              <li key={item.id} role="none">
+                <button
+                  type="button"
+                  id={optionId(index)}
+                  role="option"
+                  aria-selected={selected}
+                  tabIndex={-1}
+                  onPointerEnter={() => setActive(index)}
+                  onClick={() => commit(index)}
+                  className="mono flex w-full cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-left text-[12px] transition-colors"
+                  style={{
+                    background: highlighted ? "var(--accent-live-soft)" : "transparent",
+                    color: selected || highlighted ? "#ffffff" : "#b9b9b9",
+                  }}
+                >
+                  <span
+                    aria-hidden
+                    className="h-1.5 w-1.5 shrink-0 rounded-full transition-colors"
+                    style={{ background: selected ? "var(--accent-live)" : "transparent" }}
+                  />
+                  <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                  <span className="shrink-0 text-[10px] tnum" style={{ color: "var(--text-tertiary)" }}>
+                    {item.envelope[0]} mm
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -132,8 +278,10 @@ export default function Compare() {
           <p className="lead mt-5 max-w-2xl">
             Both models are drawn at the same scale, from the same part data, and
             share one explosion: whatever comes off one comes off the other at the
-            same moment. It is the fastest way to see what 14 mm of body length, a
-            sled instead of a cap, or a second connector actually buys.
+            same moment. As they open, the two drives part into separate lanes —
+            A above, B below — so no part of one ends up in the other's air. It is
+            the fastest way to see what 14 mm of body length, a sled instead of a
+            cap, or a second connector actually buys.
           </p>
         </div>
       </section>
@@ -149,6 +297,20 @@ export default function Compare() {
           style={{ border: "1px solid var(--hairline)", background: "#050505" }}
         >
           <CompareStage a={a} b={b} explode={explodeRef} />
+          {explode > 0.03 && !same && (
+            <div
+              className="pointer-events-none absolute left-3 top-3 z-20"
+              role="status"
+            >
+              <span
+                className="mono rounded-full bg-black/70 px-2.5 py-1 text-[10px] uppercase tracking-widest"
+                style={{ color: "var(--text-tertiary)" }}
+              >
+                <span style={{ color: "#fff" }}>A</span> above ·{" "}
+                <span style={{ color: "#fff" }}>B</span> below
+              </span>
+            </div>
+          )}
           {same && (
             <div
               className="pointer-events-none absolute inset-x-0 top-3 z-20 text-center"
