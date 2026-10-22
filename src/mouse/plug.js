@@ -174,7 +174,16 @@ export function buildUsbPlug({ mouthZ, bottomY, centerX }) {
   /* ---- the folded sleeve: outer wall, bore, and the rims ---- */
   const shell = mesh();
   // Both rings carry the same number of points: the rims pair them up one for one.
-  const inner = roundedRect(width - wall * 2, height - wall * 2, Math.max(0.03, corner - 0.2), 4);
+  const SEGMENTS = 4;
+  // The one ring segment that spans the flat top face. It is left undrawn so a
+  // roof plate can close the top and carry the windows as real openings.
+  const TOP = SEGMENTS;
+  const inner = roundedRect(
+    width - wall * 2,
+    height - wall * 2,
+    Math.max(0.03, corner - 0.2),
+    SEGMENTS,
+  );
 
   const ringAt = (r, z) => r.map((p) => [centerX + p.x, cy + p.y, z]);
   const ringNormals = (r, sign) => r.map((p) => [p.nx * sign, p.ny * sign, 0]);
@@ -188,37 +197,53 @@ export function buildUsbPlug({ mouthZ, bottomY, centerX }) {
    */
   const lead = Math.min(0.15, wall * 0.6, corner * 0.6);
   const bands = [
-    { z0: zFront, z1: zFront + lead, ring: roundedRect(width - lead * 2, height - lead * 2, Math.max(0.05, corner - lead), 4) },
-    { z0: zFront + lead, z1: zBack, ring: roundedRect(width, height, corner, 4) },
+    { z0: zFront, z1: zFront + lead, roof: false, ring: roundedRect(width - lead * 2, height - lead * 2, Math.max(0.05, corner - lead), SEGMENTS) },
+    { z0: zFront + lead, z1: zBack, roof: true, ring: roundedRect(width, height, corner, SEGMENTS) },
   ];
 
-  for (const { z0, z1, ring } of bands) {
+  for (const { z0, z1, ring, roof } of bands) {
     const A = ringAt(ring, z0);
     const B = ringAt(ring, z1);
     const N = ringNormals(ring, 1);
     for (let i = 0; i < ring.length; i++) {
+      // The flat top of the straight run is the roof plate's job; the lead-in
+      // keeps its own lip, which is what eases the plug into a port.
+      if (roof && i === TOP) continue;
       const j = (i + 1) % ring.length;
       shell.quad(A[i], A[j], B[j], B[i], N[i], N[j], N[j], N[i]);
     }
   }
 
-  // The bore, facing inward, from the mouth all the way to the end wall.
+  // The bore, facing inward, from the mouth all the way to the end wall. Its
+  // ceiling is left to the roof plate, except over the lead-in lip where the
+  // plate has not started yet.
   {
     const A = ringAt(inner, zFront);
     const B = ringAt(inner, zBack);
     const N = ringNormals(inner, -1);
     for (let i = 0; i < inner.length; i++) {
+      if (i === TOP) continue;
       const j = (i + 1) % inner.length;
       shell.quad(A[i], A[j], B[j], B[i], N[i], N[j], N[j], N[i]);
     }
+    const ceiling = bottomY + height - wall;
+    const half = width / 2 - corner + 0.01;
+    shell.quad(
+      [centerX - half, ceiling, zFront],
+      [centerX + half, ceiling, zFront],
+      [centerX + half, ceiling, zFront + lead],
+      [centerX - half, ceiling, zFront + lead],
+      [0, -1, 0], [0, -1, 0], [0, -1, 0], [0, -1, 0],
+    );
   }
 
   /** An annulus at one z, between two rings, facing forward (−Z) or back (+Z). */
-  const rim = (outerRing, outerZ, innerRing, innerZ, nz) => {
+  const rim = (outerRing, outerZ, innerRing, innerZ, nz, skipTop = false) => {
     const O = ringAt(outerRing, outerZ);
     const I = ringAt(innerRing, innerZ);
     const n = [0, 0, nz];
     for (let i = 0; i < O.length; i++) {
+      if (skipTop && i === TOP) continue;
       const j = (i + 1) % O.length;
       shell.quad(O[i], O[j], I[j], I[i], n, n, n, n);
     }
@@ -226,8 +251,9 @@ export function buildUsbPlug({ mouthZ, bottomY, centerX }) {
 
   // Mouth: the lead-in face between the drawn-in outer ring and the bore.
   rim(bands[0].ring, bands[0].z0, inner, zFront, -1);
-  // The step where the lead-in meets the straight run.
-  rim(bands[1].ring, bands[1].z0, bands[0].ring, bands[1].z0, -1);
+  // The step where the lead-in meets the straight run. Its top segment is where
+  // the roof plate's front face sits, so it is left to the plate.
+  rim(bands[1].ring, bands[1].z0, bands[0].ring, bands[1].z0, -1, true);
   // The back is closed 0.03 mm inside the boot face, so the two never share a
   // plane and cannot stripe against each other.
   rim(bands[1].ring, zBack - 0.03, inner, zBack - 0.03, 1);
@@ -278,45 +304,54 @@ export function buildUsbPlug({ mouthZ, bottomY, centerX }) {
     tongue.tri([centerX, cy, endZ], endRing[i], endRing[j], [0, 0, -1]);
   }
 
-  /* ---- the stamped windows in the top face ---- */
+  /* ---- the roof plate, with the stamped windows cut through it ---- */
   /*
-   * Two rectangular openings side by side near the mouth, where a port's spring
-   * fingers come down onto the sleeve. The floor of each is black and sits a
-   * hundredth of a millimetre above the steel, so the two never share a depth;
-   * the pressed rim around it is a bright lip on the same sheet.
+   * Two small openings side by side, well back from the lip, where a port's
+   * spring fingers come down onto the sleeve. They are real holes: the flat top
+   * of the sleeve is a plate, and the plate is built as the steel that is left
+   * around them, so its 0.3 mm thickness is the four sides of each opening and
+   * you look straight through into the bore.
    */
   {
-    const top = bottomY + height;
+    const roofTop = bottomY + height;
+    const roofBottom = roofTop - wall;
+    const halfFlat = width / 2 - corner + 0.01;
+    const roofX0 = centerX - halfFlat;
+    const roofX1 = centerX + halfFlat;
+    const roofZ0 = zFront + lead;
+    const roofZ1 = zBack;
     const win = SPEC.window;
     const zc = zFront + win.inset;
-    const hx = win.length / 2;
-    const hz = win.width / 2;
-    for (const dx of [-win.pitch / 2, win.pitch / 2]) {
-      const x = centerX + dx;
-      tongue.quad(
-        [x - hx, top + 0.012, zc - hz],
-        [x + hx, top + 0.012, zc - hz],
-        [x + hx, top + 0.012, zc + hz],
-        [x - hx, top + 0.012, zc + hz],
-        [0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0],
-      );
-      // The rim: four flat bars around the opening, a thousandth above the
-      // sheet so the lip reads without striping against it.
-      const y = top + 0.02;
-      const o = 0.16;
-      const bars = [
-        [x - hx - o, zc - hz - o, x + hx + o, zc - hz],
-        [x - hx - o, zc + hz, x + hx + o, zc + hz + o],
-        [x - hx - o, zc - hz, x - hx, zc + hz],
-        [x + hx, zc - hz, x + hx + o, zc + hz],
-      ];
-      for (const [x0, z0, x1, z1] of bars) {
-        shell.quad(
-          [x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1],
-          [0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0],
-        );
-      }
-    }
+    const wz0 = zc - win.length / 2;
+    const wz1 = zc + win.length / 2;
+    const wa = win.pitch / 2 + win.width / 2;
+    const wb = win.pitch / 2 - win.width / 2;
+
+    /** A rectangular block of steel, six flat quads. */
+    const block = (x0, x1, z0, z1) => {
+      const y0 = roofBottom;
+      const y1 = roofTop;
+      shell.quad([x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1],
+        [0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]);
+      shell.quad([x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0],
+        [0, -1, 0], [0, -1, 0], [0, -1, 0], [0, -1, 0]);
+      shell.quad([x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+        [0, 0, -1], [0, 0, -1], [0, 0, -1], [0, 0, -1]);
+      shell.quad([x1, y0, z1], [x0, y0, z1], [x0, y1, z1], [x1, y1, z1],
+        [0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1]);
+      shell.quad([x0, y0, z1], [x0, y0, z0], [x0, y1, z0], [x0, y1, z1],
+        [-1, 0, 0], [-1, 0, 0], [-1, 0, 0], [-1, 0, 0]);
+      shell.quad([x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0],
+        [1, 0, 0], [1, 0, 0], [1, 0, 0], [1, 0, 0]);
+    };
+
+    // Strip by strip along the plug: in front of the windows, the window band
+    // (where only the middle and the outer edges are steel), and behind them.
+    block(roofX0, roofX1, roofZ0, wz0);
+    block(roofX0, centerX - wa, wz0, wz1);
+    block(centerX - wb, centerX + wb, wz0, wz1);
+    block(centerX + wa, roofX1, wz0, wz1);
+    block(roofX0, roofX1, wz1, roofZ1);
   }
 
   /* ---- four gold pads on the tongue's upper face ---- */

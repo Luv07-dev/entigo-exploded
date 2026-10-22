@@ -629,6 +629,119 @@ function tubePieces(shape: Extract<PartShape, { kind: "tube" }>): Piece[] {
 }
 
 /**
+ * One arc of a part's end-on profile, as points in (across, up) millimetres.
+ * Shared by the sleeve's walls and its roof so the two meet on the same line.
+ */
+function profileArc(
+  cx: number,
+  cy: number,
+  radius: number,
+  from: number,
+  to: number,
+  steps: number,
+): Array<[number, number]> {
+  const points: Array<[number, number]> = [];
+  for (let i = 0; i <= steps; i += 1) {
+    const angle = from + ((to - from) * i) / steps;
+    points.push([cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius]);
+  }
+  return points;
+}
+
+/**
+ * The sleeve's walls with the flat roof taken off.
+ *
+ * A stamped window is a hole through the top wall, and a solid tube cannot be
+ * drilled by drawing a rectangle on top of it. So the sleeve is made in two
+ * pieces: these walls stop at the bore's ceiling, and a roof plate closes the
+ * top and carries the openings as real cut-outs. The rounded long edges stay —
+ * the plate is only as wide as the flat part of the top face, so the shoulders
+ * are still the walls' own arcs, not a square edge pretending to be one.
+ */
+function sleeveWallProfile(
+  width: number,
+  height: number,
+  wall: number,
+  corner: number,
+): Shape {
+  const hw = width / 2;
+  const hh = height / 2;
+  const r = Math.max(0.05, Math.min(corner, hw - wall - 0.02, hh - wall - 0.02));
+  const ir = Math.max(0.03, r - 0.1);
+  const ihw = hw - wall;
+  const ihh = hh - wall;
+  const cut = ihh;
+  const shoulder = hw - r;
+  const flat = ihw - ir;
+  const steps = 8;
+
+  const points: Array<[number, number]> = [
+    [shoulder, hh],
+    [shoulder, cut],
+    [flat, cut],
+    // The bore, walked clockwise from its top-right corner.
+    ...profileArc(flat, ihh - ir, ir, Math.PI / 2, 0, steps),
+    [ihw, ihh - ir],
+    [ihw, -(ihh - ir)],
+    ...profileArc(flat, -(ihh - ir), ir, 0, -Math.PI / 2, steps),
+    [-flat, -ihh],
+    ...profileArc(-flat, -(ihh - ir), ir, -Math.PI / 2, -Math.PI, steps),
+    [-ihw, ihh - ir],
+    ...profileArc(-flat, ihh - ir, ir, Math.PI, Math.PI / 2, steps),
+    [-flat, cut],
+    [-shoulder, cut],
+    [-shoulder, hh],
+    // The outer face, walked back to the start.
+    ...profileArc(-shoulder, hh - r, r, Math.PI / 2, Math.PI, steps),
+    [-hw, -(hh - r)],
+    ...profileArc(-shoulder, -(hh - r), r, Math.PI, (Math.PI * 3) / 2, steps),
+    [shoulder, -hh],
+    ...profileArc(shoulder, -(hh - r), r, (Math.PI * 3) / 2, Math.PI * 2, steps),
+    [hw, hh - r],
+    ...profileArc(shoulder, hh - r, r, 0, Math.PI / 2, steps),
+  ];
+
+  // Extrusion reads the outer contour counter-clockwise; keep the area positive.
+  let area = 0;
+  for (let i = 0; i < points.length; i += 1) {
+    const [x0, y0] = points[i];
+    const [x1, y1] = points[(i + 1) % points.length];
+    area += x0 * y1 - x1 * y0;
+  }
+  return shapeFromPoints(area < 0 ? [...points].reverse() : points);
+}
+
+/**
+ * The roof of the sleeve: a strip across the flat top face, with the two
+ * stamped windows cut clean through it. The cut-outs are holes in the plan, so
+ * the plate's own 0.3 mm thickness becomes the window's four inner walls.
+ */
+function sleeveRoofPlate(
+  length: number,
+  width: number,
+  highlight: typeof USB_A_PLUG.window,
+  windowX: number,
+): BufferGeometry {
+  const plan = shapeFromPoints([
+    [-length / 2, -width / 2],
+    [length / 2, -width / 2],
+    [length / 2, width / 2],
+    [-length / 2, width / 2],
+  ]);
+  for (const across of [-highlight.pitch / 2, highlight.pitch / 2]) {
+    plan.holes.push(
+      shapeFromPoints(
+        roundedRectPoints(highlight.length, highlight.width, highlight.corner, 4).map(
+          ([x, y]) => [x + windowX, y + across] as [number, number],
+        ),
+        true,
+      ),
+    );
+  }
+  return extrudeFlat(plan, USB_A_PLUG.wall);
+}
+
+/**
  * The USB Type-A plug shell — one builder for every plug in the library.
  *
  * A real plug is a thin folded sleeve, not a block: a 12.0 × 4.5 mm rounded
@@ -665,10 +778,30 @@ function buildUsbAPlug(shape: Extract<PartShape, { kind: "plugShell" }>): Piece[
   // The mouth sits at the part's front (−X); the tube runs back from there,
   // shorter than the nominal length by the lead-in band in front of it.
   const tubeLength = Math.max(1, length - chamfer);
+  /*
+   * The roof plate is exactly as wide as the flat part of the top face, so the
+   * rounded long edges above the walls stay the walls' own arcs. It is a
+   * hundredth of a millimetre wider than that flat, which buries its edges in
+   * the shoulders instead of leaving a hairline between two surfaces at the
+   * same depth.
+   */
+  const roofWidth = width - 2 * corner + 0.02;
+  const windowX = -length / 2 + USB_A_PLUG.window.inset;
   const pieces: Piece[] = [
     {
-      geometry: extrudeAlongX(ring(roundedRectPoints(width, height, corner), wall), tubeLength),
+      geometry: extrudeAlongX(sleeveWallProfile(width, height, wall, corner), tubeLength),
       position: [chamfer / 2, 0, 0],
+      material: "metalShell",
+      maps: steel,
+    },
+    {
+      geometry: sleeveRoofPlate(
+        tubeLength,
+        roofWidth,
+        USB_A_PLUG.window,
+        windowX - chamfer / 2,
+      ),
+      position: [chamfer / 2, height / 2 - wall / 2, 0],
       material: "metalShell",
       maps: steel,
     },
@@ -725,7 +858,9 @@ function buildUsbAPlug(shape: Extract<PartShape, { kind: "plugShell" }>): Piece[
   // rim of each one is drawn, the face itself is untouched.
   if (shape.dimples !== false) {
     for (const side of [-1, 1]) {
-      for (const x of [-length / 2 + 3.4, -length / 2 + 6.4]) {
+      // Clear of the windows: the front pair sits in front of the openings,
+      // the rear pair behind them, so no dent cuts into a window's lip.
+      for (const x of [-length / 2 + 2.8, -length / 2 + 6.9]) {
         const dent = new TorusGeometry(0.55, 0.045, 6, 20);
         dent.rotateX(Math.PI / 2);
         dent.scale(1, 1, 0.55);
@@ -740,45 +875,10 @@ function buildUsbAPlug(shape: Extract<PartShape, { kind: "plugShell" }>): Piece[
   }
 
   /*
-   * The stamped windows. A folded plug carries two rectangular openings in its
-   * top face, side by side and a third of the way back from the mouth: they are
-   * where the port's own spring fingers come down onto the sleeve, and they are
-   * the detail that makes a plug read as a plug rather than a metal box.
-   *
-   * They are drawn as a real opening rather than a painted rectangle: a black
-   * floor a hair above the sheet, so nothing fights the steel for the same
-   * depth, inside a pressed rim that stands up around it. The rim's own lip is
-   * what catches the light; the black inside is the dark of the cavity behind.
+   * The stamped windows are holes in the roof plate above, not rectangles laid
+   * on the sheet: the plate's plan is cut through where they are, so you look
+   * into the bore through them and the 0.3 mm wall shows as their four sides.
    */
-  if (shape.windows !== false) {
-    const window = USB_A_PLUG.window;
-    const windowX = -length / 2 + window.inset;
-    const rimLength = window.length + 0.6;
-    const rimWidth = window.width + 0.55;
-    const rim = shapeFromPoints(roundedRectPoints(rimLength, rimWidth, window.corner + 0.12, 4));
-    rim.holes.push(
-      shapeFromPoints(
-        roundedRectPoints(window.length, window.width, window.corner, 4),
-        true,
-      ),
-    );
-    for (const z of [-window.pitch / 2, window.pitch / 2]) {
-      pieces.push({
-        geometry: roundedBoxGeometry([window.length + 0.1, 0.02, window.width + 0.1], 0.02, 2),
-        position: [windowX, height / 2 + 0.012, z],
-        material: "plasticShell",
-        tint: "#08090b",
-      });
-      pieces.push({
-        geometry: extrudeFlat(rim, 0.09),
-        // The rim stands 0.001 mm off the sheet: enough that the two surfaces
-        // are not coplanar at any zoom, far too little to see as a step.
-        position: [windowX, height / 2 + 0.046, z],
-        material: "metalShell",
-        maps: steel,
-      });
-    }
-  }
 
   /*
    * The shell is empty on purpose. The contact tongue is the board's own
