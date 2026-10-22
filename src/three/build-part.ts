@@ -305,6 +305,36 @@ function withSurfaceMaps(material: MaterialId, maps?: MaterialMaps): MaterialMap
   return { ...maps, normalMap: matteNoiseNormal(7), normalScale: maps?.normalScale ?? 0.32 };
 }
 
+/**
+ * A casing wall with its nose opened out for the plug: the outer boundary from
+ * one side of the opening, the long way round the body, then the inner boundary
+ * back. A vertical extrusion of that single path is a wall whose front is
+ * missing where the plug passes — no hole, no seam, and the rounded corners of
+ * the rest of the moulding are kept.
+ */
+function openNoseWallPoints(
+  length: number,
+  width: number,
+  wall: number,
+  corner: number,
+  openingWidth: number,
+): Array<[number, number]> {
+  const outer = roundedRectPoints(length, width, corner);
+  const inner = roundedRectPoints(
+    length - 2 * wall,
+    width - 2 * wall,
+    Math.max(0.1, corner - wall),
+  );
+  const half = Math.min(openingWidth, width - 2 * wall - 0.4) / 2;
+  const inGap = ([x, z]: [number, number]) => x < 0 && Math.abs(z) <= half;
+  const cut = (points: Array<[number, number]>) => {
+    const hits = points.map((point, index) => (inGap(point) ? index : -1)).filter((i) => i >= 0);
+    if (hits.length === 0) return points;
+    return [...points.slice(hits[hits.length - 1] + 1), ...points.slice(0, hits[0])];
+  };
+  return [...cut(outer), ...cut(inner).reverse()];
+}
+
 /** A moulded casing half: a wall around the seam, closed by a roof at the far end. */
 function trayPieces(shape: Extract<PartShape, { kind: "tray" }>): Piece[] {
   const [length, width] = shape.size;
@@ -312,39 +342,84 @@ function trayPieces(shape: Extract<PartShape, { kind: "tray" }>): Piece[] {
   const wall = Math.min(shape.wall, Math.min(length, width) / 2 - 0.5);
   const ringHeight = Math.max(0.3, height - wall);
   const corner = Math.min(shape.corner, length / 2 - 0.05, width / 2 - 0.05);
-
-  const ring = shapeFromPoints(roundedRectPoints(length, width, corner));
-  const pocket = shapeFromPoints(
-    roundedRectPoints(length - 2 * wall, width - 2 * wall, Math.max(0.15, corner - wall)),
-    true,
-  );
-  ring.holes.push(pocket);
-
   const upper = shape.open === "down";
-  const wallGeometry = extrudeFlat(ring, ringHeight);
-  const pieces: Piece[] = [
-    { geometry: wallGeometry, position: [0, upper ? -wall / 2 : wall / 2, 0] },
-  ];
+  /** The slot the plug leaves through, and the casing's own opening around it. */
+  const exit = shape.plugExit;
+  const openingWidth = exit ? Math.min(exit.width + 0.4, width - 2 * wall - 0.4) : 0;
+
+  const pieces: Piece[] = [];
+  if (shape.noseOpening && exit) {
+    pieces.push({
+      geometry: extrudeFlat(
+        shapeFromPoints(openNoseWallPoints(length, width, wall, corner, openingWidth)),
+        ringHeight,
+      ),
+      position: [0, upper ? -wall / 2 : wall / 2, 0],
+    });
+    /*
+     * The header over the opening. Only the plug's own half of the mouth is
+     * open in each casing half — 2.45 mm of the 4.4 mm wall — so this closes the
+     * rest and the two halves together make one 12.4 × 4.9 mm aperture. It is
+     * the front wall the drive never had: the old moulding was closed across
+     * the nose with a plate drawn behind it, which is why a retracted plug
+     * disappeared behind a solid face.
+     */
+    const openHeight = Math.min(exit.height / 2 + 0.2, ringHeight - 0.25);
+    const headerHeight = ringHeight - openHeight;
+    if (headerHeight > 0.25) {
+      // The seam is the open edge of this half, so the header is the far side
+      // of the aperture from it.
+      const seamLocal = (upper ? -1 : 1) * (height / 2);
+      pieces.push(
+        piece(
+          [wall, headerHeight, openingWidth + 0.2],
+          [
+            -length / 2 + wall / 2,
+            seamLocal + (upper ? 1 : -1) * (openHeight + headerHeight / 2),
+            0,
+          ],
+          undefined,
+          0.03,
+        ),
+      );
+    }
+  } else {
+    const ring = shapeFromPoints(roundedRectPoints(length, width, corner));
+    ring.holes.push(
+      shapeFromPoints(
+        roundedRectPoints(length - 2 * wall, width - 2 * wall, Math.max(0.15, corner - wall)),
+        true,
+      ),
+    );
+    pieces.push({ geometry: extrudeFlat(ring, ringHeight), position: [0, upper ? -wall / 2 : wall / 2, 0] });
+  }
 
   /*
    * The closed face. A plain half is one slab; a half with a slot in it — the
-   * channel a push-slide's thumb button travels in — is that slab with the
-   * opening left out of it, split into four pieces around the hole so the gap
-   * goes right through the roof instead of ending in a recess.
+   * channel a push-slide's thumb button travels in — is that slab with the slot
+   * cut clean through it. Built as four rectangles it had square corners that
+   * overhung the rounded body and four hairline joints across the top, which is
+   * what made the roof read as a lid bolted on rather than the drive's own top.
+   * Cutting the outline instead keeps the body's corner radius and leaves one
+   * surface.
    */
   const roofY = upper ? height / 2 - wall / 2 : -(height / 2 - wall / 2);
   const slot = shape.slot;
   if (slot) {
-    const halfX = Math.min(slot.length, length) / 2;
-    const halfZ = Math.min(slot.width, width) / 2;
-    const outerX = length / 2 - halfX;
-    const outerZ = width / 2 - halfZ;
-    // Two long strips of roof either side of the slot, then the two end pieces
-    // that close it off at each end of the opening.
-    pieces.push(piece([outerX, wall, width], [-(halfX + outerX / 2), roofY, 0], undefined, METAL_EDGE));
-    pieces.push(piece([outerX, wall, width], [halfX + outerX / 2, roofY, 0], undefined, METAL_EDGE));
-    pieces.push(piece([2 * halfX, wall, outerZ], [0, roofY, -(halfZ + outerZ / 2)], undefined, METAL_EDGE));
-    pieces.push(piece([2 * halfX, wall, outerZ], [0, roofY, halfZ + outerZ / 2], undefined, METAL_EDGE));
+    const outline = shapeFromPoints(roundedRectPoints(length, width, corner));
+    const slotWidth = Math.min(slot.width, width - 2 * wall);
+    outline.holes.push(
+      shapeFromPoints(
+        roundedRectPoints(
+          Math.min(slot.length, length - 2 * wall),
+          slotWidth,
+          Math.min(slotWidth / 2, 1.3),
+          10,
+        ),
+        true,
+      ),
+    );
+    pieces.push({ geometry: extrudeFlat(outline, wall), position: [0, roofY, 0] });
   } else if (shape.window) {
     /*
      * A window is a real opening, not a ring drawn on a solid roof: the roof is
@@ -455,37 +530,43 @@ function trayPieces(shape: Extract<PartShape, { kind: "tray" }>): Piece[] {
   }
 
   if (shape.weld) {
-    // The seam is a lap, not two flat rims butted together: the lip stands
-    // 0.35 mm proud of the join and the other half's groove closes over it, so
-    // the assembled drive has a real edge to catch the light instead of a
-    // hairline where two surfaces happen to meet.
-    const lip = shapeFromPoints(roundedRectPoints(length - 0.2, width - 0.2, corner));
-    lip.holes.push(
-      shapeFromPoints(
-        roundedRectPoints(
-          length - 2 * wall - 0.2,
-          width - 2 * wall - 0.2,
-          Math.max(0.15, corner - wall),
+    /*
+     * The seam is a lap, not two flat rims butted together: the lip stands
+     * 0.35 mm proud of the join and the other half's groove closes over it, so
+     * the assembled drive has a real edge to catch the light instead of a
+     * hairline where two surfaces happen to meet.
+     *
+     * Both are rings, and on a nose-opened casing a ring runs straight across
+     * the plug's aperture — a 1 mm bar through the hole at the seam. They take
+     * the same cut as the wall, so the lap stops where the opening starts.
+     */
+    const seamRing = (outerLength: number, outerWidth: number, ringWall: number) => {
+      if (shape.noseOpening && exit) {
+        return shapeFromPoints(openNoseWallPoints(outerLength, outerWidth, ringWall, corner, openingWidth));
+      }
+      const ring = shapeFromPoints(roundedRectPoints(outerLength, outerWidth, corner));
+      ring.holes.push(
+        shapeFromPoints(
+          roundedRectPoints(
+            outerLength - 2 * ringWall,
+            outerWidth - 2 * ringWall,
+            Math.max(0.15, corner - ringWall),
+          ),
+          true,
         ),
-        true,
-      ),
-    );
+      );
+      return ring;
+    };
+
     pieces.push({
-      geometry: extrudeFlat(lip, 0.35),
+      geometry: extrudeFlat(seamRing(length - 0.2, width - 0.2, wall), 0.35),
       position: [0, seam + into * 0.12, 0],
     });
-
-    const weldOuter = shapeFromPoints(
-      roundedRectPoints(length - 2 * wall - 0.2, width - 2 * wall - 0.2, Math.max(0.15, corner - wall)),
-    );
-    weldOuter.holes.push(
-      shapeFromPoints(
-        roundedRectPoints(length - 2 * wall - 0.9, width - 2 * wall - 0.9, Math.max(0.15, corner - wall)),
-        true,
-      ),
-    );
     pieces.push({
-      geometry: extrudeFlat(weldOuter, 0.16),
+      geometry: extrudeFlat(
+        seamRing(length - 2 * wall - 0.2, width - 2 * wall - 0.2, 0.35),
+        0.16,
+      ),
       position: [0, seam + into * 0.22, 0],
     });
   }
@@ -510,12 +591,12 @@ function trayPieces(shape: Extract<PartShape, { kind: "tray" }>): Piece[] {
     });
   }
 
-  if (shape.plugExit) {
+  if (shape.plugExit && !shape.noseOpening) {
     /*
-     * The opening the plug leaves through is the one real cutout in the front
-     * wall: 12.4 × 4.9 mm, with a 0.5 mm lead-in, so the 12.0 × 4.5 shell and
-     * the 11.2 mm tongue pass through with clearance on every side instead of
-     * being pressed into the moulding.
+     * The legacy front: a closed wall with a collar plate drawn behind it. The
+     * drives whose plug never moves get away with it, because the shell fills
+     * the opening whenever the drive is assembled. A push-slide needs the real
+     * aperture above instead, so it skips this.
      */
     const { height: plugHeight, width: plugWidth } = shape.plugExit;
     const holeHeight = plugHeight / 2 + 0.2;
@@ -1257,7 +1338,13 @@ function sliderButtonPieces(shape: Extract<PartShape, { kind: "sliderButton" }>)
   const neckHeight = height - padHeight;
   const pieces: Piece[] = [
     {
-      geometry: roundedBoxGeometry([length, padHeight, width], Math.min(0.5, padHeight * 0.4), 3),
+      // A thumb pad with corners, not a plate with a chamfer: 0.9 mm rounds
+      // read as moulded at this size, where the old 0.5 mm edge read as square.
+      geometry: roundedBoxGeometry(
+        [length, padHeight, width],
+        Math.min(1.2, padHeight * 0.5, width * 0.24, length * 0.12),
+        4,
+      ),
       position: [0, padHeight / 2, 0],
     },
     // The neck: what passes through the slot in the casing, so the button is

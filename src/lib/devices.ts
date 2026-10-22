@@ -65,6 +65,13 @@ export type PartShape =
       weld?: boolean;
       /** The opening the plug shell leaves through, cut to the shell's own size. */
       plugExit?: { height: number; width: number };
+      /**
+       * Cut the nose open for the plug instead of leaving a closed front wall
+       * with a collar drawn on it. A push-slide retracts, so its casing has to
+       * have a real hole at the front: through it you see the shell sitting in
+       * the drive when the plug is shut away.
+       */
+      noseOpening?: boolean;
       /** If true, the pocket is shown cut open along the seam so the seat reads. */
       cut?: boolean;
       /**

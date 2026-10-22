@@ -883,7 +883,10 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       width: 19,
       height: 11,
       wall: 1.1,
-      corner: 3,
+      // A push-slide is a pebble in the hand, not a box: the 19 mm body rounds
+      // off at 4.2 mm, and the roof follows the same outline because it is cut
+      // from the plan rather than built out of rectangles.
+      corner: 4.2,
       material: "plasticBody",
     },
     plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
@@ -2894,6 +2897,8 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       slot?: { length: number; width: number };
       guideRails?: Extract<PartShape, { kind: "tray" }>["guideRails"];
       ribs?: boolean;
+      /** A real aperture at the nose, because this plug comes and goes. */
+      noseOpening?: boolean;
     } = {},
   ) => {
     push(
@@ -2914,6 +2919,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
         clips: 4,
         weld: true,
         plugExit: { height: plug.height, width: plug.width },
+        noseOpening: moulding.noseOpening,
         slot: moulding.slot,
         // The biometric drive's top half carries the sensor well. The window
         // stays smaller than the trim ring that seats over it, so the ring has
@@ -2940,6 +2946,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
         clips: 4,
         weld: true,
         plugExit: { height: plug.height, width: plug.width },
+        noseOpening: moulding.noseOpening,
         guideRails: moulding.guideRails,
       },
       body.material,
@@ -3031,12 +3038,16 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       /*
        * A 12.6 × 2.6 track: barely longer than the 11.2 mm pad that rides in it,
        * so the top of the drive is casing with a button in it rather than a lid
-       * with a hole under it. The flange below is 30 mm — the slot plus a full
+       * with a hole under it. The flange below is 32 mm — the slot plus a full
        * 8 mm of travel at either end — so the track is shut from inside wherever
        * the button is pushed, which is what the old 18 mm slot with a 26 mm
        * flange failed to do at the front end of its travel.
        */
       slot: { length: 12.6, width: 2.6 },
+      // The plug slides into this casing, so the nose is a real hole in the
+      // moulding: through it the retracted shell is visible, the way it is on
+      // the real drive.
+      noseOpening: true,
       ribs: false,
       guideRails: {
         width: 2,
@@ -3051,17 +3062,13 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       },
     });
 
-    // The front bezel: a slim 0.8 mm frame rather than a thick nose ring, set
-    // flush into the front of the moulding. Its opening is the 12.4 × 4.9 the
-    // shell passes through, so the frame only ever trims the hole.
-    push(
-      "bezel",
-      "front-bezel",
-      [casingFront + 1, 0, 0],
-      [-24, 0, 0],
-      { kind: "bezel", width: 14, height: 6.5, depth: 2, wall: 0.8, corner: 1.2 },
-      "plasticBody",
-    );
+    /*
+     * No front bezel. A 0.8 mm frame pressed onto the nose read as a grey box
+     * stuck to a front that looked closed even with the plug shut away, which
+     * is the part that made the plug seem to come out of solid casing. The
+     * moulding now carries the aperture itself, and the shell is visible in it
+     * when the plug is retracted.
+     */
 
     // The sled itself. Its floor is 1 mm thick and its ledges meet the board's
     // underside, so the board is carried rather than floating above the
@@ -3581,6 +3588,13 @@ export const SLIDE_MECHANISM = {
   ],
   /** How far the sled travels back into the casing to shut the plug away. */
   travel: SLIDE_EXTENSION,
+  /**
+   * How far past the modelled position the sled can be pushed out. The model is
+   * drawn with 8 mm of shell showing; a thumb pushes it to 11.5, which is as far
+   * as a push-slide goes — the shell's back end stays 0.5 mm in the bore, so it
+   * is guided rather than hanging on the last millimetre.
+   */
+  extend: 3.5,
 } as const;
 
 export const CAP_MECHANISM = { ids: ["cap", "cap-clip"] as const };

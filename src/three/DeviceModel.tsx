@@ -51,7 +51,9 @@ export interface MechanismState {
   slide: number;
   slideIds: readonly string[];
   /** How far the sled travels back into the casing to shut, in millimetres. */
-  slideTravel: number;
+  slideRetract: number;
+  /** How far past the modelled position it travels when pushed fully out. */
+  slideExtend: number;
   /** 0 = cap fitted, 1 = cap off. */
   cap: number;
   capIds: readonly string[];
@@ -287,6 +289,7 @@ export function DeviceModel({
 
     // ---------- hand-worked mechanism ----------
     let slideShut = 0;
+    let slideOpen = 0;
     let capOff = 0;
     if (mechanism) {
       slide.target = clamp01(mechanism.slide);
@@ -295,9 +298,11 @@ export function DeviceModel({
       stepSpring(cap, cap.target, dt, SPRING.ui);
       if (!springSettled(slide) || !springSettled(cap)) animating = true;
       slideShut = 1 - clamp01(slide.value);
+      slideOpen = clamp01(slide.value);
       capOff = clamp01(cap.value);
     }
-    const slideTravel = mechanism?.slideTravel ?? 0;
+    const slideRetract = mechanism?.slideRetract ?? 0;
+    const slideExtend = mechanism?.slideExtend ?? 0;
     const capOffset = mechanism?.capOffset ?? [0, 0, 0];
 
     const count = instances.length;
@@ -336,7 +341,12 @@ export function DeviceModel({
       // The sled rides the casing's length axis; the cap lifts off the nose.
       // Both are added to the part's own rest and explosion travel, so a drive
       // can be taken apart with its cap already off and nothing jumps.
-      const carried = slideIds.has(part.id) ? slideShut * slideTravel : 0;
+      // Shut is a travel into the casing, out is a travel further out of it:
+      // the modelled position is neither end, it is where the plug stands when
+      // the drive is laid out for the stills.
+      const carried = slideIds.has(part.id)
+        ? slideShut * slideRetract - slideOpen * slideExtend
+        : 0;
       const lifted = capIds.has(part.id) ? capOff : 0;
       instance.group.position.set(
         part.position[0] + part.explode[0] * travel + carried + lifted * capOffset[0],

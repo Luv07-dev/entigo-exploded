@@ -632,7 +632,8 @@ export default function Explorer() {
     return {
       slide: hasSlide ? plugSlide : 1,
       slideIds: hasSlide ? SLIDE_MECHANISM.ids : [],
-      slideTravel: SLIDE_MECHANISM.travel,
+      slideRetract: SLIDE_MECHANISM.travel,
+      slideExtend: SLIDE_MECHANISM.extend,
       cap: hasCap ? (capOff ? 1 : 0) : 0,
       capIds: hasCap ? CAP_MECHANISM.ids : [],
       // Straight off the nose. A lift on the same spring put the cap's floor
