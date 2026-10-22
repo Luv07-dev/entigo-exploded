@@ -109,7 +109,7 @@ class EntigoMouseViewer{
       const center=[mnm[0]+um[0]*szm[0],mnm[1]+um[1]*szm[1],mnm[2]+um[2]*szm[2]];
       const box={min:[mnm[0]+bx0/65535*szm[0],mnm[1]+by0/65535*szm[1],mnm[2]+bz0/65535*szm[2]],max:[mnm[0]+bx1/65535*szm[0],mnm[1]+by1/65535*szm[1],mnm[2]+bz1/65535*szm[2]]};
       this.parts.push({name:pt.n,group:pt.g,mat:pt.mat,off:pt.off,delay:pt.dl||0,vao,count:I.length,type:I instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,hidden:false,id:this.parts.length,center,box,buffers:[bp2,bn,bi]})}
-    this._upgradePlug();this._centreCable();
+    this._upgradePlug();
     this.dist=model.fitDist||260;this.target=model.target||[0,20,0];if(model.view){this.yaw=model.view[0];this.pitch=model.view[1]}this._dirty=true;return this}
   dispose(){const gl=this.gl;for(const p of this.parts){gl.deleteVertexArray(p.vao);if(p.buffers)for(const b of p.buffers)gl.deleteBuffer(b)}this.parts=[]}
   /**
@@ -172,22 +172,18 @@ class EntigoMouseViewer{
     c.addEventListener('pointerup',e=>{if(drag&&!drag.m&&this.onSelect){const r=c.getBoundingClientRect();const i=this.pick(e.clientX-r.left,e.clientY-r.top);this.selected=i;this._dirty=true;this.onSelect(i<0?null:this.parts[i])}drag=null});
     c.addEventListener('wheel',e=>{if(!this.opts.pickable)return;e.preventDefault();this.dist=Math.max(60,Math.min(900,this.dist*Math.exp(e.deltaY*0.001)));this._dirty=true},{passive:false});
   }
-  /**
-   * Where the cable leaves the mouse.
+  /*
+   * Nothing is moved off the scan.
    *
-   * The scans do not agree on this. The G203's boot is 10.5 mm to one side of
-   * the nose, so its cable leaves the shell off-centre and hangs to the right
-   * of the mouse; the G502's is on the centreline but two and a half
-   * millimetres out once the camera's own angle is taken into account. Both are
-   * brought back to the middle here, and only the cable assembly moves — cable,
-   * boot and plug together, as one cord would.
+   * The scans disagree about where the cable leaves the shell — the G203's boot
+   * sits to one side of the nose — and an earlier pass slid the cable sideways
+   * to "centre" it. A cable is one continuous part: sliding it detached it from
+   * the moulding at both ends, dragged the plug's tongue and pads out of their
+   * own sleeve, and caught the board's gold contacts (a different part whose
+   * name also ends in "contacts") and pushed them out through the mouse's flank.
+   * The parts keep the positions they were scanned in.
    */
-  _centreCable(){
-    const shift={g502:2.4,g203:10.5}[this.model.id];
-    if(!shift)return;
-    for(const p of this.parts){if(!/cable|strain|connector|tongue|contacts/i.test(p.name))continue;p.shift=[shift,0,0]}
-  }
-  _offsets(p){const t=ease(Math.max(0,Math.min(1,(this.explode-p.delay*0.35)/(1-p.delay*0.35))));return [p.off[0]*t+(p.shift?p.shift[0]:0),p.off[1]*t,p.off[2]*t]}
+  _offsets(p){const t=ease(Math.max(0,Math.min(1,(this.explode-p.delay*0.35)/(1-p.delay*0.35))));return [p.off[0]*t,p.off[1]*t,p.off[2]*t]}
   _vp(){const gl=this.gl,c=this.canvas;const dpr=Math.min(window.devicePixelRatio||1,2);const w=Math.max(1,Math.round(c.clientWidth*dpr)),h=Math.max(1,Math.round(c.clientHeight*dpr));
     if(c.width!==w||c.height!==h){c.width=w;c.height=h}
     const D=this.dist*(1+(this.model&&this.model.exZoom!=null?this.model.exZoom:0.42)*this.explode),ty=this.target[1]-(this.model&&this.model.exLift!=null?this.model.exLift:10)*this.explode;const tg=[this.target[0],ty,this.target[2]];const cp=Math.cos(this.pitch),sp=Math.sin(this.pitch);const cam=[tg[0]+D*cp*Math.sin(this.yaw),tg[1]+D*sp,tg[2]+D*cp*Math.cos(this.yaw)];

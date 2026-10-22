@@ -27,8 +27,14 @@ export const USB_A_PLUG = {
   corner: 0.35,
   /** Lead-in chamfer around the mouth of the sleeve. */
   chamfer: 0.15,
-  /** The PCB tongue inside the sleeve. */
-  tongueWidth: 11.4,
+  /**
+   * The PCB tongue inside the sleeve: 11.2 mm in an 11.4 mm bore, so there is a
+   * tenth of a millimetre of air down each side. A tongue cut to the bore's own
+   * width shares both side faces with the shell's inner walls, and the two
+   * surfaces fight for the same depth along the whole 11 mm the tongue is
+   * inside; a real tongue is narrower than the opening it sits in.
+   */
+  tongueWidth: 11.2,
   /** The board the tongue is cut from: 0.8 mm, because 1.0 mm boards do not exist. */
   tongueThickness: 0.8,
   /**

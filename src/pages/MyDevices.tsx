@@ -84,6 +84,37 @@ function classifyFailure(error: unknown, api: DeviceApi): ScanState {
   return { kind: "error", message };
 }
 
+/**
+ * Why the device APIs are missing, in the terms that actually apply here.
+ *
+ * "Only Chromium has them" is true but not always the reason: a Chromium page
+ * served over plain http, or embedded in a cross-origin frame, has no
+ * `navigator.usb` either. Saying which one it is saves the user from switching
+ * browsers to fix something a browser switch cannot fix.
+ */
+function restrictedContext(): string | null {
+  if (!window.isSecureContext) {
+    return "This page is not a secure context. Browsers only expose the device choosers to an https page or to localhost, so over plain http the request cannot work whatever browser you use.";
+  }
+  let framed = false;
+  try {
+    framed = window.top !== window.self;
+  } catch {
+    framed = true;
+  }
+  if (framed) {
+    return "This page is running inside an embedded frame. Chrome blocks the device choosers in a cross-origin frame, so the request cannot work here even though the browser supports it.";
+  }
+  return null;
+}
+
+function unavailableReason(api: DeviceApi): string {
+  return (
+    restrictedContext() ??
+    `${API_LABEL[api]} only ships in Chromium browsers — Chrome and Edge. Safari and Firefox do not expose it, and there is no workaround.`
+  );
+}
+
 function filtersForUsb() {
   return DEVICE_LIBRARY.devices
     .filter((device) => device.usbIds.length > 0)
@@ -230,11 +261,7 @@ function StatePanel({ state }: { state: ScanState }) {
         <>
           <SectionLabel>Browser not supported</SectionLabel>
           <h2 className="display-3 mt-5">{API_LABEL[state.api]} is unavailable here.</h2>
-          <p className="body-quiet mt-3">
-            WebUSB, WebHID and the File System Access API only ship in
-            Chromium browsers. Safari and Firefox do not expose them, and there
-            is no workaround — the APIs simply do not exist there.
-          </p>
+          <p className="body-quiet mt-3">{unavailableReason(state.api)}</p>
           <p className="body-quiet mt-3">
             Everything else on Entigo works here. You can still open any model
             from the library.
@@ -259,6 +286,9 @@ function StatePanel({ state }: { state: ScanState }) {
               ? "The browser blocked the request, or the device refused it. This is the normal answer for USB flash drives: they use a protected class that browsers are not allowed to hand to a web page."
               : "You closed the picker, or the browser refused to hand over the folder."}
           </p>
+          {(state.api === "usb" || state.api === "hid") && restrictedContext() && (
+            <p className="body-quiet mt-3">{restrictedContext()}</p>
+          )}
           <p className="body-quiet mt-3">
             Try again and allow access when the prompt appears. If a flash drive
             is what you plugged in, use the folder route or the manual list
