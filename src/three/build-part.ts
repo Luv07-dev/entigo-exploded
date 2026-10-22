@@ -1242,42 +1242,60 @@ function springPieces(shape: Extract<PartShape, { kind: "spring" }>): Piece[] {
 /**
  * The thumb button of a push-slide drive: a ridged pad on a neck, so the slider
  * reads as something a thumb pushes along a slot rather than a floating brick.
+ *
+ * The part's own origin is the bottom of the pad — the plane it is bedded into
+ * the casing roof on. That is what lets the drive place the button by its seat
+ * (`halfHeight - seat`): the pad can sink a tenth into the moulding so no
+ * daylight shows under it, while the neck and the flange below stay where the
+ * slot needs them. Centring the pad on the origin instead made the gap under
+ * the pad and the flange's height two separate guesses, and the flange ended up
+ * buried inside the roof plate rather than under it.
  */
 function sliderButtonPieces(shape: Extract<PartShape, { kind: "sliderButton" }>): Piece[] {
   const [length, height, width] = shape.size;
   const padHeight = height * 0.62;
+  const neckHeight = height - padHeight;
   const pieces: Piece[] = [
-    { geometry: roundedBoxGeometry([length, padHeight, width], Math.min(0.5, padHeight * 0.4), 3) },
+    {
+      geometry: roundedBoxGeometry([length, padHeight, width], Math.min(0.5, padHeight * 0.4), 3),
+      position: [0, padHeight / 2, 0],
+    },
     // The neck: what passes through the slot in the casing, so the button is
     // captive even when it is pushed to either end of its travel.
-    piece([length * 0.42, height - padHeight, width * 0.4], [0, -(padHeight / 2 + (height - padHeight) / 2), 0], undefined, 0.08),
+    piece([length * 0.42, neckHeight, width * 0.4], [0, -neckHeight / 2, 0], undefined, 0.08),
   ];
-  const ribs = shape.ribs ?? 3;
+  /*
+   * Grip grooves across the pad. The pitch is worked out from the pad and the
+   * rib count, and every rib is a little over half a pitch long, so there is a
+   * real groove between two ribs. Sized off the pad alone (16% of its length on
+   * a 64%-long spread) the five ribs came out exactly one pitch wide and butted
+   * into each other: the pad read as one plain raised plate, and the four pairs
+   * of touching side walls sat in the same plane and shimmered against each
+   * other. A rib is also bedded 0.03 mm into the pad, so its underside is never
+   * coplanar with the surface it stands on.
+   */
+  const ribs = Math.max(1, shape.ribs ?? 3);
+  const spread = length * 0.62;
+  const pitch = ribs > 1 ? spread / (ribs - 1) : spread;
+  const ribLength = pitch * 0.44;
   for (let i = 0; i < ribs; i += 1) {
-    const x = ribs === 1 ? 0 : -length * 0.32 + (i / (ribs - 1)) * length * 0.64;
-    pieces.push(piece([length * 0.16, 0.3, width * 0.86], [x, padHeight / 2 + 0.14, 0], undefined, 0.1));
+    const x = ribs === 1 ? 0 : -spread / 2 + (i / (ribs - 1)) * spread;
+    pieces.push(piece([ribLength, 0.28, width * 0.82], [x, padHeight + 0.11, 0], undefined, 0.07));
   }
 
   /*
    * The flange under the casing roof. The neck passes through the slot; this is
    * wider than the slot in one direction and longer in the other, so the button
-   * can slide along its channel for ever and never come out of the drive.
+   * can slide along its channel for ever and never come out of the drive. It
+   * hangs below the neck's end rather than overlapping it from the side, which
+   * is what keeps its top face under the roof instead of inside the roof plate.
    */
   if (shape.base) {
     const base = shape.base;
-    const neckBottom = -(padHeight / 2 + (height - padHeight));
-    /*
-     * The flange is as long as the part says, not as long as the pad above it.
-     * It used to be clamped to 1.2 pad lengths — 16 mm on a 13.4 mm button —
-     * which is shorter than the 18 mm slot it is meant to shut, so the ends of
-     * the track stood open and the mechanism showed through the top of the
-     * drive from either end. Only the neck has to fit the pad; the flange is
-     * the part that has to cover the slot.
-     */
     pieces.push(
       piece(
         [base.length, base.thickness, Math.min(base.width, width * 1.4)],
-        [0, neckBottom + base.thickness / 2, 0],
+        [0, -neckHeight - base.thickness / 2, 0],
         undefined, 0.08,
       ),
     );
@@ -2007,7 +2025,8 @@ export function partTopOffset(part: Part): number {
       case "spring":
         return Math.max(s.radius + s.wire, s.height / 2);
       case "sliderButton":
-        return s.size[1] / 2 + 0.35;
+        // The origin is the pad's seat: a callout belongs on the pad's crown.
+        return s.size[1] * 0.62 + 0.25;
       case "carriage":
       case "pawl":
       case "sensor":

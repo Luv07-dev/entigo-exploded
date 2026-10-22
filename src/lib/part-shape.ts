@@ -100,12 +100,19 @@ export function shapeHalfExtent(shape: PartShape): [number, number, number] {
       return [along, across, across];
     }
     case "sliderButton": {
-      // The flange under the casing roof is wider than the button's own stem,
-      // because that is what stops it coming out of the slot.
+      /*
+       * The flange under the casing roof is wider than the button's own stem,
+       * because that is what stops it coming out of the slot. The origin is the
+       * pad's seat — the plane it is bedded into the roof on — so the part
+       * reaches further above that plane (pad and grip ribs) than below it
+       * (neck and flange).
+       */
       const base = shape.base;
       const alongX = base ? Math.max(shape.size[0] / 2, base.length / 2) : shape.size[0] / 2;
       const acrossZ = base ? Math.max(shape.size[2] / 2, base.width / 2) : shape.size[2] / 2;
-      return [alongX, shape.size[1] / 2 + 0.35, acrossZ];
+      const padHeight = shape.size[1] * 0.62;
+      const below = shape.size[1] - padHeight + (base?.thickness ?? 0) + 0.1;
+      return [alongX, Math.max(padHeight + 0.3, below), acrossZ];
     }
     case "carriage":
     case "pawl":

@@ -2030,12 +2030,17 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
     );
   }
   if (config.optional.lanyardEye) {
-    // The eye butts the tail moulding with the clearance a separate part has;
-    // the old bite through the wall was a part pretending to be moulded in.
+    /*
+     * Bedded 1.4 mm into the tail rather than butted against it. A washer whose
+     * rim only reaches the moulding touches it along a line, so from above it
+     * reads as a black ring balanced on the back of the drive — the thing the
+     * Exodia's loop had wrong too. The near arc of the eye is inside the tail
+     * here, so it is held along an arc and the two surfaces cannot be coplanar.
+     */
     push(
       "lanyard-eye",
       "lanyard-eye",
-      [dims.tail + EYE_RADIUS + CLEARANCE, 0, 0],
+      [dims.tail + EYE_RADIUS - 1.4, 0, 0],
       [16, 0, 0],
       { kind: "cylinder", radius: EYE_RADIUS, height: body.wall + 1.6, axis: "y", hole: 1.7 },
       body.material,
@@ -2866,11 +2871,14 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       config.clear ? "plasticClear" : "plasticShell",
     );
 
+  const EYE_EMBED = 1.4;
   const eyeAt = (x: number, explode: [number, number, number]) =>
     push(
       "lanyard-eye",
       "lanyard-eye",
-      [x, 0, 0],
+      // The near arc of the eye sits inside the tail, so the eye is held by the
+      // moulding instead of balanced against it. See the classic builder.
+      [x - EYE_EMBED, 0, 0],
       explode,
       { kind: "cylinder", radius: EYE_RADIUS, height: body.wall + 1.6, axis: "y", hole: 1.7 },
       body.material,
@@ -3021,13 +3029,14 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
 
     casingsAt(casingLength, casingCentre, 34, {
       /*
-       * An 18 × 2.6 track, shorter than the button's own flange. The old slot was
-       * as wide as the button's whole pad and longer than the flange that shuts
-       * it, so the casing read as open along the top and you could see the
-       * mechanism underneath; now the flange covers the track at both ends of
-       * its travel and nothing inside is ever visible from above.
+       * A 12.6 × 2.6 track: barely longer than the 11.2 mm pad that rides in it,
+       * so the top of the drive is casing with a button in it rather than a lid
+       * with a hole under it. The flange below is 30 mm — the slot plus a full
+       * 8 mm of travel at either end — so the track is shut from inside wherever
+       * the button is pushed, which is what the old 18 mm slot with a 26 mm
+       * flange failed to do at the front end of its travel.
        */
-      slot: { length: 18, width: 2.6 },
+      slot: { length: 12.6, width: 2.6 },
       ribs: false,
       guideRails: {
         width: 2,
@@ -3070,24 +3079,32 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
 
     // The thumb button: pad and five grip ribs above the roof, a stem through
     // the slot, and the flange that is too wide to pass through it.
+    /*
+     * The seat: the button's own origin is the bottom of its pad, so the pad
+     * can sink 0.08 mm into the roof and no edge of daylight shows under it.
+     * The first version floated the whole pad 0.16 mm above the roof with a
+     * flange that was buried inside the roof plate instead of hanging under it,
+     * so the two ends of the 18 mm slot stood open and the top of the drive was
+     * a white slab hovering over two black gaps.
+     */
+    const buttonSeat = 0.08;
     push(
       "slider-button",
       "slider-button",
-      // Low enough to look moulded into the roof rather than laid on top of
-      // it. The flange under the roof is longer than the slot and travels with
-      // the button, so it closes the slot from inside and the mechanism is
-      // never visible through the top.
-      [carriageCentre + 3, halfHeight + 1.15, 0],
+      [carriageCentre + 3, halfHeight - buttonSeat, 0],
       // Straight up the slot line, so the button leaves the drive the way a
       // thumb would find it.
       [0, 56, 0],
       {
         kind: "sliderButton",
-        size: [13.4, 3.2, 5.6],
+        // Lower and narrower than the moulding it sits in: a thumb pad, not a
+        // lid. 11.2 × 4.9 mm on a 19 mm roof leaves the casing reading as the
+        // top of the drive with a button on it.
+        size: [11.2, 2.9, 4.9],
         ribs: 5,
         // Longer than the slot by more than the button travels, so the track is
         // shut behind it wherever it is pushed.
-        base: { length: 26, width: 7.4, thickness: 0.9 },
+        base: { length: 32, width: 6.4, thickness: 0.9 },
       },
       "plasticShell",
     );
@@ -3161,36 +3178,41 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     casingsAt(body.length, dims.bodyCentre, 34);
     if (config.optional.retainingLoop) {
       /*
-       * The loop turns on a pin that passes through its own eye. Its near half
-       * is buried in the tail, so the visible arc grows out of the casing; the
-       * old ring was centred behind the tail with the pin a millimetre off its
-       * hole, which is why it read as a detached washer in mid-air.
+       * A flat loop in the plane of the drive, not a ring standing on edge.
+       *
+       * The Exodia's loop is a moulded tag the drive lies flat on, so its hole
+       * faces up and a keyring threads through the thickness. Built as a torus
+       * in the vertical plane it stood on edge and met the tail at a single
+       * tangent point — a washer balanced on the back of the drive — which is
+       * what a 3.2 mm ring centred 0.8 mm past the tail actually touches.
+       *
+       * The plate is bedded 2.4 mm into the tail, so its outline crosses the
+       * end face and the two casing halves clamp it: the loop is held along an
+       * arc, not at a point. Its own faces are inside the casing in that
+       * overlap, so there is no surface of it coplanar with the tail.
        */
-      /*
-       * A hinged loop, not a washer on an axle. The ring grows out of the tail
-       * by its own rim, and the pin is a hinge pin through that rim: it sits at
-       * the loop's near edge, where a knuckle would be, so the hole in the
-       * middle stays open for a keyring. The old pin ran through the centre of
-       * the loop's hole, which read as a wheel on an axle rather than a loop
-       * that turns, and it sat on the casing's centreline where half of it was
-       * buried in the moulding.
-       */
-      const loopRadius = 3.2;
-      const loopX = dims.tail + loopRadius + 0.2;
+      const loopLength = 12;
+      const loopWidth = 10;
+      const loopOverlap = 2.4;
+      const loopX = dims.tail - loopOverlap + loopLength / 2;
       push(
         "retaining-loop",
         "retaining-loop",
         [loopX, 0, 0],
         [30, 0, 0],
-        { kind: "torus", radius: loopRadius, tube: 1 },
+        // Thinner than the body, so it reads as a tag pressed into the seam
+        // rather than a second slab the height of the drive.
+        { kind: "ring", size: [loopLength, loopWidth], thickness: 4.2, wall: 2, corner: 4.6 },
         "plasticBody",
       );
       push(
         "loop-pin",
         "loop-pin",
-        [dims.tail + 0.2, 0, 0],
+        // Through the buried edge of the loop, across the drive's width: the
+        // hinge barrel is inside the tail, where it cannot be seen or catch.
+        [dims.tail - 1.2, 0, 0],
         [20, 2, 0],
-        { kind: "cylinder", radius: 0.55, height: 4.8, axis: "z" },
+        { kind: "cylinder", radius: 0.55, height: 4.6, axis: "z" },
         "metalShell",
       );
     }
@@ -3534,6 +3556,34 @@ function envelopeFor(parts: Part[]): [number, number, number] {
   }
   return [Math.ceil(x * 2), Math.ceil(y * 2), Math.ceil(z * 2)];
 }
+
+/*
+ * The two things a user can work by hand on a finished drive, written down
+ * once so the model and the explorer cannot disagree about which parts move.
+ * A push-slide carries its whole sled — shell, tongue, contacts, board, every
+ * package on it and the button that works it — and nothing else: the casing,
+ * the bezel, the springs and the tail eye all stay where they are. A capped
+ * drive takes its cap and the spring clip inside it, and nothing else.
+ */
+export const SLIDE_MECHANISM = {
+  ids: [
+    "usb-shell",
+    "contact-plate",
+    "pcb",
+    "carriage",
+    "slider-button",
+    "latch-pawl",
+    "nand",
+    "controller",
+    "crystal",
+    "led",
+    "caps",
+  ],
+  /** How far the sled travels back into the casing to shut the plug away. */
+  travel: SLIDE_EXTENSION,
+} as const;
+
+export const CAP_MECHANISM = { ids: ["cap", "cap-clip"] as const };
 
 /** One entry per config, so the library is a data file and nothing else. */
 export const PENDRIVE_DEVICES: Device[] = PENDRIVE_CONFIGS.map((config) => {

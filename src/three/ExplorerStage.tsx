@@ -2,7 +2,12 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
 import { Box3, Vector3, type PerspectiveCamera } from "three";
-import { DeviceModel, type ExplodeTarget, type ViewMode } from "./DeviceModel";
+import {
+  DeviceModel,
+  type ExplodeTarget,
+  type MechanismState,
+  type ViewMode,
+} from "./DeviceModel";
 import { SectionCut, ViewerCanvas } from "./ViewerCanvas";
 
 
@@ -194,6 +199,10 @@ export interface ExplorerStageProps {
   /** Section cut position for the USB shell, or null for a whole model. */
   sectionShell?: number | null;
   section?: number | null;
+  /** The cap and the push-slide, if this drive has either. */
+  mechanism?: MechanismState;
+  dragId?: string | null;
+  onPartDrag?: (id: string, dxPixels: number) => void;
   onHoverPart?: (id: string | null) => void;
   onSelectPart?: (id: string) => void;
   onPointerMissed?: () => void;
@@ -211,6 +220,9 @@ export function ExplorerStage({  device,
   focusNonce,
   sectionShell = null,
   section = null,
+  mechanism,
+  dragId = null,
+  onPartDrag,
   onHoverPart,
   onSelectPart,
   onPointerMissed,
@@ -251,6 +263,9 @@ export function ExplorerStage({  device,
         removedIds={removedIds}
         mode={mode}
         isolate={isolate}
+        mechanism={mechanism}
+        dragId={dragId}
+        onPartDrag={onPartDrag}
         onHoverPart={onHoverPart}
         onSelectPart={onSelectPart}
         renderCallout={renderCallout}

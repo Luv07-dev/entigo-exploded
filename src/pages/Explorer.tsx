@@ -11,8 +11,18 @@ import {
   type Part,
 } from "@/lib/devices";
 import { SPRING, clamp01, useReducedMotion } from "@/lib/motion";
+import { CAP_MECHANISM, SLIDE_MECHANISM } from "@/lib/pendrive";
+import type { MechanismState } from "@/three/DeviceModel";
 import { DriveSearchPanelSlot } from "@/components/DriveSearchPanel";
 import { GoogleMark } from "@/components/GoogleMark";
+
+/**
+ * Pixels of pointer travel that run the push-slide from shut to open. The pad
+ * is 11 mm long on screen, so it cannot be dragged its own length and still
+ * feel like a slide: the travel is geared, and the readout under the model is
+ * what tells the user the plug has reached either end.
+ */
+const SLIDE_DRAG_PIXELS = 260;
 
 /* -------------------------------------------------------------------------- */
 /*  Slider                                                                    */
@@ -587,6 +597,52 @@ export default function Explorer() {
   const [focusNonce, setFocusNonce] = useState(0);
   const [sheetSnap, setSheetSnap] = useState(0);
   const [googleOpen, setGoogleOpen] = useState(false);
+  /*
+   * The two hand-worked parts. The model is authored with the plug out and the
+   * cap on, so those are the starting positions, and both reset with the device
+   * rather than leaking from one drive to the next.
+   */
+  const [plugSlide, setPlugSlide] = useState(1);
+  const plugSlideRef = useRef(1);
+  const [capOff, setCapOff] = useState(false);
+  const hasSlide = useMemo(
+    () => Boolean(device?.parts.some((part) => part.id === "slider-button")),
+    [device],
+  );
+  const hasCap = useMemo(
+    () => Boolean(device?.parts.some((part) => part.id === "cap")),
+    [device],
+  );
+
+  useEffect(() => {
+    plugSlideRef.current = 1;
+    setPlugSlide(1);
+    setCapOff(false);
+  }, [device?.id]);
+
+  const setSlideValue = useCallback((value: number) => {
+    const next = clamp01(value);
+    plugSlideRef.current = next;
+    setPlugSlide(next);
+  }, []);
+
+  const mechanism = useMemo<MechanismState | undefined>(() => {
+    if (!device || device.model) return undefined;
+    if (!hasSlide && !hasCap) return undefined;
+    return {
+      slide: hasSlide ? plugSlide : 1,
+      slideIds: hasSlide ? SLIDE_MECHANISM.ids : [],
+      slideTravel: SLIDE_MECHANISM.travel,
+      cap: hasCap ? (capOff ? 1 : 0) : 0,
+      capIds: hasCap ? CAP_MECHANISM.ids : [],
+      // Straight off the nose. A lift on the same spring put the cap's floor
+      // through the plug's shell halfway through the pull; a cap comes off
+      // along the axis it went on. 14 mm is a cap's length past the plug's
+      // nose: it clears the shell and still sits inside the frame the camera
+      // was set to.
+      capOffset: [-14, 0, 0],
+    };
+  }, [device, hasSlide, hasCap, plugSlide, capOff]);
 
   const orderedParts = useMemo(() => (device ? getPartsInTeardownOrder(device) : []), [device]);
   const selectedPart = useMemo(
@@ -836,6 +892,8 @@ export default function Explorer() {
               setTeardown(false);
               setCursor(0);
               setSelectedId(null);
+              setSlideValue(1);
+              setCapOff(false);
             }}
           >
             Reset
@@ -899,11 +957,75 @@ export default function Explorer() {
               removedIds={removedIds}
               focusNonce={focusNonce}
               section={section === null ? null : sectionAmount(device, section)}
+              mechanism={mechanism}
+              dragId={hasSlide ? "slider-button" : null}
+              onPartDrag={(_id, dx) =>
+                setSlideValue(plugSlideRef.current + dx / SLIDE_DRAG_PIXELS)
+              }
               onHoverPart={setHoveredId}
               onSelectPart={(id) => focusPart(id)}
               onPointerMissed={() => setSelectedId(null)}
               renderCallout={(part) => <PartCallout part={part} />}
             />
+          )}
+
+          {/*
+            * The drive's own moving parts, where the drive is. A cap is a
+            * press, the push-slide is a slider that can also be worked by
+            * dragging the thumb button on the model itself.
+            */}
+          {mechanism && (
+            <div
+              className="absolute left-4 top-4 z-20 flex flex-col items-start gap-2 rounded-lg px-3 py-2.5 md:top-12"
+              style={{
+                border: "1px solid var(--hairline)",
+                background: "rgba(8,9,11,0.82)",
+                backdropFilter: "blur(10px)",
+              }}
+            >
+              {hasCap && (
+                <ToolButton
+                  active={capOff}
+                  onClick={() => setCapOff((prev) => !prev)}
+                  title={capOff ? "Put the cap back on the plug" : "Pull the cap off the plug"}
+                >
+                  {capOff ? "Refit the cap" : "Remove the cap"}
+                </ToolButton>
+              )}
+              {hasSlide && (
+                <>
+                  <label className="flex items-center gap-2.5">
+                    <span
+                      className="mono text-[10px] uppercase tracking-wider"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      Plug
+                    </span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={Math.round(plugSlide * 100)}
+                      onChange={(event) => setSlideValue(Number(event.target.value) / 100)}
+                      className="h-1 w-28 cursor-pointer accent-white"
+                      aria-label="Slide the plug in and out"
+                    />
+                    <span
+                      className="mono tnum w-8 text-[10px]"
+                      style={{ color: "var(--text-tertiary)" }}
+                    >
+                      {plugSlide > 0.995 ? "out" : plugSlide < 0.005 ? "in" : `${Math.round(plugSlide * 100)}%`}
+                    </span>
+                  </label>
+                  <span
+                    className="mono text-[9px] uppercase tracking-wider"
+                    style={{ color: "var(--text-tertiary)" }}
+                  >
+                    or drag the button on top
+                  </span>
+                </>
+              )}
+            </div>
           )}
 
           {/* On the model, not in the toolbar: the one action that leaves the

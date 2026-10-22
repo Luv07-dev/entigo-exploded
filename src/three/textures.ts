@@ -51,7 +51,14 @@ function texture(
   if (existing) return existing;
   const map = new CanvasTexture(canvas);
   map.colorSpace = options.srgb ? SRGBColorSpace : LinearSRGBColorSpace;
-  map.anisotropy = 4;
+  /*
+   * Eight samples, not four. The board textures are hairlines — traces, via
+   * rings, silkscreen — and at the grazing angles the explorer camera settles
+   * into, four samples leave them aliasing as the model turns: the board
+   * shimmers even when nothing on it is moving. Three clamps this to whatever
+   * the GPU reports, so a card that can only do four still gets four.
+   */
+  map.anisotropy = 8;
   if (options.repeat) {
     map.wrapS = RepeatWrapping;
     map.wrapT = RepeatWrapping;

@@ -1,4 +1,4 @@
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { Color, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
 import { buildPart } from "./build-part";
@@ -40,10 +40,34 @@ interface PartInstance {
   visible: boolean;
 }
 
+/**
+ * The parts of a drive that move without being taken apart: the cap of a
+ * capped drive and the sled of a push-slide. The Explorer drives them from its
+ * own controls, and the model springs to whatever it is told, so a slider being
+ * dragged and a slider being clicked both look like the mechanism working.
+ */
+export interface MechanismState {
+  /** 0 = shut, 1 = the plug standing out, the way the model is authored. */
+  slide: number;
+  slideIds: readonly string[];
+  /** How far the sled travels back into the casing to shut, in millimetres. */
+  slideTravel: number;
+  /** 0 = cap fitted, 1 = cap off. */
+  cap: number;
+  capIds: readonly string[];
+  /** Where the cap goes when it is off, in millimetres. */
+  capOffset: [number, number, number];
+}
+
 export interface DeviceModelProps {
   device: Device;
   /** 0..1 explosion target, written every frame by scroll, drag or a slider. */
   target?: ExplodeTarget;
+  /** Live mechanism positions, for the parts a user can work by hand. */
+  mechanism?: MechanismState;
+  /** The part that can be dragged in the scene — the slide's thumb button. */
+  dragId?: string | null;
+  onPartDrag?: (id: string, dxPixels: number) => void;
   hoveredId?: string | null;
   selectedId?: string | null;
   /** Parts the user switched off with the hide control. */
@@ -132,6 +156,9 @@ function disposeInstances(instances: PartInstance[]) {
 export function DeviceModel({
   device,
   target,
+  mechanism,
+  dragId = null,
+  onPartDrag,
   hoveredId = null,
   selectedId = null,
   hiddenIds,
@@ -149,6 +176,17 @@ export function DeviceModel({
   const explode = useMemo(() => createSpringState(clamp01(target?.current ?? 0)), []);
   const xray = useMemo(() => createSpringState(mode === "xray" ? 1 : 0), []);
   const live = useRef(true);
+  /*
+   * The two hand-worked movements. They are springs of their own rather than
+   * props written straight onto the meshes: a drag arrives in a dozen small
+   * steps and a click arrives in one, and a spring makes both read as the same
+   * mechanism with the same mass.
+   */
+  const slide = useMemo(() => createSpringState(mechanism?.slide ?? 1), []);
+  const cap = useMemo(() => createSpringState(mechanism?.cap ?? 0), []);
+  const slideIds = useMemo(() => new Set(mechanism?.slideIds ?? []), [mechanism?.slideIds]);
+  const capIds = useMemo(() => new Set(mechanism?.capIds ?? []), [mechanism?.capIds]);
+  const dragging = useRef<{ id: string; x: number } | null>(null);
 
   /**
    * The explosion target and the hover/selection are not three props, so a
@@ -247,6 +285,21 @@ export function DeviceModel({
     if (!springSettled(xray)) animating = true;
     const xrayAmount = xray.value;
 
+    // ---------- hand-worked mechanism ----------
+    let slideShut = 0;
+    let capOff = 0;
+    if (mechanism) {
+      slide.target = clamp01(mechanism.slide);
+      cap.target = clamp01(mechanism.cap);
+      stepSpring(slide, slide.target, dt, SPRING.ui);
+      stepSpring(cap, cap.target, dt, SPRING.ui);
+      if (!springSettled(slide) || !springSettled(cap)) animating = true;
+      slideShut = 1 - clamp01(slide.value);
+      capOff = clamp01(cap.value);
+    }
+    const slideTravel = mechanism?.slideTravel ?? 0;
+    const capOffset = mechanism?.capOffset ?? [0, 0, 0];
+
     const count = instances.length;
 
     for (const instance of instances) {
@@ -280,10 +333,15 @@ export function DeviceModel({
 
       // A part leaving travels a little further out along its own vector.
       const travel = local * instance.depth + (1 - presence) * 0.55;
+      // The sled rides the casing's length axis; the cap lifts off the nose.
+      // Both are added to the part's own rest and explosion travel, so a drive
+      // can be taken apart with its cap already off and nothing jumps.
+      const carried = slideIds.has(part.id) ? slideShut * slideTravel : 0;
+      const lifted = capIds.has(part.id) ? capOff : 0;
       instance.group.position.set(
-        part.position[0] + part.explode[0] * travel,
-        part.position[1] + part.explode[1] * travel,
-        part.position[2] + part.explode[2] * travel,
+        part.position[0] + part.explode[0] * travel + carried + lifted * capOffset[0],
+        part.position[1] + part.explode[1] * travel + lifted * capOffset[1],
+        part.position[2] + part.explode[2] * travel + lifted * capOffset[2],
       );
       instance.group.scale.setScalar(presence);
 
@@ -355,6 +413,43 @@ export function DeviceModel({
               ? (event: { stopPropagation: () => void }) => {
                   event.stopPropagation();
                   onSelectPart?.(instance.part.id);
+                }
+              : undefined
+          }
+          onPointerDown={
+            interactive && dragId === instance.part.id
+              ? (event: ThreeEvent<PointerEvent>) => {
+                  event.stopPropagation();
+                  // Capture on the canvas: the thumb slides off the 11 mm pad
+                  // within a few pixels, and the drag has to keep following it.
+                  const target = event.target as EventTarget & {
+                    setPointerCapture?: (id: number) => void;
+                  };
+                  target.setPointerCapture?.(event.pointerId);
+                  dragging.current = { id: instance.part.id, x: event.nativeEvent.clientX };
+                }
+              : undefined
+          }
+          onPointerMove={
+            interactive && dragId === instance.part.id
+              ? (event: ThreeEvent<PointerEvent>) => {
+                  const drag = dragging.current;
+                  if (!drag || drag.id !== instance.part.id) return;
+                  const dx = event.nativeEvent.clientX - drag.x;
+                  if (dx === 0) return;
+                  drag.x = event.nativeEvent.clientX;
+                  onPartDrag?.(instance.part.id, dx);
+                }
+              : undefined
+          }
+          onPointerUp={
+            interactive && dragId === instance.part.id
+              ? (event: ThreeEvent<PointerEvent>) => {
+                  const target = event.target as EventTarget & {
+                    releasePointerCapture?: (id: number) => void;
+                  };
+                  target.releasePointerCapture?.(event.pointerId);
+                  dragging.current = null;
                 }
               : undefined
           }
