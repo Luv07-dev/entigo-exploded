@@ -199,6 +199,7 @@ type Role =
   | "spring"
   | "pawl"
   | "bezel"
+  | "tail-collar"
   | "retaining-loop"
   | "loop-pin"
   | "outer-shell"
@@ -420,6 +421,14 @@ const ROLE: Record<Role, PartCopy> = {
     detail:
       "A leaf with a tooth on it and a thumb tab on the end. Two notches in the carriage is the entire latching system: one for extended, one for retracted, and a click you can hear at both.",
     connectsTo: "Pivots on a moulded boss in the lower casing. The tooth rides in the carriage notches.",
+  },
+  "tail-collar": {
+    name: "Tail collar",
+    materialUse: "Moulded with the body, same shot",
+    summary: "The raised shoulder the Type-C plug comes out of.",
+    detail:
+      "A moulded boss standing proud of the tail, with the plug's own oval pressed through it. It is there for two reasons: it gives the shell a wall to sit in rather than a hole in a flat face, and it takes the sideways load when the plug is pushed into a port, so the shell cannot lever against the end plate.",
+    connectsTo: "Part of the tail moulding. The Type-C shell is pressed through its bore.",
   },
   bezel: {
     name: "Front bezel",
@@ -1720,6 +1729,8 @@ function specFor(role: Role, config: PendriveConfig, shape: PartShape, index: nu
       return `POM · ${size} mm, moulded in place`;
     case "bezel":
       return `ABS · ${size} mm, ${mm(shape.kind === "bezel" ? shape.wall : 1)} mm wall`;
+    case "tail-collar":
+      return `ABS/PC · ${size} mm, raised`;
     case "retaining-loop":
       return `Glass-filled nylon · ${size}`;
     case "sensor-bezel":
@@ -2289,6 +2300,7 @@ function driveTint(config: PendriveConfig, role: Role): string | undefined {
     case "body-lower":
     case "lanyard-eye":
     case "outer-shell":
+    case "tail-collar":
     case "sliding-cover":
     case "card-top":
     case "card-bottom":
@@ -3400,12 +3412,14 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       "outer-shell",
       "metal-frame",
       [dims.bodyCentre, 0, 0],
-      [0, 34, 0],        { kind: "bezel",
-          width: body.width,
-          height: body.height,
-          depth: body.length,
-          wall: body.wall,
-          corner: body.corner,
+      [0, 34, 0],
+      {
+        kind: "bezel",
+        width: body.width,
+        height: body.height,
+        depth: body.length,
+        wall: body.wall,
+        corner: body.corner,
         // Type-A through the nose, Type-C out of the tail: both ends are real
         // walls with the connector's own profile in them, so neither end reads
         // as an open tube with the board showing inside.
@@ -3415,6 +3429,28 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
         // The Type-C aperture is on the centreline, like the plug in it.
         backExit: { height: 2.2, width: 8 },
       },
+      "plasticBody",
+    );
+    /*
+     * The shoulder at the tail. On the real drive the body does not stop at a
+     * flat end with a hole in it: a boss stands about a millimetre proud, the
+     * Type-C shell is pressed through that, and the step is what makes the plug
+     * look like it grows out of the casing. Its bore is the plug's own section,
+     * so the shell covers the joint from outside.
+     */
+    push(
+      "tail-collar",
+      "tail-collar",
+      [dims.tail + 0.35, 0, 0],
+      [0, 28, 0],
+      /*
+       * Its bore is the shell's own section plus a hair: 8.5 × 2.5 against the
+       * plug's 8.25 × 2.4, with the same 1.2 mm corner. A bore cut square into
+       * a rounded plug would have shown four nibs of plastic inside the oval;
+       * a bore cut wider leaves the thin dark seam a real moulding has, and the
+       * tail plate behind it, not the inside of the drive.
+       */
+      { kind: "bezel", width: 10.3, height: 4.3, depth: 1.5, wall: 0.9, corner: 2.1 },
       "plasticBody",
     );
     push(
