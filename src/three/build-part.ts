@@ -1286,6 +1286,20 @@ function swivelPieces(shape: Extract<PartShape, { kind: "swivelArm" }>): Piece[]
       true,
     ),
   );
+  /*
+   * And the keyring hole at the far end, where a swivel cover carries it. It is
+   * a real hole through the sheet, not a loop laid on top: a swivel drive is
+   * hung from the cover it came with.
+   */
+  if (shape.lanyard && shape.lanyard > 0.3) {
+    const laceX = length / 2 - shape.lanyard - 1.8;
+    plate.holes.push(
+      shapeFromPoints(
+        circlePoints(shape.lanyard, 22).map(([x, y]) => [x + laceX, y] as [number, number]),
+        true,
+      ),
+    );
+  }
 
   const pieces: Piece[] = [{ geometry: extrudeFlat(plate, thickness), maps: steel }];
 

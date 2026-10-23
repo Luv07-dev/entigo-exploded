@@ -132,6 +132,8 @@ export type PartShape =
       fold: number;
       /** The detent nub that holds the arm against the casing. */
       detent?: boolean;
+      /** Radius of the lanyard hole at the arm's far end, when it has one. */
+      lanyard?: number;
     }
   /** Folded steel or a moulded cover: four walls and one closed end. */
   | {

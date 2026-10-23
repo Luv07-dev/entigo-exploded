@@ -56,7 +56,6 @@ export function shapeHalfExtent(shape: PartShape): [number, number, number] {
       // runs past the pads at both ends. The envelope is measured from the pads
       // themselves — their pitch and their own width — so it cannot disagree
       // with the geometry the way a declared span can.
-      const stagger = shape.count > 4 ? (shape.stagger ?? 1.6) : 0;
       const bleed = shape.stiffener === false ? 0 : STIFFENER_BLEED;
       const padHalf = (shape.padWidth ?? 1.5) / 2;
       let rowHalf = 0;
@@ -64,7 +63,14 @@ export function shapeHalfExtent(shape: PartShape): [number, number, number] {
         rowHalf = Math.max(rowHalf, Math.abs(fingerZ(i, shape.count)) + padHalf);
       }
       const stiffHalf = shape.stiffener === false ? 0 : shape.span / 2;
-      return [shape.length / 2 + Math.max(stagger, bleed), shape.thickness / 2, Math.max(rowHalf, stiffHalf)];
+      /*
+       * Along the tongue the front row is the leading edge: the second row of a
+       * USB 3.0 tongue sits *behind* it, inside the body. Counting the stagger in
+       * both directions made the bound reach 2.5 mm past the plug's mouth, which
+       * pulled the whole drive off centre when the model was re-centred on its
+       * own outline and added millimetres to the length in the spec sheet.
+       */
+      return [shape.length / 2 + bleed, shape.thickness / 2, Math.max(rowHalf, stiffHalf)];
     }
     case "board": {
       /*

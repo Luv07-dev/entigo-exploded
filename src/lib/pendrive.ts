@@ -1106,11 +1106,13 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
        * is 11.2 wide because that is all the interior there is — it used to be
        * 16, which is why its corners stood out around both connectors.
        */
-      length: 31.5,
+      length: 26,
       width: 12.8,
-      height: 8.6,
+      // A shallow stadium, like the reference: the drive is a rounded bar, and
+      // the swivel cover adds the last millimetre of its 8.6 mm thickness.
+      height: 6.9,
       wall: 0.8,
-      corner: 5.2,
+      corner: 3.4,
       material: "metalShell",
     },
     plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
@@ -1128,7 +1130,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       swivel: false,
       esd: true,
     },
-    capacity: capacity(64, 4, "BGA-132", 1, 42),
+    capacity: capacity(64, 4, "BGA-132", 1, 36),
     copy: {
       "outer-shell": {
         name: "Metal frame",
@@ -1167,7 +1169,22 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       pcb: {
         summary: "A four-layer board with a connector on each end.",
         detail:
-          "Forty-two millimetres, purple-black mask, Type-A pads at one end and a Type-C tongue at the other. The inner layers are ground and power, which is what a board carrying two connector standards and a radio-frequency-sensitive clock needs.",
+          "Thirty-six millimetres, purple-black mask, Type-A pads at one end and a Type-C tongue at the other. The inner layers are ground and power, which is what a board carrying two connector standards and a radio-frequency-sensitive clock needs.",
+      },
+      "swivel-arm": {
+        name: "Swivel cover",
+        materialUse: "Brushed stainless, 1.0 mm sheet",
+        summary: "The flat metal cover that shields a connector, and the keyring hangs from it.",
+        detail:
+          "One stamped sheet, as wide as the frame and pressed a millimetre off its face. A pin through the inner end lets it swing a half-turn: over the Type-C plug when the drive is in a pocket, round to the Type-A end when that is the connector you need. The keyring hole is punched through its outer end, past the plug's tip.",
+        connectsTo: "Rides on the pivot pin through the tail of the frame, and clears both plugs when swung.",
+      },
+      pivot: {
+        name: "Pivot pin",
+        summary: "The pin the cover turns on.",
+        detail:
+          "A short shoulder rivet, pressed through the cover and the frame's tail and headed over on the inside. It is the only fastener on the drive, and the swivel is the only thing that moves.",
+        connectsTo: "Through the cover's pivot hole and the frame's tail plate.",
       },
     },
   },
@@ -3385,10 +3402,58 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
      * so nothing has to be lifted out of its way.
      */
     const cLength = 6.6;
-    const cMouth = dims.tail + 6.2;
+    const cMouth = dims.tail + 5.5;
     const cShellX = cMouth - cLength / 2;
     const cTongueLength = 6;
     const cTongueX = cMouth - 0.9 - cTongueLength / 2;
+    /*
+     * The swivel cover, worked out from the real drive rather than drawn to
+     * look busy.
+     *
+     * On a 44.4 mm Ultra Dual the cover is a single stamped plate, not a sleeve:
+     * it lies on the body's broad face, turns on one pin just inside the tail,
+     * and reaches roughly a millimetre past the Type-C plug's tip, where the
+     * keyring hole is punched through it. The earlier version was 13 mm long and
+     * ended six millimetres beyond the plug, which made the drive 49 mm overall
+     * — a lid hanging in the air rather than a cap over a connector.
+     *
+     * So: 9 mm of plate from 12 mm to 21 mm, the pin 1.5 mm in from its inner
+     * end, and the free end stopping at the plug's own mouth plus one. The plate
+     * is also narrower than the frame (11.8 in a 12.94 frame), so it reads as a
+     * cover seated on the body instead of a slab wider than the thing it covers.
+     */
+    const guardPivotX = dims.tail - 1.1;
+    const guardLength = 9;
+    const guardInner = guardPivotX - 1.5;
+    const guardCentre = guardInner + guardLength / 2;
+    // Two hundredths above the frame's top face, so the two broad faces are
+    // never coplanar where the cover laps onto the body.
+    const guardY = halfHeight + 0.02 + 0.65;
+    push(
+      "swivel-arm",
+      "swivel-cover",
+      [guardCentre, guardY, 0],
+      [0, 26, -10],
+      {
+        kind: "swivelArm",
+        size: [guardLength, body.width - 0.9],
+        thickness: 1.3,
+        pivot: guardPivotX - guardCentre,
+        hole: 1.5,
+        fold: 0,
+        // The keyring hole, in the land past the plug's tip.
+        lanyard: 1.55,
+      },
+      "steelBrushed",
+    );
+    push(
+      "pivot",
+      "pivot",
+      [guardPivotX, guardY + 0.42, 0],
+      [0, 18, 0],
+      { kind: "cylinder", radius: 1.3, height: 0.7, axis: "y" },
+      "steelBrushed",
+    );
     push(
       "outer-shell",
       "metal-frame",
@@ -3417,11 +3482,12 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       "spacer",
       // The board's seat: the pocket drops with the board's own thickness, so a
       // thicker tongue cannot press into the carriage's ledges.
-      [dims.bodyCentre, TONGUE_DROP - (pcb.thickness / 2 + 0.9), 0],
+      [dims.bodyCentre, TONGUE_DROP - (pcb.thickness / 2 + 0.5), 0],
       [0, -16, 0],
-      // Four millimetres short of the frame at each end: the tail one keeps it
-      // clear of the Type-C shell that is pressed through the back plate.
-      { kind: "carriage", size: [body.length - 6, 3, pcb.width + 1.6], rails: true, seat: true },
+      // Its width is the board plus a tenth, because the frame's bore is only
+      // 11.2 mm wide: the old liner was 1.6 mm wider than the board and came
+      // through both sides of the metal.
+      { kind: "carriage", size: [body.length - 6, 2, pcb.width + 0.1], rails: true, seat: true },
       "plasticBody",
     );
     plugAt(front + dims.shellLength / 2, [-26, 0, 0]);
@@ -3611,16 +3677,23 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
  * widens the envelope instead of silently exceeding it.
  */
 function envelopeFor(parts: Part[]): [number, number, number] {
-  let x = 0;
-  let y = 0;
-  let z = 0;
+  /*
+   * Each axis is measured from the lowest part to the highest, not twice the
+   * furthest reach from the origin. Doubling the reach only works when the
+   * model is symmetric on that axis, and a drive is not: the swivel cover on the
+   * Ultra Dual stands 1.3 mm above the frame and nothing stands below it, so the
+   * doubled figure reported the drive as 10 mm thick when it is 8.4.
+   */
+  const min: [number, number, number] = [Infinity, Infinity, Infinity];
+  const max: [number, number, number] = [-Infinity, -Infinity, -Infinity];
   for (const part of parts) {
     const half = shapeHalfExtent(part.shape);
-    x = Math.max(x, Math.abs(part.position[0]) + half[0]);
-    y = Math.max(y, Math.abs(part.position[1]) + half[1]);
-    z = Math.max(z, Math.abs(part.position[2]) + half[2]);
+    for (let axis = 0; axis < 3; axis += 1) {
+      min[axis] = Math.min(min[axis], part.position[axis] - half[axis]);
+      max[axis] = Math.max(max[axis], part.position[axis] + half[axis]);
+    }
   }
-  return [Math.ceil(x * 2), Math.ceil(y * 2), Math.ceil(z * 2)];
+  return [0, 1, 2].map((axis) => Math.ceil(max[axis] - min[axis])) as [number, number, number];
 }
 
 /*
