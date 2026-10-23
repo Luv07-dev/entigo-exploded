@@ -110,7 +110,13 @@ class EntigoMouseViewer{
       const center=[mnm[0]+um[0]*szm[0],mnm[1]+um[1]*szm[1],mnm[2]+um[2]*szm[2]];
       const box={min:[mnm[0]+bx0/65535*szm[0],mnm[1]+by0/65535*szm[1],mnm[2]+bz0/65535*szm[2]],max:[mnm[0]+bx1/65535*szm[0],mnm[1]+by1/65535*szm[1],mnm[2]+bz1/65535*szm[2]]};
       this.parts.push({name:pt.n,group:pt.g,mat:pt.mat,off:pt.off,delay:pt.dl||0,vao,count:I.length,type:I instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,hidden:false,id:this.parts.length,center,box,buffers:[bp2,bn,bi]})}
-    this._upgradePlug();this._upgradeCord();
+    // The two rebuilt parts are an upgrade over the baked meshes, not the model
+    // itself: if either helper throws, the mouse still has to render with what
+    // the scan gave it. Before this guard, one typo in either helper blanked
+    // every scanned mouse on the site.
+    for(const fix of [()=>this._upgradePlug(),()=>this._upgradeCord()]){
+      try{fix()}catch(err){console.warn('[entigo] part upgrade skipped',err)}
+    }
     this.dist=model.fitDist||260;this.target=model.target||[0,20,0];if(model.view){this.yaw=model.view[0];this.pitch=model.view[1]}this._dirty=true;return this}
   dispose(){const gl=this.gl;for(const p of this.parts){gl.deleteVertexArray(p.vao);if(p.buffers)for(const b of p.buffers)gl.deleteBuffer(b)}this.parts=[]}
   /**
@@ -126,7 +132,10 @@ class EntigoMouseViewer{
     const b=shell.box;
     // On the model's centreline, not on the baked plug's: every scan puts its
     // plug about eleven millimetres to one side, and a mouse's cord does not.
-    const centreX=this.model.mn[0]+this.model.sz[0]/2;
+    // `centerX` is the name `buildUsbPlug` takes, so it is the name used here:
+    // a different spelling between the two threw a ReferenceError the moment a
+    // scanned mouse's model finished loading, and the whole 3D view fell over.
+    const centerX=this.model.mn[0]+this.model.sz[0]/2;
     const plug=buildUsbPlug({mouthZ:b.min[2],bottomY:b.min[1],centerX});
     // The drives' own surfaces for a plug: nickel-plated steel and gold-flashed
     // copper. The baked mouse used a lighter, glossier chrome that blew out to
@@ -137,7 +146,7 @@ class EntigoMouseViewer{
     contacts.mat={c:[0.788,0.647,0.345],m:1,r:0.25,cc:0,e:[0,0,0],es:0};
     this._uploadMesh(shell,plug.shell);this._uploadMesh(tongue,plug.tongue);this._uploadMesh(contacts,plug.contacts);
     // The callouts point at the rebuilt geometry, which sits on the centreline.
-    for(const p of [shell,tongue,contacts])if(p&&p.center)p.center=[centreX,p.center[1],p.center[2]];
+    for(const p of [shell,tongue,contacts])if(p&&p.center)p.center=[centerX,p.center[1],p.center[2]];
   }
   /** Swap one part's geometry for a mesh in model millimetres. */
   _uploadMesh(p,mesh){
