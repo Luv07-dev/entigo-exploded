@@ -445,15 +445,17 @@
 
   /*
    * The hero's headline is the page: at 62px the left column read as a strip of
-   * text with a hole under it, so it is drawn at up to 78px and breaks after
-   * "any", the way the line reads on a poster. 5.3vw keeps the same two-line
-   * break down to a 1024px window; below that the column narrows and the type
-   * with it.
+   * text with a hole under it, so it is drawn at up to 90px and breaks after
+   * "any", the way the line reads on a poster. 5.8vw keeps that break down to a
+   * 1024px window; below that the column narrows and the type with it.
    */
   .hero-headline {
-    font-size: clamp(42px, 5.3vw, 78px);
-    line-height: 1.03;
-    letter-spacing: -0.035em;
+    /* 90px, not 78: on a wide window the old cap left the left column as a
+       narrow strip of type with a dead margin under it. 5.8vw keeps the poster
+       break — "Open any", "peripheral.", "See every part." — down to 900px. */
+    font-size: clamp(42px, 5.8vw, 90px);
+    line-height: 1.02;
+    letter-spacing: -0.038em;
     text-wrap: balance;
   }
 
@@ -484,9 +486,9 @@
   /* The hero's paragraph: 19px on a 44-character measure, one step quieter
      than the headline so the type carries the hierarchy, not the colour. */
   .hero-lede {
-    font-size: 19px;
+    font-size: 20px;
     line-height: 1.6;
-    max-width: 44ch;
+    max-width: 46ch;
     color: #a8a8a8;
   }
 
@@ -519,7 +521,9 @@
    */
   .story-column {
     width: 100%;
-    max-width: 600px;
+    /* Wide enough for the 90px hero headline to hold "See every part." on one
+       line; the steps cap their own paragraphs well under this. */
+    max-width: 720px;
     min-width: 0;
   }
 

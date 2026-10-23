@@ -125,7 +125,7 @@ function Hero({
   return (
     <section
       ref={storyRef}
-      className="relative mx-auto flex w-full max-w-[1360px] flex-col px-[clamp(24px,2vw,40px)] min-[900px]:grid min-[900px]:grid-cols-12 min-[900px]:gap-x-10"
+      className="relative mx-auto flex w-full max-w-[1680px] flex-col px-[clamp(24px,2.4vw,56px)] min-[900px]:grid min-[900px]:grid-cols-12 min-[900px]:gap-x-12"
     >
       {/*
        * The model column: 6 of 12, sticky for as long as the story beside it
@@ -138,7 +138,9 @@ function Hero({
             device={device}
             explode={explode}
             reduced={reduced}
-            className="canvas-frame canvas-frame-plain relative z-10 h-full w-full bg-none bg-transparent"
+            // Nudged a little off the column's centre so the drive sits to the
+            // right of the story text rather than directly above the gutter.
+            className="canvas-frame canvas-frame-plain relative z-10 h-full w-full bg-none bg-transparent min-[900px]:translate-x-[2.5%]"
             onSelectPart={(id) => navigate(`/explorer/${device.id}?part=${id}`)}
           />
         </div>
@@ -147,7 +149,7 @@ function Hero({
       {/*
        * The text column: the hero itself, then the story steps underneath it.
        * Everything is in flow and measured by its own container, so a step is
-       * 520px wide at the most and never one word per line.
+       * 720px wide at the most and never one word per line.
        */}
       <div className="relative z-20 min-[900px]:order-1 min-[900px]:col-span-6">
         <div className="flex min-h-[calc(100vh-64px)] items-center py-16">
