@@ -3391,16 +3391,21 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
      * connectors can share one board.
      */
     /*
-     * A real Type-C stub on this body stands about six millimetres proud of the
-     * frame and is centred in its thickness. The old one protruded 7.5 mm and sat
-     * 0.45 mm high to clear the board, which is why the port looked pinned to the
-     * top edge of the drive: the board now stops one millimetre inside the tail,
-     * so nothing has to be lifted out of its way.
+     * The Type-C stub is centred in the frame's thickness and stands 6.5 mm
+     * proud of it: a shop-bought stub is about that long, and at 5.5 mm the
+     * oval read as a nub rather than as a connector, with the collar taking up
+     * most of what you could see. The board still stops inside the tail, so
+     * nothing has to be lifted out of the way of the shell.
+     *
+     * The shell keeps a 1.4 mm bite behind the tail plate, which is what stops
+     * the longer stub levering the end plate when it is pushed home.
      */
-    const cLength = 6.6;
-    const cMouth = dims.tail + 5.5;
+    const cLength = 7.9;
+    const cMouth = dims.tail + 6.5;
     const cShellX = cMouth - cLength / 2;
-    const cTongueLength = 6;
+    // Ends 0.9 mm short of the mouth and 0.4 mm inside the shell's crimped end,
+    // so the tongue never reaches past the bore it has to slide into a port in.
+    const cTongueLength = 6.6;
     const cTongueX = cMouth - 0.9 - cTongueLength / 2;
     /*
      * No cover on this one: the body is the whole drive. The earlier swivel
