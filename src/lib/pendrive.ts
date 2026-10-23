@@ -1087,37 +1087,33 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
     id: "dual-drive-64",
     maker: "SanDisk",
     label: "Ultra Dual Drive 64",
-    colour: "matte black with a brushed steel cover",
+    colour: "matte black with steel plugs",
     /*
-     * The Go version of this drive is a black plastic bar with a steel swivel
-     * cover and two steel plugs — not an all-metal body. That split is most of
-     * why it reads as a product rather than a slab of sheet: the one moving part
-     * is the one bright part, and the casing around it recedes.
+     * The Go version of this drive is a black plastic bar with two steel plugs,
+     * not an all-metal body. That split is most of why it reads as a product
+     * rather than a slab of sheet: the connectors are the only bright parts and
+     * the casing around them recedes.
      */
     bodyTint: "#191b1f",
     accentTint: "#33373d",
     pcbTint: "#2b1747",
-    tagline: "One board, two connectors, either end of the same frame.",
+    tagline: "One board, two connectors, either end of the same shell.",
     description:
-      "A Type-A plug on one end and a Type-C plug on the other, both wired to the same controller and both standing out of opposed ends of the same black shell, with a steel cover that pivots from one to the other. A four-layer board carries both connector layouts. This is a typical Ultra Dual Drive build, not a scan of one unit.",
+      "A Type-A plug on one end and a Type-C plug on the other, both wired to the same controller and both standing out of opposed ends of the same black shell. A four-layer board carries both connector layouts. This is a typical Ultra Dual Drive build, not a scan of one unit.",
     body: {
       kind: "dual",
       /*
-       * The reference drive is 44.4 × 12.1 × 8.6 mm overall, and that is what
-       * this is: a slim rounded bar, not the 20 mm-wide brick it used to be. The
-       * body is 12.8 wide and 6.9 deep, and the swivel cover lies on its face to
-       * take the drive to 8.5 — so the plate is what makes the thickness, exactly
-       * as it does on the real thing. The board is 11.2 wide because that is all
-       * the interior there is — it used to be 16, which is why its corners stood
-       * out around both connectors.
+       * A soft-cornered box, not a stadium. A 3.4 mm corner on a 6.9 mm-high
+       * body is half its height: the section became a half-round tube, the flat
+       * sides vanished, and the Type-A plug's own square shoulders then poked
+       * out past the curve and read as wider than the drive. 1.8 mm keeps the
+       * edges eased and the faces flat, which is what the case is.
        */
       length: 26,
       width: 12.8,
-      // A shallow stadium, like the reference: the drive is a rounded bar, and
-      // the swivel cover adds the last millimetre of its 8.6 mm thickness.
-      height: 6.9,
+      height: 7.8,
       wall: 0.8,
-      corner: 3.4,
+      corner: 1.8,
       material: "plasticBody",
     },
     plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
@@ -1140,9 +1136,9 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       "outer-shell": {
         name: "Body shell",
         materialUse: "Moulded polycarbonate, 0.9 mm wall",
-        summary: "The black shell that holds both plugs and carries the cover's pin.",
+        summary: "The black shell that holds a plug at each end.",
         detail:
-          "One moulding with a bore right through it, which is what lets a single board run from one connector to the other. A steel collar is pressed into the nose for the Type-A plug and a steel plate is bonded into the tail for the Type-C plug and the swivel pin, because polycarbonate alone will not hold either of them straight for ten thousand insertions.",
+          "One moulding with a bore right through it, which is what lets a single board run from one connector to the other. A steel collar is pressed into the nose for the Type-A plug and a steel plate is bonded into the tail for the Type-C plug, because polycarbonate alone will not hold either of them straight for ten thousand insertions.",
       },
       carriage: {
         name: "Plastic inner spacer",
@@ -1175,21 +1171,6 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
         summary: "A four-layer board with a connector on each end.",
         detail:
           "Thirty-six millimetres, purple-black mask, Type-A pads at one end and a Type-C tongue at the other. The inner layers are ground and power, which is what a board carrying two connector standards and a radio-frequency-sensitive clock needs.",
-      },
-      "swivel-arm": {
-        name: "Swivel cover",
-        materialUse: "Brushed stainless, 1.3 mm sheet",
-        summary: "The flat metal cover that shields a connector, and the keyring hangs from it.",
-        detail:
-          "One stamped sheet lying on the frame's broad face, a millimetre narrower than the body so it reads as a cover rather than a second skin. A pin through the inner end lets it swing a half-turn: over the Type-C plug when the drive is in a pocket, round to the Type-A end when that is the connector you need. It stops a millimetre past the plug's mouth, and the keyring hole is punched through it just above the plug, where a ring hangs clear of both connectors.",
-        connectsTo: "Rides on the pivot pin through the tail of the frame, and clears both plugs when swung.",
-      },
-      pivot: {
-        name: "Pivot pin",
-        summary: "The pin the cover turns on.",
-        detail:
-          "A short shoulder rivet, pressed through the cover and the frame's tail and headed over on the inside. It is the only fastener on the drive, and the swivel is the only thing that moves.",
-        connectsTo: "Through the cover's pivot hole and the frame's tail plate.",
       },
     },
   },
@@ -3410,57 +3391,11 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     const cTongueLength = 6;
     const cTongueX = cMouth - 0.9 - cTongueLength / 2;
     /*
-     * The swivel cover, worked out from the real drive rather than drawn to
-     * look busy.
-     *
-     * On a 44.4 mm Ultra Dual the cover is a single stamped plate, not a sleeve:
-     * it lies on the body's broad face, turns on one pin just inside the tail,
-     * and reaches roughly a millimetre past the Type-C plug's tip, where the
-     * keyring hole is punched through it. The earlier version was 13 mm long and
-     * ended six millimetres beyond the plug, which made the drive 49 mm overall
-     * — a lid hanging in the air rather than a cap over a connector.
-     *
-     * So: 9 mm of plate from 12 mm to 21 mm, the pin 1.5 mm in from its inner
-     * end, and the free end stopping at the plug's own mouth plus one. The plate
-     * is also narrower than the frame (11.8 in a 12.94 frame), so it reads as a
-     * cover seated on the body instead of a slab wider than the thing it covers.
+     * No cover on this one: the body is the whole drive. The earlier swivel
+     * plate, its pin and its keyring hole have been removed — they were the
+     * parts that made the drive read as a bar with a lid laid on it rather than
+     * a single moulding with a connector at each end.
      */
-    const guardPivotX = dims.tail - 1.1;
-    const guardLength = 9.3;
-    // 1.8 mm of sheet between the pin and the plate's inner edge, so the hole
-    // has a real land around it rather than a hairline of steel.
-    const guardInner = guardPivotX - 1.8;
-    const guardCentre = guardInner + guardLength / 2;
-    // Seated on the rolled lip at the frame's end, not on the shell inside it:
-    // the lip stands 0.07 proud of the body's face, so the plate's underside
-    // sits just clear of both and no two faces share a depth.
-    const guardY = halfHeight + 0.09 + 0.65;
-    push(
-      "swivel-arm",
-      "swivel-cover",
-      [guardCentre, guardY, 0],
-      [0, 26, -10],
-      {
-        kind: "swivelArm",
-        size: [guardLength, body.width - 0.9],
-        thickness: 1.3,
-        pivot: guardPivotX - guardCentre,
-        // The hole is a hair under the rivet head that fills it.
-        hole: 1.25,
-        fold: 0,
-        // The keyring hole, in the land past the plug's tip.
-        lanyard: 1.55,
-      },
-      "steelBrushed",
-    );
-    push(
-      "pivot",
-      "pivot",
-      [guardPivotX, guardY + 0.42, 0],
-      [0, 18, 0],
-      { kind: "cylinder", radius: 1.3, height: 0.7, axis: "y" },
-      "steelBrushed",
-    );
     push(
       "outer-shell",
       "metal-frame",

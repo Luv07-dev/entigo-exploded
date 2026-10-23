@@ -1585,15 +1585,16 @@ function bezelPieces(shape: Extract<PartShape, { kind: "bezel" }>): Piece[] {
     exit: { height: number; width: number; y?: number },
     sign: -1 | 1,
   ) => {
-    // The plate fills the sleeve's bore, not its wall, and sits flush with the
-    // end: a closed end face with one opening, not a second sleeve.
-    const plate = shapeFromPoints(
-      roundedRectPoints(
-        shape.width - wall * 2,
-        shape.height - wall * 2,
-        Math.max(0.1, corner - wall),
-      ),
-    );
+    /*
+     * The plate is the sleeve's *whole* end face, not just its bore. Sized to
+     * the bore it was narrower than the opening it had to hold: a 12 mm Type-A
+     * plug needs an 11.9 mm hole in an 11.2 mm bore, so the hole was wider than
+     * the plate, the plate vanished at the sides, and the plug's own shoulders
+     * showed through as if the drive were narrower than its connector. Cut from
+     * the outer section the wall is real all the way round: 0.45 mm beside the
+     * plug, 1.7 mm above and below it.
+     */
+    const plate = shapeFromPoints(roundedRectPoints(shape.width, shape.height, corner));
     const hole = roundedRectPoints(
       exit.width,
       exit.height,
