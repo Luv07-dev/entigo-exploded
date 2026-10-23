@@ -1275,7 +1275,9 @@ function chipPieces(shape: Extract<PartShape, { kind: "chip" }>): Piece[] {
 function swivelPieces(shape: Extract<PartShape, { kind: "swivelArm" }>): Piece[] {
   const [length, width] = shape.size;
   const { thickness, pivot, hole, fold, detent } = shape;
-  const corner = Math.min(1.6, width / 6, length / 8);
+  // The ends of a stamped swivel cover are almost half-round on the real drive,
+  // which is what keeps it from reading as a cut rectangle of sheet.
+  const corner = Math.min(1.9, width / 5, length / 5);
   const steel: MaterialMaps = { roughnessMap: brushedSteelRoughness(11), normalScale: 0.26 };
 
   // The plate itself, with the pivot hole punched through it.

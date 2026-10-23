@@ -1087,24 +1087,29 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
     id: "dual-drive-64",
     maker: "SanDisk",
     label: "Ultra Dual Drive 64",
-    colour: "brushed metal and matte black",
-    // The frame is brushed stainless, not a black plastic brick: the outer shell
-    // takes the metal colour and the spacer, tail plug and liner take the black.
-    bodyTint: "#b7bcc2",
-    accentTint: "#202327",
+    colour: "matte black with a brushed steel cover",
+    /*
+     * The Go version of this drive is a black plastic bar with a steel swivel
+     * cover and two steel plugs — not an all-metal body. That split is most of
+     * why it reads as a product rather than a slab of sheet: the one moving part
+     * is the one bright part, and the casing around it recedes.
+     */
+    bodyTint: "#191b1f",
+    accentTint: "#33373d",
     pcbTint: "#2b1747",
     tagline: "One board, two connectors, either end of the same frame.",
     description:
-      "A Type-A plug on one end and a Type-C plug on the other, both wired to the same controller and both standing out of the same metal frame. A four-layer board carries both connector layouts. This is a typical Ultra Dual Drive build, not a scan of one unit.",
+      "A Type-A plug on one end and a Type-C plug on the other, both wired to the same controller and both standing out of opposed ends of the same black shell, with a steel cover that pivots from one to the other. A four-layer board carries both connector layouts. This is a typical Ultra Dual Drive build, not a scan of one unit.",
     body: {
       kind: "dual",
       /*
        * The reference drive is 44.4 × 12.1 × 8.6 mm overall, and that is what
        * this is: a slim rounded bar, not the 20 mm-wide brick it used to be. The
-       * body is 12.8 wide and 8.6 deep, so with the Type-A plug (12.0) and the
-       * Type-C stub the whole drive lands at roughly the real length. The board
-       * is 11.2 wide because that is all the interior there is — it used to be
-       * 16, which is why its corners stood out around both connectors.
+       * body is 12.8 wide and 6.9 deep, and the swivel cover lies on its face to
+       * take the drive to 8.5 — so the plate is what makes the thickness, exactly
+       * as it does on the real thing. The board is 11.2 wide because that is all
+       * the interior there is — it used to be 16, which is why its corners stood
+       * out around both connectors.
        */
       length: 26,
       width: 12.8,
@@ -1113,7 +1118,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       height: 6.9,
       wall: 0.8,
       corner: 3.4,
-      material: "metalShell",
+      material: "plasticBody",
     },
     plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
     // A tenth of a millimetre of clearance to each of the frame's inner walls,
@@ -1133,11 +1138,11 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
     capacity: capacity(64, 4, "BGA-132", 1, 36),
     copy: {
       "outer-shell": {
-        name: "Metal frame",
-        materialUse: "Brushed stainless, 0.9 mm wall",
-        summary: "The frame that both plugs are pressed into and the cap turns on.",
+        name: "Body shell",
+        materialUse: "Moulded polycarbonate, 0.9 mm wall",
+        summary: "The black shell that holds both plugs and carries the cover's pin.",
         detail:
-          "A single sleeve with a hole through the middle, which is what lets one board run from one connector to the other. Everything else on this drive is either inside it or pressed into one of its two ends.",
+          "One moulding with a bore right through it, which is what lets a single board run from one connector to the other. A steel collar is pressed into the nose for the Type-A plug and a steel plate is bonded into the tail for the Type-C plug and the swivel pin, because polycarbonate alone will not hold either of them straight for ten thousand insertions.",
       },
       carriage: {
         name: "Plastic inner spacer",
@@ -1688,7 +1693,7 @@ function specFor(role: Role, config: PendriveConfig, shape: PartShape, index: nu
         body.wall,
       )} mm wall`;
     case "swivel-arm":
-      return `Steel · ${size} mm, folded`;
+      return `Steel · ${size} mm, stamped`;
     case "pivot":
       return `Steel rivet · ${size}`;
     case "keyring":
@@ -3319,14 +3324,12 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       "outer-shell",
       "outer-shell",
       [dims.bodyCentre, 0, 0],
-      [-14, 0, 0],
-      {
-        kind: "bezel",
-        width: body.width,
-        height: body.height,
-        depth: body.length,
-        wall: body.wall,
-        corner: body.corner,
+      [-14, 0, 0],        { kind: "bezel",
+          width: body.width,
+          height: body.height,
+          depth: body.length,
+          wall: body.wall,
+          corner: body.corner,
         // The nose is a real wall with the plug's profile in it: the open tube
         // showed the carrier and the board where the moulding should be. The
         // hole is a hair smaller than the shell, so its edge tucks behind the
@@ -3423,12 +3426,15 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
      * cover seated on the body instead of a slab wider than the thing it covers.
      */
     const guardPivotX = dims.tail - 1.1;
-    const guardLength = 9;
-    const guardInner = guardPivotX - 1.5;
+    const guardLength = 9.3;
+    // 1.8 mm of sheet between the pin and the plate's inner edge, so the hole
+    // has a real land around it rather than a hairline of steel.
+    const guardInner = guardPivotX - 1.8;
     const guardCentre = guardInner + guardLength / 2;
-    // Two hundredths above the frame's top face, so the two broad faces are
-    // never coplanar where the cover laps onto the body.
-    const guardY = halfHeight + 0.02 + 0.65;
+    // Seated on the rolled lip at the frame's end, not on the shell inside it:
+    // the lip stands 0.07 proud of the body's face, so the plate's underside
+    // sits just clear of both and no two faces share a depth.
+    const guardY = halfHeight + 0.09 + 0.65;
     push(
       "swivel-arm",
       "swivel-cover",
@@ -3459,14 +3465,12 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       "outer-shell",
       "metal-frame",
       [dims.bodyCentre, 0, 0],
-      [0, 34, 0],
-      {
-        kind: "bezel",
-        width: body.width,
-        height: body.height,
-        depth: body.length,
-        wall: body.wall,
-        corner: body.corner,
+      [0, 34, 0],        { kind: "bezel",
+          width: body.width,
+          height: body.height,
+          depth: body.length,
+          wall: body.wall,
+          corner: body.corner,
         // Type-A through the nose, Type-C out of the tail: both ends are real
         // walls with the connector's own profile in them, so neither end reads
         // as an open tube with the board showing inside.
@@ -3476,7 +3480,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
         // The Type-C aperture is on the centreline, like the plug in it.
         backExit: { height: 2.2, width: 8 },
       },
-      "steelBrushed",
+      "plasticBody",
     );
     push(
       "carriage",
