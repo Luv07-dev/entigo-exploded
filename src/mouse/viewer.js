@@ -2,6 +2,7 @@
    Glossy PBR-style shading with a procedural studio environment, orbit camera, explode animation, part picking. */
 'use strict';
 import { buildUsbPlug } from './plug.js';
+import { buildCord } from './cord.js';
 const VS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor;
@@ -109,7 +110,7 @@ class EntigoMouseViewer{
       const center=[mnm[0]+um[0]*szm[0],mnm[1]+um[1]*szm[1],mnm[2]+um[2]*szm[2]];
       const box={min:[mnm[0]+bx0/65535*szm[0],mnm[1]+by0/65535*szm[1],mnm[2]+bz0/65535*szm[2]],max:[mnm[0]+bx1/65535*szm[0],mnm[1]+by1/65535*szm[1],mnm[2]+bz1/65535*szm[2]]};
       this.parts.push({name:pt.n,group:pt.g,mat:pt.mat,off:pt.off,delay:pt.dl||0,vao,count:I.length,type:I instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,hidden:false,id:this.parts.length,center,box,buffers:[bp2,bn,bi]})}
-    this._upgradePlug();this._centreCable();
+    this._upgradePlug();this._upgradeCord();
     this.dist=model.fitDist||260;this.target=model.target||[0,20,0];if(model.view){this.yaw=model.view[0];this.pitch=model.view[1]}this._dirty=true;return this}
   dispose(){const gl=this.gl;for(const p of this.parts){gl.deleteVertexArray(p.vao);if(p.buffers)for(const b of p.buffers)gl.deleteBuffer(b)}this.parts=[]}
   /**
@@ -123,7 +124,10 @@ class EntigoMouseViewer{
     const shell=find('USB-A connector shell'),tongue=find('USB-A tongue'),contacts=find('USB-A gold contacts');
     if(!shell||!tongue||!contacts||!shell.box)return;
     const b=shell.box;
-    const plug=buildUsbPlug({mouthZ:b.min[2],bottomY:b.min[1],centerX:(b.min[0]+b.max[0])/2});
+    // On the model's centreline, not on the baked plug's: every scan puts its
+    // plug about eleven millimetres to one side, and a mouse's cord does not.
+    const centreX=this.model.mn[0]+this.model.sz[0]/2;
+    const plug=buildUsbPlug({mouthZ:b.min[2],bottomY:b.min[1],centerX});
     // The drives' own surfaces for a plug: nickel-plated steel and gold-flashed
     // copper. The baked mouse used a lighter, glossier chrome that blew out to
     // white in the viewer's studio light.
@@ -132,6 +136,8 @@ class EntigoMouseViewer{
     tongue.mat={c:[0.05,0.055,0.062],m:0,r:0.55,cc:0.12,e:[0,0,0],es:0};
     contacts.mat={c:[0.788,0.647,0.345],m:1,r:0.25,cc:0,e:[0,0,0],es:0};
     this._uploadMesh(shell,plug.shell);this._uploadMesh(tongue,plug.tongue);this._uploadMesh(contacts,plug.contacts);
+    // The callouts point at the rebuilt geometry, which sits on the centreline.
+    for(const p of [shell,tongue,contacts])if(p&&p.center)p.center=[centreX,p.center[1],p.center[2]];
   }
   /** Swap one part's geometry for a mesh in model millimetres. */
   _uploadMesh(p,mesh){
@@ -173,31 +179,38 @@ class EntigoMouseViewer{
     c.addEventListener('wheel',e=>{if(!this.opts.pickable)return;e.preventDefault();this.dist=Math.max(60,Math.min(900,this.dist*Math.exp(e.deltaY*0.001)));this._dirty=true},{passive:false});
   }
   /**
-   * Put the cord on the mouse's centreline.
+   * Rebuild the cord on the centreline: strain relief, cable and overmould.
    *
-   * The scans disagree about where the cable leaves the shell: the G203's boot
-   * sits 10.5 mm to one side, the G502's is already on the middle. The cord is
-   * one assembly — cable, boot, connector shell, tongue, pads and plug overmold
-   * — so all six move by the same offset, taken from the boot's own centre, and
-   * they stay joined at both ends: the boot into the shell, the sleeve out of
-   * the overmold.
-   *
-   * Only those six parts are listed. An earlier pass matched names by pattern,
-   * which caught the board's "Solder pads & gold contacts" (a different part),
-   * dragged it out through the mouse's flank, and missed "USB-A plug overmold"
-   * so the sleeve slid off its own boot.
+   * The baked cord is eleven millimetres off-centre and its overmould is a block
+   * with a funnel in front of it. Both scans also place the plug off to one side
+   * of the boot, so shifting the baked parts sideways (the old approach) centred
+   * the boot and left the rest kinked. These three pieces are generated instead,
+   * from the boot and shell positions in the scan, so they meet at both ends and
+   * the plug sits under the middle of the mouse.
    */
-  _centreCable(){
-    const BOOT='Cable strain relief';
-    const boot=this.parts.find(p=>p.name===BOOT);
-    if(!boot||!boot.center)return;
-    const mid=this.model.mn[0]+this.model.sz[0]/2;
-    const dx=mid-boot.center[0];
-    if(Math.abs(dx)<0.05)return;
-    const cord=new Set([BOOT,'USB cable','Braided cable','USB-A connector shell','USB-A tongue','USB-A gold contacts','USB-A plug overmold']);
-    for(const p of this.parts){if(cord.has(p.name))p.shift=[dx,0,0]}
+  _upgradeCord(){
+    const find=n=>this.parts.find(p=>p.name===n);
+    const boot=find('Cable strain relief'),shell=find('USB-A connector shell'),over=find('USB-A plug overmold');
+    const cable=find('Braided cable')||find('USB cable');
+    if(!boot||!shell||!over||!boot.box||!shell.box||!over.box)return;
+    const centreX=this.model.mn[0]+this.model.sz[0]/2;
+    const cord=buildCord({bootBox:boot.box,shellBox:shell.box,overmoldBox:over.box,centreX});
+    // A mouse cord is a matte rubber moulding over a braided core, not the
+    // gloss the scanned parts carry.
+    boot.mat={c:[0.024,0.024,0.027],m:0,r:0.72,cc:0.05,e:[0,0,0],es:0};
+    over.mat={c:[0.028,0.029,0.034],m:0,r:0.6,cc:0.12,e:[0,0,0],es:0};
+    if(cable)cable.mat={c:[0.02,0.02,0.023],m:0,r:0.78,cc:0,e:[0,0,0],es:0};
+    this._uploadMesh(boot,cord.boot);
+    this._uploadMesh(over,cord.overmold);
+    if(cable)this._uploadMesh(cable,cord.cable);
+    // Label anchors, so a callout points at the new geometry rather than the
+    // baked part's old centre.
+    boot.center=[centreX,cord.bounds.boot.y,(cord.bounds.boot.z0+cord.bounds.boot.z1)/2];
+    over.center=[centreX,cord.bounds.overmold.y,(cord.bounds.overmold.z0+cord.bounds.overmold.z1)/2];
+    if(cable)cable.center=[centreX,(cord.bounds.boot.y+cord.bounds.plug.y)/2-1,(cord.bounds.boot.z0+cord.bounds.overmold.z0)/2];
+    this._dirty=true;
   }
-  _offsets(p){const t=ease(Math.max(0,Math.min(1,(this.explode-p.delay*0.35)/(1-p.delay*0.35))));return [p.off[0]*t+(p.shift?p.shift[0]:0),p.off[1]*t,p.off[2]*t]}
+  _offsets(p){const t=ease(Math.max(0,Math.min(1,(this.explode-p.delay*0.35)/(1-p.delay*0.35))));return [p.off[0]*t,p.off[1]*t,p.off[2]*t]}
   _vp(){const gl=this.gl,c=this.canvas;const dpr=Math.min(window.devicePixelRatio||1,2);const w=Math.max(1,Math.round(c.clientWidth*dpr)),h=Math.max(1,Math.round(c.clientHeight*dpr));
     if(c.width!==w||c.height!==h){c.width=w;c.height=h}
     const D=this.dist*(1+(this.model&&this.model.exZoom!=null?this.model.exZoom:0.42)*this.explode),ty=this.target[1]-(this.model&&this.model.exLift!=null?this.model.exLift:10)*this.explode;const tg=[this.target[0],ty,this.target[2]];const cp=Math.cos(this.pitch),sp=Math.sin(this.pitch);const cam=[tg[0]+D*cp*Math.sin(this.yaw),tg[1]+D*sp,tg[2]+D*cp*Math.cos(this.yaw)];

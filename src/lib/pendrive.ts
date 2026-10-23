@@ -602,7 +602,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       swivel: false,
     },
     flashOnBack: true,
-    capacity: capacity(32, 2, "LGA-52", 1, 38),
+    capacity: capacity(32, 2, "LGA-52", 1, 41),
   },
   {
     family: "ultrafit",
@@ -637,7 +637,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       swivel: false,
     },
     flashOnBack: true,
-    capacity: capacity(128, 2, "BGA-100", 1, 40),
+    capacity: capacity(128, 2, "BGA-100", 1, 43),
     copy: {
       nand: {
         summary: "Stores your files as trapped charge, stacked two dies deep.",
@@ -647,7 +647,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       pcb: {
         summary: "A longer board to reach the extra package.",
         detail:
-          "Same two-layer fibreglass as the 32 GB, cut 4 mm longer. That length is the only outward difference between the two models.",
+          "Same two-layer fibreglass as the 32 GB, cut 2 mm longer. That length is the only outward difference between the two models.",
       },
     },
   },
@@ -687,7 +687,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
     },
     // Smoke grey, and you can see the board through it.
     clear: true,
-    capacity: capacity(16, 2, "TSOP-48", 1, 37),
+    capacity: capacity(16, 2, "TSOP-48", 1, 40),
     copy: {
       cap: {
         summary: "A plain friction cap, and the first thing you lose.",
@@ -734,7 +734,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       writeProtect: false,
       swivel: true,
     },
-    capacity: capacity(64, 4, "LGA-52", 1, 41),
+    capacity: capacity(64, 4, "LGA-52", 1, 44),
     copy: {
       pcb: {
         summary: "Four copper layers instead of two, and much better screened.",
@@ -784,7 +784,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       writeProtect: false,
       swivel: true,
     },
-    capacity: capacity(256, 4, "BGA-100", 2, 53),
+    capacity: capacity(256, 4, "BGA-100", 2, 56),
     copy: {
       nand: {
         summary: "Two packages, eight channels, and twice the writes to spread.",
@@ -835,7 +835,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       capClip: true,
     },
     flashOnBack: true,
-    capacity: capacity(16, 2, "TSOP-48", 1, 30),
+    capacity: capacity(16, 2, "TSOP-48", 1, 33),
     copy: {
       cap: {
         materialUse: "Moulded polycarbonate, gloss, 0.8 mm wall",
@@ -901,7 +901,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       writeProtect: false,
       swivel: false,
     },
-    capacity: capacity(64, 4, "BGA-132", 1, 36),
+    capacity: capacity(64, 4, "BGA-132", 1, 38),
     copy: {
       "body-upper": {
         summary: "The half with the slot the thumb button travels in.",
@@ -981,7 +981,7 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       retainingLoop: true,
       lightPipe: true,
     },
-    capacity: capacity(32, 2, "TSOP-48", 1, 33),
+    capacity: capacity(32, 2, "TSOP-48", 1, 36),
     copy: {
       cap: {
         materialUse: "Moulded ABS, blue, 0.8 mm wall",
@@ -1088,25 +1088,35 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
     maker: "SanDisk",
     label: "Ultra Dual Drive 64",
     colour: "brushed metal and matte black",
-    bodyTint: "#2a2d31",
-    accentTint: "#9aa0a7",
+    // The frame is brushed stainless, not a black plastic brick: the outer shell
+    // takes the metal colour and the spacer, tail plug and liner take the black.
+    bodyTint: "#b7bcc2",
+    accentTint: "#202327",
     pcbTint: "#2b1747",
     tagline: "One board, two connectors, either end of the same frame.",
     description:
       "A Type-A plug on one end and a Type-C plug on the other, both wired to the same controller and both standing out of the same metal frame. A four-layer board carries both connector layouts. This is a typical Ultra Dual Drive build, not a scan of one unit.",
     body: {
       kind: "dual",
-      // 30.6, not 30: the tail end plate sits outside the sleeve, and the board
-      // has to finish behind it or its wide end shows around the Type-C plug.
-      length: 30.6,
-      width: 20,
-      height: 9.5,
-      wall: 0.9,
-      corner: 3,
+      /*
+       * The reference drive is 44.4 × 12.1 × 8.6 mm overall, and that is what
+       * this is: a slim rounded bar, not the 20 mm-wide brick it used to be. The
+       * body is 12.8 wide and 8.6 deep, so with the Type-A plug (12.0) and the
+       * Type-C stub the whole drive lands at roughly the real length. The board
+       * is 11.2 wide because that is all the interior there is — it used to be
+       * 16, which is why its corners stood out around both connectors.
+       */
+      length: 31.5,
+      width: 12.8,
+      height: 8.6,
+      wall: 0.8,
+      corner: 5.2,
       material: "metalShell",
     },
     plug: { length: 12, height: 4.5, width: 12, contacts: 9 },
-    pcb: { width: 16, thickness: USB_A_PLUG.tongueThickness },
+    // A tenth of a millimetre of clearance to each of the frame's inner walls,
+    // so the board's edges cannot share a plane with them and shimmer.
+    pcb: { width: 11, thickness: USB_A_PLUG.tongueThickness },
     chips: { controller: "QFN-32", crystal: true, pins: 32 },
     passives: { caps: 6, resistors: 2 },
     optional: {
@@ -1388,6 +1398,23 @@ const CAP_CLIP_Y = USB_A_PLUG.height / 2 + 0.15 + CAP_CLIP_SIZE[1] / 2;
 const EYE_RADIUS = 3.4;
 /** Clearance between neighbouring parts that are not meant to touch. */
 const CLEARANCE = 0.1;
+/**
+ * The slot in the nose wall the board leaves through. A millimetre over the
+ * tongue's own width and under the plug's bore, so the board passes and the
+ * opening does not read as a window into the casing.
+ */
+const NOSE_SLOT = {
+  centre: TONGUE_DROP,
+  height: 1.7,
+  width: USB_A_PLUG.tongueWidth + 0.3,
+} as const;
+/**
+ * How far behind the casing's nose a soldered part may start, in millimetres.
+ * The plug shell bites 1.5 mm into the nose and the collar plate follows it, so
+ * a chip closer than this sits inside the plug — which is exactly what could be
+ * seen down the bore of a drive before this clearance existed.
+ */
+const NOSE_CLEARANCE = 3;
 
 interface Layout {
   totalLength: number;
@@ -1404,6 +1431,8 @@ interface Layout {
   shellLength: number;
   /** The section of board that lives inside the shell: the contact tongue. */
   tongueLength: number;
+  /** The tongue in the board's own geometry: past the casing's nose wall too. */
+  boardTongue: number;
 }
 
 function layout(config: PendriveConfig): Layout {
@@ -1440,6 +1469,19 @@ function layout(config: PendriveConfig): Layout {
     // through the casing's opening, so no joint is visible from outside.
     shellLength: plug.length + 1.5,
     tongueLength: plug.length - USB_A_PLUG.tongueSetback,
+    /*
+     * The tongue's length is where the components may start; the board itself
+     * stays narrow for another couple of millimetres so the step out to its full
+     * width happens inside the closed part of the casing. A board that widened
+     * at the nose put its shoulders in the air in front of the moulding — the
+     * sliver of board seen around the plug on every drive whose board is wider
+     * than its shell.
+     */
+    boardTongue:
+      plug.length -
+      USB_A_PLUG.tongueSetback +
+      Math.min(1.2, Math.max(1, body.wall)) +
+      2,
   };
 }
 
@@ -1717,7 +1759,7 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
   const { body, plug, pcb, capacity: cap } = config;
   const pcbHalf = pcb.width / 2;
   /** Where the board stops being the contact tongue. */
-  const tongueEnd = dims.boardFront + dims.tongueLength;
+  const tongueEnd = dims.boardFront + dims.tongueLength + NOSE_CLEARANCE;
   const parts: Part[] = [];
 
   const copyFor = (role: Role): PartCopy => ({ ...ROLE[role], ...config.copy?.[role] });
@@ -1995,6 +2037,7 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
       clips: config.optional.swivel ? 0 : 4,
       weld: true,
       plugExit: { height: plug.height, width: plug.width },
+      noseSlot: NOSE_SLOT,
     },
     shellMaterial,
   );
@@ -2018,6 +2061,7 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
       bosses: config.optional.swivel ? 4 : 0,
       weld: true,
       plugExit: { height: plug.height, width: plug.width },
+      noseSlot: NOSE_SLOT,
     },
     shellMaterial,
   );
@@ -2072,7 +2116,7 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
         kind: "board",
         length: cap.pcbLength,
         width: pcb.width,
-        tongue: dims.tongueLength,
+        tongue: dims.boardTongue,
         // Thickness and tongue width are the plug's own: a 1.0 mm tongue in a
         // 12.0 mm bore, from the one shared definition.
         ...usbAPlugTongue(),
@@ -2566,7 +2610,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
   const boardFront = dims.boardFront;
   const boardCentre = dims.boardCentre;
   const boardBack = dims.boardBack;
-  const tongueEnd = boardFront + dims.tongueLength;
+  const tongueEnd = boardFront + dims.tongueLength + NOSE_CLEARANCE;
   const [nandLength, nandHeight, nandWidth] = nandSize(config);
   const nandPins = nandPinsFor(cap.nandPackage);
   const marks = chipMarks(config);
@@ -2605,7 +2649,9 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
   // The shell's crimped back end is the last surface a package may reach: the
   // sleeve is the only thing allowed inside a plug.
   const noseLimit =
-    config.build === "slide" ? dims.boardFront + dims.shellLength : dims.bodyFront + plugWall;
+    config.build === "slide"
+      ? dims.boardFront + dims.shellLength
+      : dims.bodyFront + Math.max(plugWall, NOSE_CLEARANCE);
   const inBody = (x: number, half: number) =>
     Math.max(noseLimit + half + CLEARANCE, Math.min(boardBack - half - CLEARANCE, x));
 
@@ -2811,8 +2857,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
         width: pcb.width,
         // Metal sleeves close their nose with a plate, so the wide part of the
         // board has to begin behind that plate rather than through it.
-        tongue:
-          dims.tongueLength + (config.build === "sleeve" || config.build === "dual" ? 1.2 : 0),
+        tongue: dims.boardTongue,
         // The tongue is the widest thing that fits through the plug, and it is
         // built to the plug's own section by the shared builder, on the floor of
         // the shell rather than in the middle of it.
@@ -2919,6 +2964,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
         clips: 4,
         weld: true,
         plugExit: { height: plug.height, width: plug.width },
+        noseSlot: moulding.noseOpening ? undefined : NOSE_SLOT,
         noseOpening: moulding.noseOpening,
         slot: moulding.slot,
         // The biometric drive's top half carries the sensor well. The window
@@ -2946,6 +2992,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
         clips: 4,
         weld: true,
         plugExit: { height: plug.height, width: plug.width },
+        noseSlot: moulding.noseOpening ? undefined : NOSE_SLOT,
         noseOpening: moulding.noseOpening,
         guideRails: moulding.guideRails,
       },
@@ -3330,10 +3377,17 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
      * pressed through the frame's own tail plate, which is the only way the two
      * connectors can share one board.
      */
-    const cLength = 8;
-    const cMouth = dims.tail + 7.5;
+    /*
+     * A real Type-C stub on this body stands about six millimetres proud of the
+     * frame and is centred in its thickness. The old one protruded 7.5 mm and sat
+     * 0.45 mm high to clear the board, which is why the port looked pinned to the
+     * top edge of the drive: the board now stops one millimetre inside the tail,
+     * so nothing has to be lifted out of its way.
+     */
+    const cLength = 6.6;
+    const cMouth = dims.tail + 6.2;
     const cShellX = cMouth - cLength / 2;
-    const cTongueLength = 7.5;
+    const cTongueLength = 6;
     const cTongueX = cMouth - 0.9 - cTongueLength / 2;
     push(
       "outer-shell",
@@ -3353,7 +3407,8 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
         frontExit: { height: plug.height - 0.1, width: plug.width - 0.1 },
         // Both holes are a hair under the connector's own section, so the
         // frame's edge hides behind the shell instead of ringing it with a gap.
-        backExit: { height: 2.2, width: 8, y: 0.45 },
+        // The Type-C aperture is on the centreline, like the plug in it.
+        backExit: { height: 2.2, width: 8 },
       },
       "steelBrushed",
     );
@@ -3364,14 +3419,16 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       // thicker tongue cannot press into the carriage's ledges.
       [dims.bodyCentre, TONGUE_DROP - (pcb.thickness / 2 + 0.9), 0],
       [0, -16, 0],
-      { kind: "carriage", size: [body.length - 4, 3, pcb.width + 1.6], rails: true, seat: true },
+      // Four millimetres short of the frame at each end: the tail one keeps it
+      // clear of the Type-C shell that is pressed through the back plate.
+      { kind: "carriage", size: [body.length - 6, 3, pcb.width + 1.6], rails: true, seat: true },
       "plasticBody",
     );
     plugAt(front + dims.shellLength / 2, [-26, 0, 0]);
     push(
       "usb-c-shell",
       "usb-c-shell",
-      [cShellX, 0.45, 0],
+      [cShellX, 0, 0],
       [36, 0, 0],
       { kind: "cShell", length: cLength, height: 2.4, width: 8.25, wall: 0.25 },
       "metalShell",
@@ -3382,9 +3439,11 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       // Inside the shell and short of its mouth, on the shell's own centreline:
       // a Type-C tongue is a paddle of its own, not the end of the board, so it
       // sits level in the oval bore rather than low on the board's top face.
-      [cTongueX, 0.45, 0],
+      [cTongueX, 0, 0],
       [30, 0, 0],
-      { kind: "cTongue", length: cTongueLength, width: 8, thickness: 0.8, contacts: 12 },
+      // 7.2 × 0.7 inside a 7.75 × 1.9 bore: the tongue used to be 8 mm wide in a
+      // 7.75 mm bore, so its edges came through the shell's own walls.
+      { kind: "cTongue", length: cTongueLength, width: 7.2, thickness: 0.7, contacts: 12 },
       "epoxy",
     );
     boardAt([22, 0, 0]);

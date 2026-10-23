@@ -612,6 +612,57 @@ function trayPieces(shape: Extract<PartShape, { kind: "tray" }>): Piece[] {
       geometry: extrudeAlongX(collar, 1.6),
       position: [-length / 2 + wall + 0.9, holeCentre, 0],
     });
+
+    /*
+     * The end wall behind the plug. The casing's nose is a collar with a hole in
+     * it, and behind that hole is the empty pocket: look into the plug's bore
+     * and you were looking into the inside of the drive. This slab closes the
+     * aperture, with a slot the exact size of the board that has to pass
+     * through it, which is what a moulded nose actually looks like.
+     */
+    const slot = shape.noseSlot;
+    if (slot) {
+      // It sits just behind the collar plate, and stops short of the place the
+      // board steps out to its full width, so nothing inside the body touches it.
+      const plateThickness = 0.8;
+      const plateX = -length / 2 + wall + 0.9 + plateThickness / 2;
+      const y0 = holeCentre - holeHeight / 2 - 0.3;
+      const y1 = holeCentre + holeHeight / 2 + 0.3;
+      const z0 = -holeWidth / 2 - 0.5;
+      const z1 = holeWidth / 2 + 0.5;
+      // The slot is given in the body's own coordinates; this builder works in
+      // the half's, whose origin is its seam — the body's mid-plane.
+      const slotCentre = seam + slot.centre;
+      const slotY0 = slotCentre - slot.height / 2;
+      const slotY1 = slotCentre + slot.height / 2;
+      const slotHalfZ = Math.min(slot.width, holeWidth) / 2;
+      const band = (ya: number, yb: number, za: number, zb: number) => {
+        if (yb - ya < 0.02 || zb - za < 0.02) return;
+        pieces.push(
+          piece(
+            [plateThickness, yb - ya, zb - za],
+            [plateX, (ya + yb) / 2, (za + zb) / 2],
+            undefined,
+            0.04,
+          ),
+        );
+      };
+      // Plastic above and below the board, then the two cheeks beside its slot.
+      band(y0, Math.min(y1, slotY0), z0, z1);
+      band(Math.max(y0, slotY1), y1, z0, z1);
+      band(
+        Math.max(y0, slotY0),
+        Math.min(y1, slotY1),
+        z0,
+        -slotHalfZ,
+      );
+      band(
+        Math.max(y0, slotY0),
+        Math.min(y1, slotY1),
+        slotHalfZ,
+        z1,
+      );
+    }
   }
 
   return pieces;
@@ -1108,22 +1159,25 @@ function boardPieces(shape: Extract<PartShape, { kind: "board" }>): Piece[] {
     });
   }
 
-  // Board edge thickness: a thin copper-coloured line around the perimeter so the
-  // edge reads as a layered slab rather than a single surface.
+  /*
+   * A copper ring inset from the edge, so the perimeter reads as a plated board
+   * rather than one flat slab.
+   *
+   * It used to share the board's own outline and sit exactly on its top face:
+   * two visible surfaces in the same plane, and at the corners a third along the
+   * side, all fighting for the same depth. That is what flickered whenever a
+   * board was zoomed in on. The ring is now 3% inside the outline and sits a
+   * hundredth of a millimetre proud of the mask, so no face of it is coplanar
+   * with any face of the board.
+   */
   if (shape.tongueFormedByBoard) {
-    const edge = shapeFromPoints(outline);
-    edge.holes.push(
-      shapeFromPoints(
-        outline.map(([x, z]) => [x * 0.985, z * 0.985] as [number, number]),
-        true,
-      ),
-    );
+    const inset = (scale: number) =>
+      shapeFromPoints(outline.map(([x, z]) => [x * scale, z * scale] as [number, number]));
+    const edge = inset(0.97);
+    edge.holes.push(inset(0.94));
     pieces.push({
-      geometry: extrudeFlat(edge, 0.06),
-      // Flush with the board's top face, not proud of it: the contact layer is
-      // plated onto that face, and a trim standing through it would be a shim
-      // between the gold and the board.
-      position: [0, thickness / 2 - 0.03, 0],
+      geometry: extrudeFlat(edge, 0.04),
+      position: [0, thickness / 2 - 0.005, 0],
       material: "copper",
     });
   }

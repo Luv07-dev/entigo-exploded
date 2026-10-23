@@ -74,8 +74,8 @@ export default function TermsPage() {
           title: "Changes",
           body: (
             <p>
-              These terms may change as the site changes. The “Last updated” date
-              above will move when they do.
+              These terms may change as the site changes, and the change will be
+              summarised here rather than made quietly.
             </p>
           ),
         },

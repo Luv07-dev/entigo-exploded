@@ -66,6 +66,12 @@ export type PartShape =
       /** The opening the plug shell leaves through, cut to the shell's own size. */
       plugExit?: { height: number; width: number };
       /**
+       * The wall that closes the casing behind the plug, slotted for the board.
+       * Without it the plug's hollow bore looks straight into the body: through
+       * the mouth you saw the inside of the drive instead of its end wall.
+       */
+      noseSlot?: { centre: number; height: number; width: number };
+      /**
        * Cut the nose open for the plug instead of leaving a closed front wall
        * with a collar drawn on it. A push-slide retracts, so its casing has to
        * have a real hole at the front: through it you see the shell sitting in

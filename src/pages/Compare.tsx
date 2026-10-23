@@ -292,7 +292,14 @@ export default function Compare() {
           <Picker label="B" device={b} onChange={(id) => choose("b", id)} />
         </div>
 
+        {/*
+          * `data-lenis-prevent-wheel` keeps the page's smooth-scroll driver out
+          * of this box: without it, a wheel over the bench both zoomed the
+          * drives and scrolled the page underneath them, so a zoom ended with
+          * the whole section moving out from under the cursor.
+          */}
         <div
+          data-lenis-prevent-wheel
           className="relative mt-4 h-[54vh] min-h-[360px] overflow-hidden rounded-xl"
           style={{ border: "1px solid var(--hairline)", background: "#050505" }}
         >

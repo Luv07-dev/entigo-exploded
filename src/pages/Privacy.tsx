@@ -134,8 +134,8 @@ export default function PrivacyPage() {
           title: "Changes to this policy",
           body: (
             <p>
-              If what the site does changes, this page will change with it. The
-              “Last updated” date above is the one to check.
+              If what the site does changes, this page will change with it, and
+              the change will be summarised here rather than made quietly.
             </p>
           ),
         },

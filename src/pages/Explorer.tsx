@@ -633,6 +633,16 @@ export default function Explorer() {
   const [diagnosisTrail, setDiagnosisTrail] = useState<string[]>([]);
   const [exportOpen, setExportOpen] = useState(false);
   const [exported, setExported] = useState<string | null>(null);
+  /**
+   * Where the export menu opens: directly under its own button.
+   *
+   * The menu has to live outside the toolbar (its `overflow-x: auto` would clip
+   * it), so it cannot simply be positioned relative to the button. It is placed
+   * from the button's own rectangle instead, which is why the button carries a
+   * ref and the menu a set of viewport coordinates.
+   */
+  const [exportAnchor, setExportAnchor] = useState<{ left: number; top: number } | null>(null);
+  const exportButtonRef = useRef<HTMLSpanElement | null>(null);
   const stageHostRef = useRef<HTMLDivElement | null>(null);
   const hasSlide = useMemo(
     () => Boolean(device?.parts.some((part) => part.id === "slider-button")),
@@ -658,6 +668,29 @@ export default function Explorer() {
       window.localStorage.setItem(REAL_SCALE_KEY, String(calibration));
     }
   }, [calibration]);
+
+  /**
+   * Open the menu under the Export button, or close it. The anchor is measured
+   * at click time rather than on render, because the toolbar scrolls sideways
+   * on a narrow screen and the button's position moves with it.
+   */
+  const toggleExport = () => {
+    if (exportOpen) {
+      setExportOpen(false);
+      return;
+    }
+    const rect = exportButtonRef.current?.getBoundingClientRect();
+    const width = 248;
+    setExportAnchor(
+      rect
+        ? {
+            left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+            top: rect.bottom + 6,
+          }
+        : null,
+    );
+    setExportOpen(true);
+  };
 
   // The confirmation under the toolbar is a glance, not a log entry.
   useEffect(() => {
@@ -938,13 +971,15 @@ export default function Explorer() {
               Diagnose
             </ToolButton>
           )}
-          <ToolButton
-            active={exportOpen}
-            onClick={() => setExportOpen((prev) => !prev)}
-            title="Save this view or the part list"
-          >
-            Export
-          </ToolButton>
+          <span ref={exportButtonRef} className="flex shrink-0">
+            <ToolButton
+              active={exportOpen}
+              onClick={toggleExport}
+              title="Save this view or the part list"
+            >
+              Export
+            </ToolButton>
+          </span>
         </div>
 
         <span className="hidden h-4 w-px shrink-0 md:block" style={{ background: "var(--hairline)" }} />
@@ -1004,11 +1039,13 @@ export default function Explorer() {
             tabIndex={-1}
           />
           <div
-            className="absolute right-4 top-12 z-40 w-60 overflow-hidden rounded-lg"
+            className="fixed z-40 w-[248px] overflow-hidden rounded-lg"
             style={{
-              border: "1px solid var(--hairline)",
-              background: "rgba(8,9,11,0.97)",
-              boxShadow: "0 18px 40px rgba(0,0,0,0.55)",
+              left: exportAnchor?.left ?? 12,
+              top: exportAnchor?.top ?? 56,
+              border: "1px solid var(--hairline-strong, var(--hairline))",
+              background: "rgba(8,9,11,0.98)",
+              boxShadow: "0 18px 40px rgba(0,0,0,0.65)",
             }}
           >
             <button

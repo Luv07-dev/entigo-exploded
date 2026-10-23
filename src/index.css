@@ -444,18 +444,15 @@
   }
 
   /*
-   * The hero's size is set by its own line, not by taste. "Open any
-   * peripheral." measures 9.784 em in Geist Medium — read from the font's own
-   * advance widths — and the text column is 6 of 12 of a 1360px container with
-   * a 40px gutter, so the column is 594px at 1280 and 620px from 1920 up. A
-   * 68px cap would need 665px and push "peripheral." onto a line of its own.
-   * 62px is the largest cap that keeps the sentence on one line at every width
-   * from 1280 up, and 4.6vw is the steepest slope that still fits at exactly
-   * 1280; both carry about 2% of slack for the browser's own rounding.
+   * The hero's headline is the page: at 62px the left column read as a strip of
+   * text with a hole under it, so it is drawn at up to 78px and breaks after
+   * "any", the way the line reads on a poster. 5.3vw keeps the same two-line
+   * break down to a 1024px window; below that the column narrows and the type
+   * with it.
    */
   .hero-headline {
-    font-size: clamp(40px, 4.6vw, 62px);
-    line-height: 1.06;
+    font-size: clamp(42px, 5.3vw, 78px);
+    line-height: 1.03;
     letter-spacing: -0.035em;
     text-wrap: balance;
   }
@@ -484,12 +481,12 @@
     }
   }
 
-  /* The hero's paragraph: 17px on a 48-character measure, one step quieter
+  /* The hero's paragraph: 19px on a 44-character measure, one step quieter
      than the headline so the type carries the hierarchy, not the colour. */
   .hero-lede {
-    font-size: 17px;
+    font-size: 19px;
     line-height: 1.6;
-    max-width: 48ch;
+    max-width: 44ch;
     color: #a8a8a8;
   }
 
@@ -517,12 +514,12 @@
    * The story's text column: a real width, not a width to fit its content.
    * The step copy used to sit inside an absolutely positioned box whose width
    * came from its flex parent, which collapsed to nothing and set one word per
-   * line. 520px is the measure the headlines were drawn against; 100% and
+   * line. 600px is the measure the headlines were drawn against; 100% and
    * `min-width: 0` mean it can only ever be narrower than that on a phone.
    */
   .story-column {
     width: 100%;
-    max-width: 520px;
+    max-width: 600px;
     min-width: 0;
   }
 

@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 import { CONTACT_EMAIL } from "@/lib/contact";
 
-export const LAST_UPDATED = "19 October 2026";
-
 export interface LegalSection {
   title: string;
   body: ReactNode;
@@ -17,23 +15,15 @@ export function LegalPage({
   title,
   intro,
   sections,
-  updated = LAST_UPDATED,
 }: {
   title: string;
   intro?: ReactNode;
   sections: LegalSection[];
-  /** Pass null for a page that is not a dated policy, such as contact. */
-  updated?: string | null;
 }) {
   return (
     <main>
       <div className="mx-auto w-full max-w-[720px] px-5 py-14 md:px-8 md:py-20">
         <h1 className="display-2 headline-fade">{title}</h1>
-        {updated && (
-          <p className="mt-4 text-sm" style={{ color: "var(--text-tertiary)" }}>
-            Last updated: {updated}
-          </p>
-        )}
 
         {intro && (
           <p className="mt-8 text-base leading-[1.7]" style={{ color: "#C8C8C8" }}>

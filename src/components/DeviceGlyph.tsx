@@ -45,16 +45,26 @@ export function DeviceGlyph({ category, className }: GlyphProps) {
           <path d="M8 20v-4M112 20v-4" {...detail} />
         </g>
       ) : category === "mouse" ? (
+        /*
+         * Seen from above, because that is the only view that shows what makes a
+         * mouse a mouse: an egg-shaped shell split down the nose into two click
+         * plates, with the scroll wheel standing in the slot between them and
+         * the cable leaving the front. The old outline was a single blob with a
+         * line across it, which reads as a pebble.
+         */
         <g>
           <path
-            d="M60 10c12 2 20 9 21 22 1 13-7 22-21 24-19 2-30-9-30-24 0-13 8-20 20-22z"
+            d="M60 64c-14 0-24-10-24-23 0-14 9-23 24-23s24 9 24 23c0 13-10 23-24 23z"
             {...common}
           />
-          <path d="M60 12v22" {...detail} />
-          <path d="M48 30h24" {...detail} />
-          <path d="M34 52h52" {...detail} />
-          <path d="M60 44v24" {...detail} />
-          <path d="M60 12c7 4 11 11 11 18" {...detail} />
+          {/* The split down the front, and the two plates it divides. */}
+          <path d="M60 18v18" {...detail} />
+          <path d="M38 40h14" {...detail} />
+          <path d="M68 40h14" {...detail} />
+          {/* The wheel in its slot. */}
+          <rect x="55" y="32" width="10" height="10" rx="4.5" {...common} />
+          {/* Cable and its moulded boot. */}
+          <path d="M60 18c0-7 5-10 11-9" {...detail} />
         </g>
       ) : category === "headset" ? (
         <g>
@@ -87,10 +97,20 @@ export function DeviceGlyph({ category, className }: GlyphProps) {
           <circle cx="86" cy="48" r="2.5" {...detail} />
         </g>
       ) : (
+        /*
+         * A flash drive lying on its side: moulded body, the seam between its
+         * two halves, the folded steel plug at the nose and the lanyard eye at
+         * the tail. The old drawing was a tall card with a stub on it, which is
+         * not a shape any drive in the library has.
+         */
         <g>
-          <rect x="42" y="20" width="36" height="40" rx="4" {...common} />
-          <rect x="48" y="27" width="24" height="12" rx="1.5" {...detail} />
-          <path d="M78 20v-6" {...detail} />
+          <rect x="30" y="29" width="60" height="24" rx="5" {...common} />
+          <path d="M30 41h60" {...detail} />
+          {/* The plug: a shell, with the tongue inside its mouth. */}
+          <rect x="17" y="33" width="13" height="16" rx="1.5" {...common} />
+          <path d="M21 37h6M21 45h6" {...detail} />
+          {/* The lanyard eye through the tail. */}
+          <circle cx="82" cy="41" r="3" {...detail} />
         </g>
       )}
     </svg>

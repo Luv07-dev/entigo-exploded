@@ -4,7 +4,6 @@ export default function ContactPage() {
   return (
     <LegalPage
       title="Contact"
-      updated={null}
       intro="The one address to use for a question about the site or a model."
       sections={[
         {

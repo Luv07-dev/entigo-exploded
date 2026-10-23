@@ -307,7 +307,8 @@ function InsideSection({ device }: { device: Device }) {
  *
  * The plate is the model's own proportions: at the diagram's framing the drive
  * spans roughly 16–88% of the width and 33–74% of the height, so the three
- * groups sit over the plug, the flash package and the board they describe.
+ * groups sit over the plug, the flash package and the board they describe —
+ * the three dimensions of the drive the hero opens.
  * The viewBox matches the panel's 560 × 520 proportions; `meet` keeps the
  * labels from being stretched when the column is narrower than that.
  */
@@ -327,14 +328,14 @@ function DimensionOverlay() {
       to: 370,
       y: 300,
       labelY: 322,
-      label: "flash package 15 × 11 mm",
+      label: "flash package 14 × 11 mm",
     },
     {
       from: 180,
       to: 396,
       y: 372,
       labelY: 394,
-      label: "board 30 × 0.8 mm",
+      label: "board 43 × 0.8 mm",
     },
   ];
 
@@ -396,8 +397,8 @@ function HowItWorks({ device }: { device: Device }) {
         <div className="md:col-span-6">
           <h2 className="display-2 headline-fade">Real dimensions.</h2>
           <p className="lead mt-6 max-w-lg">
-            A USB-A plug is 12.0 × 4.5 × 12.0 mm. A flash drive board is about 30 × 0.8 mm.
-            A TSOP-48 flash package is 15 × 11 mm. Every part uses the size of the real
+            A USB-A plug is 12.0 × 4.5 × 12.0 mm. This drive's board is 43 × 0.8 mm.
+            Its flash package is 14 × 11 mm. Every part uses the size of the real
             component.
           </p>
           <p className="body-quiet mt-6 max-w-lg">
