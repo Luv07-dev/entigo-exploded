@@ -20,7 +20,7 @@ import {
   diagnosisPartId,
   type DiagnosisResult,
 } from "@/lib/diagnose";
-import { downloadCanvasPng, downloadPartsCsv } from "@/lib/downloads";
+import { downloadCanvasPng, downloadPartsCsv, downloadSpecCard } from "@/lib/downloads";
 import { DriveSearchPanelSlot } from "@/components/DriveSearchPanel";
 import { GoogleMark } from "@/components/GoogleMark";
 
@@ -385,6 +385,10 @@ function PartDetails({
         )}
 
         <dl className="mt-4">
+          {part.failure && (
+            <DetailRow label="What goes wrong">{part.failure}</DetailRow>
+          )}
+          {part.check && <DetailRow label="Check it">{part.check}</DetailRow>}
           <DetailRow label="Material">{part.materialUse}</DetailRow>
           <DetailRow label="Connects to">{part.connectsTo}</DetailRow>
           <DetailRow label="Teardown order">
@@ -438,6 +442,154 @@ function PartDetails({
         <p className="mono mt-3 text-[10px] leading-relaxed" style={{ color: "var(--text-tertiary)" }}>
           step {step} in the list · {total} parts in this model
         </p>
+      </div>
+    </motion.div>
+  );
+}
+
+/**
+ * The guided teardown's card.
+ *
+ * A disassembly is a sequence of parts and one thing to look at on each, so
+ * that is what this shows: the part that just came off, what it does, how it
+ * fails, and the single check worth doing while it is in your hand. It sits on
+ * the stage rather than in the rail because the model is the answer — the rail
+ * already has the list and the details.
+ */
+function TeardownCard({
+  parts,
+  cursor,
+  onBack,
+  onNext,
+  onExit,
+  onFocus,
+}: {
+  parts: Part[];
+  cursor: number;
+  onBack: () => void;
+  onNext: () => void;
+  onExit: () => void;
+  onFocus: (id: string) => void;
+}) {
+  const removed = cursor > 0 ? parts[Math.min(cursor, parts.length) - 1] : null;
+  const next = cursor < parts.length ? parts[cursor] : null;
+  const subject = removed ?? next;
+  const done = cursor >= parts.length;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 10 }}
+      transition={{ type: "spring", ...SPRING.ui }}
+      className="absolute inset-x-3 bottom-3 z-20 flex max-h-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-xl lg:inset-x-auto lg:bottom-24 lg:left-4 lg:w-[330px]"
+      style={{
+        border: "1px solid var(--hairline)",
+        background: "rgba(8,9,11,0.96)",
+        boxShadow: "0 24px 60px rgba(0,0,0,0.6)",
+        backdropFilter: "blur(12px)",
+      }}
+    >
+      <div
+        className="flex shrink-0 items-center justify-between px-3 py-2"
+        style={{ borderBottom: "1px solid var(--hairline)" }}
+      >
+        <div className="flex items-center gap-2">
+          <span className="live-dot" />
+          <span className="label-mono" style={{ color: "var(--text-secondary)" }}>
+            Guided teardown
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="mono tnum text-[10px] text-white">
+            {Math.min(cursor, parts.length)} / {parts.length}
+          </span>
+          <button
+            type="button"
+            onClick={onExit}
+            aria-label="Exit the guided teardown"
+            className="mono px-1 text-[13px] text-white/60 transition-colors hover:text-white"
+          >
+            ×
+          </button>
+        </div>
+      </div>
+
+      <div className="h-px w-full" style={{ background: "var(--hairline)" }}>
+        <div
+          className="h-px"
+          style={{
+            width: `${parts.length ? (Math.min(cursor, parts.length) / parts.length) * 100 : 0}%`,
+            background: "var(--accent-live)",
+            transition: "width 260ms ease",
+          }}
+        />
+      </div>
+
+      <div className="flex min-h-0 flex-col gap-2 overflow-y-auto px-3.5 py-3">
+        {subject ? (
+          <>
+            <span className="label-mono" style={{ color: "var(--text-tertiary)" }}>
+              {removed ? "in your hand" : "first off"}
+            </span>
+            <button
+              type="button"
+              onClick={() => onFocus(subject.id)}
+              className="text-left text-[14px] font-medium tracking-tight text-white transition-colors hover:text-[var(--accent-live)]"
+            >
+              {subject.name}
+            </button>
+            <span className="mono text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+              {subject.spec}
+            </span>
+            <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+              {subject.summary}
+            </p>
+            {subject.failure && (
+              <div className="mt-1">
+                <span className="label-mono" style={{ color: "#ff9d7a" }}>
+                  What goes wrong
+                </span>
+                <p
+                  className="mt-1 text-[12px] leading-relaxed"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  {subject.failure}
+                </p>
+              </div>
+            )}
+            {subject.check && (
+              <p className="mono mt-1 text-[10px] leading-relaxed" style={{ color: "var(--text-tertiary)" }}>
+                Check: {subject.check}
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="text-[12px] leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+            Every part is back in place. Raise the slider to explode the model, or
+            pick a part from the list.
+          </p>
+        )}
+      </div>
+
+      <div
+        className="flex shrink-0 items-center gap-1.5 px-3 py-2"
+        style={{ borderTop: "1px solid var(--hairline)" }}
+      >
+        <ToolButton disabled={cursor <= 0} onClick={onBack}>
+          ‹ Back
+        </ToolButton>
+        <ToolButton active disabled={done} onClick={onNext}>
+          {done ? "Done" : "Remove next ›"}
+        </ToolButton>
+        <button
+          type="button"
+          onClick={onExit}
+          className="mono ml-auto rounded-md px-2 py-1.5 text-[10px] uppercase tracking-wider transition-colors"
+          style={{ color: "var(--text-tertiary)" }}
+        >
+          Close
+        </button>
       </div>
     </motion.div>
   );
@@ -793,7 +945,7 @@ export default function Explorer() {
 
   const startTeardown = () => {
     setTeardown(true);
-    setCursor(1);
+    setCursor(0);
     setExplodeValue(1);
   };
 
@@ -810,14 +962,16 @@ export default function Explorer() {
   };
 
   const hiddenCount = hiddenIds.size;
-  const teardownLimitReached = teardown && cursor >= orderedParts.length;
 
   const diagnosis = diagnosisId ? DIAGNOSIS[diagnosisId] ?? null : null;
   const diagnosisResult: DiagnosisResult | null =
     diagnosis?.kind === "result" ? diagnosis : null;
   const diagnosisPart = diagnosisResult ? diagnosisPartId(diagnosisResult, device) : null;
+  const diagnosisPartData = diagnosisPart
+    ? orderedParts.find((part) => part.id === diagnosisPart) ?? null
+    : null;
   const diagnosisPartName = diagnosisPart
-    ? orderedParts.find((part) => part.id === diagnosisPart)?.name ?? diagnosisPart
+    ? diagnosisPartData?.name ?? diagnosisPart
     : null;
 
   const partList = (
@@ -985,21 +1139,13 @@ export default function Explorer() {
         <span className="hidden h-4 w-px shrink-0 md:block" style={{ background: "var(--hairline)" }} />
 
         <div className="flex shrink-0 items-center gap-1.5">
-          {!teardown ? (
-            <ToolButton onClick={startTeardown} title="Walk through a real disassembly">
-              Guided teardown
-            </ToolButton>
-          ) : (
-            <>
-              <ToolButton active disabled={cursor <= 0} onClick={() => stepTeardown(-1)}>
-                Put back
-              </ToolButton>
-              <ToolButton active disabled={teardownLimitReached} onClick={() => stepTeardown(1)}>
-                Remove next
-              </ToolButton>
-              <ToolButton onClick={exitTeardown}>Exit</ToolButton>
-            </>
-          )}
+          <ToolButton
+            active={teardown}
+            onClick={() => (teardown ? exitTeardown() : startTeardown())}
+            title="Walk through a real disassembly, one part at a time"
+          >
+            {teardown ? "Exit teardown" : "Guided teardown"}
+          </ToolButton>
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
@@ -1066,6 +1212,22 @@ export default function Explorer() {
             <button
               type="button"
               onClick={() => {
+                const canvas = stageHostRef.current?.querySelector("canvas") ?? null;
+                const saved = downloadSpecCard(canvas, device);
+                setExported(saved ? "Spec card saved as a PNG" : "No frame to save yet — try again in a moment");
+                setExportOpen(false);
+              }}
+              className="flex w-full flex-col items-start gap-0.5 px-3 py-2.5 text-left transition-colors hover:bg-white/5"
+              style={{ borderTop: "1px solid var(--hairline)" }}
+            >
+              <span className="text-[12px] text-white">Spec card</span>
+              <span className="mono text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+                PNG · name, size and what fails — made to post
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 downloadPartsCsv(device);
                 setExported("Part list saved as CSV");
                 setExportOpen(false);
@@ -1082,30 +1244,18 @@ export default function Explorer() {
         </>
       )}
 
-      {/* Teardown caption */}
       <AnimatePresence>
         {teardown && (
-          <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ type: "spring", ...SPRING.ui }}
-            className="relative z-30 flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 md:px-4"
-            style={{ borderBottom: "1px solid var(--hairline)", background: "#050505" }}
-          >
-            <span className="live-dot" />
-            <span className="mono tnum text-[11px] text-white">
-              Step {Math.min(cursor, orderedParts.length)} / {orderedParts.length}
-            </span>
-            <span className="text-xs" style={{ color: "var(--text-secondary)" }}>
+          <div className="relative z-30 px-3 py-1.5 md:px-4" style={{ borderBottom: "1px solid var(--hairline)", background: "#050505" }}>
+            <span className="mono text-[10px]" style={{ color: "var(--text-tertiary)" }}>
               {cursor === 0
-                ? "Fully assembled."
-                : `Removed: ${orderedParts
+                ? "Nothing removed yet — the card on the model walks you through it."
+                : `Removed so far: ${orderedParts
                     .slice(0, cursor)
                     .map((part) => part.name)
                     .join(", ")}`}
             </span>
-          </motion.div>
+          </div>
         )}
       </AnimatePresence>
 
@@ -1351,6 +1501,30 @@ export default function Explorer() {
                         </li>
                       ))}
                     </ul>
+                    {diagnosisPartData?.failure && (
+                      <div
+                        className="mt-1 rounded-md p-2.5"
+                        style={{ border: "1px solid var(--hairline)", background: "rgba(255,255,255,0.02)" }}
+                      >
+                        <span className="label-mono" style={{ color: "#ff9d7a" }}>
+                          What goes wrong there
+                        </span>
+                        <p
+                          className="mt-1.5 text-[11.5px] leading-relaxed"
+                          style={{ color: "var(--text-secondary)" }}
+                        >
+                          {diagnosisPartData.failure}
+                        </p>
+                        {diagnosisPartData.check && (
+                          <p
+                            className="mono mt-1.5 text-[10px] leading-relaxed"
+                            style={{ color: "var(--text-tertiary)" }}
+                          >
+                            Check: {diagnosisPartData.check}
+                          </p>
+                        )}
+                      </div>
+                    )}
                     {diagnosisPart && diagnosisPartName && (
                       <button
                         type="button"
@@ -1408,6 +1582,23 @@ export default function Explorer() {
               {exported}
             </div>
           )}
+
+          {/* The guided teardown's own card, on the stage beside the model. */}
+          <AnimatePresence>
+            {teardown && (
+              <TeardownCard
+                parts={orderedParts}
+                cursor={cursor}
+                onBack={() => stepTeardown(-1)}
+                onNext={() => stepTeardown(1)}
+                onExit={exitTeardown}
+                onFocus={(id) => {
+                  focusPart(id);
+                  setSheetSnap(1);
+                }}
+              />
+            )}
+          </AnimatePresence>
 
           {/* Slider */}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden p-4 lg:block">

@@ -2,6 +2,7 @@ import type { MaterialId } from "./materials";
 import { shapeHalfExtent } from "./part-shape";
 import type { Device, Part, PartShape } from "./devices";
 import { passiveGrid, type ChipMark, type PcbPlacement } from "./variant";
+import { MOUSE_FAULTS } from "./faults";
 
 /* -------------------------------------------------------------------------- */
 /*  Config                                                                    */
@@ -1176,6 +1177,7 @@ export function buildMouseParts(config: MouseConfig, centre = true): Part[] {
       summary: copy.summary,
       detail: copy.detail,
       connectsTo: copy.connectsTo,
+      ...MOUSE_FAULTS[role],
       features: options?.features,
       position,
       explode,

@@ -1,4 +1,5 @@
 import { PENDRIVE_DEVICES } from "./pendrive";
+import { DRIVE_FAULTS } from "./faults";
 import { MOUSE_MODEL_DEVICES } from "./mouse-models";
 import { USB_A_PLUG, USB_A_PLUG_TONGUE_DROP, usbAPlugContacts, usbAPlugShell, usbAPlugTongue } from "./usb-a-plug";
 import type { MaterialId } from "./materials";
@@ -481,6 +482,13 @@ export interface Part {
    * for them. Rendered as callout chips in the part panel.
    */
   features?: string[];
+  /**
+   * How this part fails in the field. Resolved per role from `src/lib/faults.ts`
+   * for the generated models, and set here for the hand-authored ones.
+   */
+  failure?: string;
+  /** The one test that tells this failure from the next one. */
+  check?: string;
   /** Rest position in millimetres, device space (X = length, Y = up, Z = width). */
   position: [number, number, number];
   /** Offset at full explosion, in millimetres. */
@@ -948,7 +956,12 @@ const PENDRIVE: Device = {
     { label: "board", value: "2-layer FR-4" },
   ],
   envelope: [69, 16, 20],
-  parts: PENDRIVE_PARTS,
+  // The fault text lives in one dictionary so the same part cannot be described
+  // differently here and on the drives generated in pendrive.ts.
+  parts: PENDRIVE_PARTS.map((part) => {
+    const fault = DRIVE_FAULTS[part.id];
+    return fault ? { ...part, ...fault } : part;
+  }),
   // Only Kingston's identifiers claim this device, so a SanDisk or Phison
   // plugging in matches its own model rather than this one.
   usbIds: [{ vendorId: "0951", productId: "1666", label: "Kingston DataTraveler" }],

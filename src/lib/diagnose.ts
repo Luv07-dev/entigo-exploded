@@ -43,6 +43,9 @@ export const DIAGNOSIS: Record<string, DiagnosisNode> = {
       { label: "It copies, but slowly", next: "slow" },
       { label: "It drops out halfway through a copy", next: "dropout" },
       { label: "It does not sit firmly in the port", next: "loose" },
+      { label: "It gets hot", next: "hot" },
+      { label: "Files come back corrupted", next: "corrupt" },
+      { label: "It shows the wrong capacity", next: "capacity" },
     ],
   },
 
@@ -195,6 +198,111 @@ export const DIAGNOSIS: Record<string, DiagnosisNode> = {
       "A port adapter is a cheaper fix than a new drive if the data is already off it.",
     ],
   },
+  /* ---------------- heat ---------------- */
+  hot: {
+    kind: "question",
+    question: "Is it hot when it is plugged in and doing nothing?",
+    hint: "Leave it idle for ten minutes on a cool desk, then feel the casing.",
+    options: [
+      { label: "Yes, warm to hot with no data moving", next: "hot-idle" },
+      { label: "Only during a long copy", next: "hot-load" },
+    ],
+  },
+  "hot-idle": {
+    kind: "result",
+    title: "A shorted capacitor, or a controller that never idles",
+    body:
+      "An idle drive should be barely above room temperature: the controller sleeps and the flash draws almost nothing. Heat with no transfer means current is going somewhere it should not — most often a cracked or shorted ceramic capacitor across the rail, which then takes the whole supply down with it.",
+    partIds: ["caps", "controller"],
+    checks: [
+      "Unplug it the moment it is hot at idle: a shorted capacitor can take the port's supply with it.",
+      "Smell the connector end. A hot plastic smell is a short, not a busy drive.",
+      "Do not leave it in a laptop. Move the data off with a short, cool session instead.",
+    ],
+  },
+  "hot-load": {
+    kind: "result",
+    title: "The flash is throttling, which is normal",
+    body:
+      "Writing flash is not free: the controller erases blocks and rewrites them, and that work turns into heat. Once the package reaches its limit the controller drops to a slower mode rather than cook the die, so a long copy slows down near the end. A warm casing is the design working.",
+    partIds: ["nand", "controller"],
+    checks: [
+      "Time the first gigabyte and the last: a fall is throttling, not a fault.",
+      "Keep the drive out of the sun and off a soft surface while it works.",
+      "A metal-cased drive will always feel hotter than a plastic one; it is conducting the heat out.",
+    ],
+  },
+
+  /* ---------------- corrupted files ---------------- */
+  corrupt: {
+    kind: "question",
+    question: "Does it fail at the same file every time?",
+    hint: "Copy the folder twice and note whether the same file errors both times.",
+    options: [
+      { label: "Yes, the same file every time", next: "corrupt-cells" },
+      { label: "No, it is random — and writes fail too", next: "corrupt-write" },
+    ],
+  },
+  "corrupt-cells": {
+    kind: "result",
+    title: "Worn flash cells, not the port",
+    body:
+      "A block that cannot hold charge fails the same way on every read, which is why the file and the offset stay constant. The controller corrects what it can with its error-correcting code; once a block needs more correction than the code allows, the data is gone and the block should be retired.",
+    partIds: ["nand", "controller"],
+    checks: [
+      "Copy the file to the computer and compare its checksum against a good copy.",
+      "If the data matters, stop writing to the drive now: retired blocks hide more failures behind them.",
+      "A full-surface read test will map how much of the flash is already bad.",
+    ],
+  },
+  "corrupt-write": {
+    kind: "result",
+    title: "A brown-out while writing, or a signal line that is marginal",
+    body:
+      "Random corruption that comes with failed writes points at the supply or the data path, not at one address. The rail dips during a write burst, the controller resets, and the file it was writing is left half-committed.",
+    partIds: ["caps", "controller", "pcb"],
+    checks: [
+      "Copy a large file through a powered hub and then directly: the hub's extra load makes a weak rail show itself.",
+      "Check the drive's SMART-style wear data if the vendor tool reports it; sudden resets count there.",
+      "Re-seat the shell and the board once: a marginal ground shows up as random writes failing.",
+    ],
+  },
+
+  /* ---------------- capacity ---------------- */
+  capacity: {
+    kind: "question",
+    question: "Does it report far less than the label says?",
+    hint: "Check the size in Disk Management, not in the file manager's 'free space'.",
+    options: [
+      { label: "Yes, a fraction of the label", next: "capacity-map" },
+      { label: "The size is right, but folders are empty", next: "capacity-lost" },
+    ],
+  },
+  "capacity-map": {
+    kind: "result",
+    title: "The controller's flash map, or a drive that was never the size it claimed",
+    body:
+      "The size you see is not the size of the chips: it is what the controller's mapping table says they are. A corrupted table reports a fraction of the real capacity, and a counterfeit drive has a table rewritten to claim more flash than is fitted — which is why it loops and overwrites itself once it passes the real limit.",
+    partIds: ["controller", "nand"],
+    checks: [
+      "Fill it past the reported size with a known file, then check that file still reads back.",
+      "A drive that suddenly shrinks after a bad unplug has lost its table, not its chips.",
+      "Vendor tools can sometimes rebuild the table; a counterfeit cannot be fixed, only returned.",
+    ],
+  },
+  "capacity-lost": {
+    kind: "result",
+    title: "The directory, not the flash",
+    body:
+      "If the capacity is correct but whole folders have vanished, the drive is reading an old or damaged root directory. That is a filesystem problem, and the surest sign is that the space those files used is still reported as occupied.",
+    partIds: ["nand", "controller"],
+    checks: [
+      "Image the drive before running any repair tool: a repair writes, and writing is what loses the rest.",
+      "Recover files to a different disk, never back onto the drive.",
+      "'Folder is empty' with no free space is the classic signature of a damaged directory entry.",
+    ],
+  },
+
   "loose-body": {
     kind: "result",
     title: "The cap, or the slide mechanism",

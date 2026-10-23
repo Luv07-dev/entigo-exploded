@@ -2,6 +2,7 @@ import type { MaterialId } from "./materials";
 import { shapeHalfExtent } from "./part-shape";
 import type { Device, Part, PartShape } from "./devices";
 import { passiveGrid, variantSeed, type ChipMark, type PcbPlacement } from "./variant";
+import { DRIVE_FAULTS } from "./faults";
 import {
   USB_A_PLUG,
   USB_A_PLUG_TONGUE_DROP,
@@ -1803,6 +1804,9 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
       summary: copy.summary,
       detail: copy.detail,
       connectsTo: copy.connectsTo,
+      // What goes wrong, shared per role: the fault text is knowledge about the
+      // part, not a property of one drive.
+      ...DRIVE_FAULTS[role],
       position,
       explode,
       teardownOrder: parts.length + 1,
@@ -2345,6 +2349,9 @@ function makePusher(config: PendriveConfig, parts: Part[]): Pusher {
       summary: copy.summary,
       detail: copy.detail,
       connectsTo: copy.connectsTo,
+      // What goes wrong, shared per role: the fault text is knowledge about the
+      // part, not a property of one drive.
+      ...DRIVE_FAULTS[role],
       position,
       explode,
       teardownOrder: parts.length + 1,

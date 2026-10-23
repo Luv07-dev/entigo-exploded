@@ -1,6 +1,7 @@
 import { MOUSE_MODEL_META, type MouseModelMeta } from "@/mouse/models-meta";
 import type { Device, Part, SpecRow } from "./devices";
 import type { MaterialId } from "./materials";
+import { MOUSE_FAULTS } from "./faults";
 
 /* -------------------------------------------------------------------------- */
 /*  The four scanned mice                                                     */
@@ -452,6 +453,43 @@ function copyFor(name: string): Copy {
   return FALLBACK;
 }
 
+/**
+ * Which fault entry a modelled part belongs to. The scanned mice name their
+ * meshes rather than carrying roles, so the name is the only role they have —
+ * and it is enough: a foot is a foot on every model in the folder.
+ */
+const FAULT_ROLE: Array<[RegExp, string]> = [
+  [/left click|left button/i, "left-switch"],
+  [/right click|right button/i, "right-switch"],
+  [/dpi/i, "dpi-button"],
+  [/g-shift|g\d|wheel mode/i, "side-buttons"],
+  [/side button/i, "side-buttons"],
+  [/touch surface|capacitive touch/i, "touch-surface"],
+  [/sensor lens|sensor led|sensor housing/i, "sensor"],
+  [/sensor window|sensor cover|sensor bezel|sensor board|sensor ring/i, "sensor-bezel"],
+  [/scroll wheel|wheel hub|wheel tyre|wheel rubber|wheel bracket|tyre/i, "wheel"],
+  [/charging port/i, "usb-c-port"],
+  [/weight/i, "weight-tray"],
+  [/capacitor|passives/i, "caps"],
+  [/strain relief|cable/i, "cable"],
+  [/usb-a/i, "usb-plug"],
+  [/screw/i, "screws"],
+  [/foot|feet/i, "feet"],
+  [/side light strip|led/i, "led-strip"],
+  [/battery|li-ion|li-po/i, "battery"],
+  [/thumb-rest|thumb rest/i, "thumb-rest"],
+  [/upper shell|top shell|shell insert|shell trim|grip pad|top plate|top accent|side trim|aluminium body|body shell/i, "top-shell"],
+  [/lower shell|base plate|base piece|base/i, "bottom-shell"],
+  [/circuit board|switch|solder pads|metal shields|plunger|logic & charging/i, "pcb"],
+];
+
+function faultForPart(name: string): { failure: string; check: string } | undefined {
+  for (const [pattern, role] of FAULT_ROLE) {
+    if (pattern.test(name)) return MOUSE_FAULTS[role];
+  }
+  return undefined;
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Device objects                                                            */
 /* -------------------------------------------------------------------------- */
@@ -476,6 +514,7 @@ function buildParts(meta: MouseModelMeta): Part[] {
       summary: copy.summary,
       detail: copy.detail,
       connectsTo: copy.connects,
+      ...faultForPart(part.name),
       features: copy.features,
       position: [0, 0, 0],
       explode: [part.off[0], part.off[1], part.off[2]],
