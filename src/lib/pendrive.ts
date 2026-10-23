@@ -1173,10 +1173,10 @@ export const PENDRIVE_CONFIGS: PendriveConfig[] = [
       },
       "swivel-arm": {
         name: "Swivel cover",
-        materialUse: "Brushed stainless, 1.0 mm sheet",
+        materialUse: "Brushed stainless, 1.3 mm sheet",
         summary: "The flat metal cover that shields a connector, and the keyring hangs from it.",
         detail:
-          "One stamped sheet, as wide as the frame and pressed a millimetre off its face. A pin through the inner end lets it swing a half-turn: over the Type-C plug when the drive is in a pocket, round to the Type-A end when that is the connector you need. The keyring hole is punched through its outer end, past the plug's tip.",
+          "One stamped sheet lying on the frame's broad face, a millimetre narrower than the body so it reads as a cover rather than a second skin. A pin through the inner end lets it swing a half-turn: over the Type-C plug when the drive is in a pocket, round to the Type-A end when that is the connector you need. It stops a millimetre past the plug's mouth, and the keyring hole is punched through it just above the plug, where a ring hangs clear of both connectors.",
         connectsTo: "Rides on the pivot pin through the tail of the frame, and clears both plugs when swung.",
       },
       pivot: {
@@ -3439,7 +3439,8 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
         size: [guardLength, body.width - 0.9],
         thickness: 1.3,
         pivot: guardPivotX - guardCentre,
-        hole: 1.5,
+        // The hole is a hair under the rivet head that fills it.
+        hole: 1.25,
         fold: 0,
         // The keyring hole, in the land past the plug's tip.
         lanyard: 1.55,
@@ -3535,7 +3536,10 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
       designator: "D2",
     });
     resistorsAt(boardBack - 6, pcb.width / 2 - 2.5, [-8, -24, -12]);
-    crystalAt(tongueEnd + 1.7, 4.6, [-14, 20, 9]);
+    // The clock sits on the board's outer edge beside the controller. Placed
+    // any further out its can hung 0.25 mm over the board's edge, inside the
+    // frame — a package floating in the cavity as soon as the drive is opened.
+    crystalAt(tongueEnd + 1.7, 4.2, [-14, 20, 9]);
     capsAt(tongueEnd + 3.5, -(pcb.width / 2 - 2.5), [-18, -16, -11]);
   }
 
