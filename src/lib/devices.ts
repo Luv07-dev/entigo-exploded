@@ -600,7 +600,7 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
 /**
  * A 32 GB USB 3.0 flash drive with a slider-less cap. Everything is in
  * millimetres and matches real component packages: a USB Type-A plug is
- * 12.0 × 4.5 × 12.0 mm, the body is 50 × 7.2 × 18 mm, and the chips sit on a
+ * 11.2 × 4.5 × 12.0 mm, the body is 50 × 7.2 × 18 mm, and the chips sit on a
  * 1.0 mm FR-4 board.
  *
  * The part order below is the explosion cascade order: outer surfaces leave
@@ -654,7 +654,7 @@ const PENDRIVE_PARTS: Part[] = [
       ribs: true,
       clips: 4,
       weld: true,
-      plugExit: { height: 4.5, width: 12 },
+      plugExit: { height: USB_A_PLUG.height, width: USB_A_PLUG.width },
     },
   },
   {
@@ -682,7 +682,7 @@ const PENDRIVE_PARTS: Part[] = [
       ribs: true,
       clips: 4,
       weld: true,
-      plugExit: { height: 4.5, width: 12 },
+      plugExit: { height: USB_A_PLUG.height, width: USB_A_PLUG.width },
     },
   },
   {
@@ -704,7 +704,7 @@ const PENDRIVE_PARTS: Part[] = [
   {
     id: "usb-shell",
     name: "USB Type-A shell",
-    spec: "Steel · 12.0 × 4.5 × 13.5 mm",
+    spec: "Steel · 11.2 × 4.5 × 13.5 mm",
     material: "metalShell",
     materialUse: "0.3 mm stamped and folded steel",
     summary: "The four metal walls that hold the plug square inside a USB port.",
@@ -716,7 +716,7 @@ const PENDRIVE_PARTS: Part[] = [
     position: [-21.25, 0, 0],
     explode: [-26, 0, 0],
     teardownOrder: 5,
-    // Outer 12.0 × 4.5 mm, 0.3 mm wall, hollow and open at the front, with the
+    // Outer 11.2 × 4.5 mm, 0.3 mm wall, hollow and open at the front, with the
     // last 1.5 mm inside the casing's opening. The shared plug builder draws it.
     shape: usbAPlugShell(13.5),
   },

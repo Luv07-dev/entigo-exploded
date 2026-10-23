@@ -323,7 +323,7 @@ function DimensionOverlay() {
       to: 242,
       y: 168,
       labelY: 150,
-      label: "USB-A plug 12.0 × 4.5 mm",
+      label: "USB-A plug 11.2 × 4.5 mm",
     },
     {
       from: 258,
@@ -399,7 +399,7 @@ function HowItWorks({ device }: { device: Device }) {
         <div className="md:col-span-6">
           <h2 className="display-2 headline-fade">Real dimensions.</h2>
           <p className="lead mt-6 max-w-lg">
-            A USB-A plug is 12.0 × 4.5 × 12.0 mm. This drive's board is 43 × 0.8 mm.
+            A USB-A plug is 11.2 × 4.5 × 12.0 mm. This drive's board is 43 × 0.8 mm.
             Its flash package is 14 × 11 mm. Every part uses the size of the real
             component.
           </p>

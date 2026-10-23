@@ -6,10 +6,16 @@ import type { PartShape } from "./devices";
  * Every drive that has a Type-A plug — the hand-authored Kingston, the
  * generated drives, the card-bodied ones and the mouse cables — takes its shell,
  * its tongue and its contacts from these numbers. A plug is a standard part:
- * 12 mm of folded steel with a 0.3 mm wall, a 0.35 mm corner radius and a
+ * 11.2 mm of folded steel with a 0.3 mm wall, a 0.35 mm corner radius and a
  * 0.15 mm lead-in, wrapped around a tongue with four gold pads on a 2.5 mm
  * pitch. Nothing about it should change from model to model, so the numbers live
  * here and the models never spell them out again.
+ *
+ * The 11.2 mm width is a millimetre under the 12.0 mm a plug is allowed to be.
+ * That is what a moulded connector actually measures, and it is what keeps the
+ * sleeve visibly narrower than the casing it comes out of: at 12.0 mm the plug
+ * filled the nose of a 12.8 mm shell and the drive read as one flat slab with
+ * a slot cut in it. The height stays at 4.5 mm, because that is the port's.
  *
  * The tongue does not sit in the middle of the sleeve. A real Type-A plug has
  * its contact tongue lying on the floor of the shell, with all the air above it:
@@ -18,7 +24,7 @@ import type { PartShape } from "./devices";
  */
 export const USB_A_PLUG = {
   /** Outer sleeve: width × height × length, in millimetres. */
-  width: 12.0,
+  width: 11.2,
   height: 4.5,
   length: 12.0,
   /** Sheet thickness of the folded sleeve. */
@@ -28,13 +34,13 @@ export const USB_A_PLUG = {
   /** Lead-in chamfer around the mouth of the sleeve. */
   chamfer: 0.15,
   /**
-   * The PCB tongue inside the sleeve: 11.2 mm in an 11.4 mm bore, so there is a
+   * The PCB tongue inside the sleeve: 10.4 mm in a 10.6 mm bore, so there is a
    * tenth of a millimetre of air down each side. A tongue cut to the bore's own
    * width shares both side faces with the shell's inner walls, and the two
    * surfaces fight for the same depth along the whole 11 mm the tongue is
    * inside; a real tongue is narrower than the opening it sits in.
    */
-  tongueWidth: 11.2,
+  tongueWidth: 10.4,
   /** The board the tongue is cut from: 0.8 mm, because 1.0 mm boards do not exist. */
   tongueThickness: 0.8,
   /**

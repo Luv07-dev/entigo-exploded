@@ -876,7 +876,7 @@ function sleeveRoofPlate(
 /**
  * The USB Type-A plug shell — one builder for every plug in the library.
  *
- * A real plug is a thin folded sleeve, not a block: a 12.0 × 4.5 mm rounded
+ * A real plug is a thin folded sleeve, not a block: an 11.2 × 4.5 mm rounded
  * rectangle with a 0.3 mm wall and a 0.35 mm corner radius, extruded along X
  * with a hole through the middle so the mouth really is open. Look into it and
  * you see the wall's own cross-section, the tongue with its gold pads, and the
