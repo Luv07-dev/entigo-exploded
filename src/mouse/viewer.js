@@ -201,14 +201,19 @@ class EntigoMouseViewer{
     const lenses=this.parts.find(p=>p.name==='Key light lenses');
     if(!plate||!plate.box||!lenses)return;
     const b=plate.box;
-    // The plate's back-right corner is clear of the keycaps, so the mark can be
-    // the 13 mm it is on the real board, inset from both edges by the width of
-    // its own stroke.
+    // The plate's back-right corner is clear of keycaps out to x≈132 (the
+    // numpad's own top row only starts ~27 mm forward), so the mark sits in the
+    // corner with the same 3.5 mm of plate showing on its back and right sides,
+    // clear of the corner rounding. The indicators go out to its left, over the
+    // numpad, as on the real board — with a long run of plate between them and
+    // the G rather than huddled against it.
     const details=buildLogitechDetails({
-      x:b.max[0]-8.5,
+      x:b.max[0]-10,
       y:b.max[1]+0.02,
-      z:b.min[2]+8.0,
+      z:b.min[2]+10,
       radius:6.5,
+      ledX:b.max[0]-37.6,
+      ledZ:b.min[2]+8.7,
     });
     const add=(name,mesh,mat)=>{
       const p={name,group:'case',mat,off:plate.off,delay:plate.delay,detail:true,follows:'Aluminium top plate',hidden:false,id:this.parts.length,center:[0,0,0],vao:null,buffers:null};

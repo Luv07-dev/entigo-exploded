@@ -116,11 +116,14 @@ function mesh() {
  * on screen the opening faces right and the spur points at the typist.
  *
  * The badge is 13 mm across (radius 6.5 mm), the size it measures on the real
- * plate; the earlier one was 10 mm and read as a dot. The two indicators to its
- * left are 1.9 × 1.3 mm windows 4.2 mm apart — caps lock and game mode; the
+ * plate; the earlier one was 10 mm and read as a dot. The two indicators are
+ * 1.9 × 1.3 mm windows, 6.5 mm apart, well to the LEFT of the badge — on the
+ * real board they sit above the numpad's slash and star keys with a long clear
+ * run of plate between them and the G, not tucked against it. They take their
+ * own centre (`ledX`, `ledZ`) for that reason. Caps lock and game mode; the
  * G413 has no num lock or scroll lock lamp.
  */
-export function buildLogitechDetails({ x, y, z, radius = 6.5 }) {
+export function buildLogitechDetails({ x, y, z, radius = 6.5, ledX, ledZ }) {
   const badge = mesh();
   const r = radius;
   // The ring: 192° of arc across the left, from just below the right horizon to
@@ -133,12 +136,15 @@ export function buildLogitechDetails({ x, y, z, radius = 6.5 }) {
   badge.bar(x + r * 0.81, y, z + r * 0.545, r * 0.19, r * 0.285, 0.08);
 
   // Two small indicators, a key's width apart, each a dark window with a
-  // smaller lens in it.
+  // smaller lens in it. They sit on their own spot on the plate — above the
+  // numpad, left of the badge — not on the badge's shoulder.
   const bezels = mesh();
   const lenses = mesh();
-  const pitch = 4.2;
+  const pitch = 6.5;
+  const cx = ledX == null ? x - r - 5.2 : ledX;
+  const cz = ledZ == null ? z : ledZ;
   for (let i = 0; i < 2; i += 1) {
-    const lx = x - r - 5.2 - i * pitch;
+    const lx = cx + (i - 0.5) * pitch;
     bezels.bar(lx, y, z, 0.95, 0.65, 0.16);
     // The lens is a separate, smaller block sitting on the bezel's top face, so
     // its sides are visible as a rim rather than sharing the bezel's top plane.
