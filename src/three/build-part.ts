@@ -964,6 +964,39 @@ function buildUsbAPlug(shape: Extract<PartShape, { kind: "plugShell" }>): Piece[
     },
   ];
 
+  /*
+   * The shroud's back end, closed above the tongue.
+   *
+   * A plug is a tube open at the mouth, and behind the mouth it is filled by
+   * its own moulding and the board running into it — not by the casing's empty
+   * air. Left as a bare tube, the bore was a window straight through the nose
+   * of a drive: look into the mouth of any flash drive and the cavity, its seat
+   * ribs and a chip twenty millimetres back were all lit up like a diorama.
+   *
+   * So the last millimetre of the sleeve is filled down to the tongue's upper
+   * face — the whole clear height above the tongue, since the tongue itself is
+   * the board and cannot be walled off. Dark plastic, because that is what you
+   * see down the shroud of a real plug: the moulding the board disappears into.
+   * The plate bites a hundredth into the roof and each side wall, and a
+   * hundredth into the tongue, so no hairline of daylight survives beside it.
+   */
+  const boreTop = height / 2 - wall;
+  const tongueTop =
+    -height / 2 +
+    wall +
+    USB_A_PLUG.tongueClearance +
+    USB_A_PLUG.tongueBacking +
+    USB_A_PLUG.tongueThickness;
+  const backGap = boreTop - tongueTop;
+  if (backGap > 0.2) {
+    pieces.push({
+      geometry: roundedBoxGeometry([1.2, backGap + 0.04, width - wall * 2 + 0.04], 0.05, 2),
+      position: [length / 2 - 0.6, (boreTop + tongueTop) / 2 + 0.01, 0],
+      material: "plasticShell",
+      tint: "#191c20",
+    });
+  }
+
   // Two notches in the flange, top and bottom, where the housing's ribs drop
   // into the sleeve and hold it: dark slots in the pressed lip, not holes
   // through the wall.
@@ -1013,11 +1046,11 @@ function buildUsbAPlug(shape: Extract<PartShape, { kind: "plugShell" }>): Piece[
    */
 
   /*
-   * The shell is empty on purpose. The contact tongue is the board's own
-   * front end and the gold pads are printed on top of it (the `fingers`
-   * part), so a moulded block and a second set of pads inside the shell would
-   * be a second, floating contact assembly — exactly what made the assembled
-   * drive look like parts had been dropped inside one another.
+   * Nothing else goes inside. The contact tongue is the board's own front end
+   * and the gold pads are printed on top of it (the `fingers` part), so a
+   * moulded block and a second set of pads inside the shell would be a second,
+   * floating contact assembly — exactly what made the assembled drive look like
+   * parts had been dropped inside one another.
    */
 
   return pieces;
