@@ -96,9 +96,7 @@ export const MOUSE_MODEL_META: Record<MouseModelMeta["file"], MouseModelMeta> = 
       { name: "Foot, front left", group: "feet", off: [-8, 0, -6] },
       { name: "Sensor ring", group: "base", off: [0, 35.44, 0] },
       { name: "Foot, rear left", group: "feet", off: [-8, 0, 8] },
-      // The scan files this mesh as a centre foot, but a foot is not on top of
-      // the shell and not 3.7 mm thick: it is the DPI button behind the wheel.
-      { name: "DPI button", group: "top", off: [0, 218.99, 0] },
+      { name: "Foot, centre", group: "feet", off: [0, 218.99, 0] },
       { name: "Side light strip", group: "shell", off: [0, 147.6, 0] },
       { name: "Main circuit board", group: "interior", off: [0, 71.61, 0] },
       { name: "Switch & IC bodies", group: "interior", off: [0, 71.61, 0] },

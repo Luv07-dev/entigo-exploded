@@ -4,38 +4,6 @@
 import { buildUsbPlug, buildPlugOvermold } from './plug.js';
 import { buildCord } from './cord.js';
 import { buildLogitechDetails } from './keyboard-details.js';
-import { refineScan } from './refine.js';
-
-/** The scanned shells that are refined at load: the big visible surfaces only. */
-const REFINE_PARTS = new Set([
-  'Upper shell',
-  'Lower shell',
-  'Top touch surface',
-  'Aluminium body walls',
-  'Main body shell',
-  'Top plate',
-]);
-
-/** Octahedral int8 normals, the packing `_uploadMesh` and the shader expect. */
-function packNormals(normals) {
-  const out = new Int8Array((normals.length / 3) * 2);
-  for (let i = 0, j = 0; i < normals.length; i += 3, j += 2) {
-    let x = normals[i], y = normals[i + 1], z = normals[i + 2];
-    const l = Math.hypot(x, y, z) || 1;
-    x /= l; y /= l; z /= l;
-    const d = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1;
-    let u = x / d, v = y / d;
-    if (z < 0) {
-      const su = u < 0 ? -1 : 1, sv = v < 0 ? -1 : 1;
-      const uu = (1 - Math.abs(v)) * su;
-      const vv = (1 - Math.abs(u)) * sv;
-      u = uu; v = vv;
-    }
-    out[j] = Math.max(-127, Math.min(127, Math.round(u * 127)));
-    out[j + 1] = Math.max(-127, Math.min(127, Math.round(v * 127)));
-  }
-  return out;
-}
 const VS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor;
@@ -119,10 +87,6 @@ class EntigoMouseViewer{
   async load(model){
     const gl=this.gl;this.dispose();const buf=await inflate(model.data||((window.EntigoData&&window.EntigoData[model.id])||[]).join(''));this.model=model;this.parts=[];
     const dv=buf.buffer;const bits=model.bits||16,L=(1<<bits)-1;
-    // Keyboards keep the geometry that came out of the repo untouched. The
-    // scanned mice are coarse enough to profit from refinement; the boards are
-    // already modelled at a fine pitch.
-    const keyboard=model.parts.some(p=>/^Keycap/.test(p.n)||p.n==='Switch housings');
     for(const pt of model.parts){
       let Q;const nv=pt.nv;
       if(bits===10){const a=new Uint32Array(dv,pt.p[0],nv);Q=new Uint16Array(nv*3);for(let j=0;j<nv;j++){const w=a[j];Q[j*3]=Math.round((w&1023)/1023*65535);Q[j*3+1]=Math.round(((w>>10)&1023)/1023*65535);Q[j*3+2]=Math.round(((w>>20)&1023)/1023*65535)}}
@@ -131,30 +95,11 @@ class EntigoMouseViewer{
       for(let k=0;k<T.length;k++){let code=0,sh=0,b;do{b=ib[bp++];code|=(b&127)<<sh;sh+=7}while(b&128);const v=max+1-code;if(v>max)max=v;T[k]=v}
       const nb8=new Int8Array(dv,pt.q[0],nv*2);const NR=new Int8Array(nv*3);
       for(let j=0;j<nv;j++){let u=nb8[j*2]/127,w=nb8[j*2+1]/127;let z=1-Math.abs(u)-Math.abs(w);let x=u,y=w;if(z<0){x=(1-Math.abs(w))*(u>=0?1:-1);y=(1-Math.abs(u))*(w>=0?1:-1)}const l=Math.hypot(x,y,z)||1;NR[j*3]=Math.round(x/l*127);NR[j*3+1]=Math.round(y/l*127);NR[j*3+2]=Math.round(z/l*127)}
-      // The big shells are refined to a second generation before upload. The
-      // scan's positions are quantised; un-quantise them to millimetres first,
-      // because Loop's weights work in real distances and the three axes do not
-      // share a scale.
-      let refined=null;
-      if(!keyboard&&REFINE_PARTS.has(pt.n)&&nv>=250){
-        const P=new Float64Array(nv*3);
-        for(let j=0;j<nv;j++){P[j*3]=model.mn[0]+Q[j*3]/65535*model.sz[0];P[j*3+1]=model.mn[1]+Q[j*3+1]/65535*model.sz[1];P[j*3+2]=model.mn[2]+Q[j*3+2]/65535*model.sz[2]}
-        refined=refineScan(P,T,2);
-      }
       const vao=gl.createVertexArray();gl.bindVertexArray(vao);
-      let bp2,bn,bi;
-      if(refined){
-        bp2=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bp2);gl.bufferData(gl.ARRAY_BUFFER,refined.positions,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
-        bn=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bn);gl.bufferData(gl.ARRAY_BUFFER,packNormals(refined.normals),gl.STATIC_DRAW);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.BYTE,true,0,0);
-        bi=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bi);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,refined.indices,gl.STATIC_DRAW);
-        gl.bindVertexArray(null);
-      }else{
-        const S={q:Q,n:NR,i:nv<65536?Uint16Array.from(T):T};
-        bp2=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bp2);gl.bufferData(gl.ARRAY_BUFFER,S.q,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.UNSIGNED_SHORT,true,0,0);
-        bn=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bn);gl.bufferData(gl.ARRAY_BUFFER,S.n,gl.STATIC_DRAW);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.BYTE,true,0,0);
-        bi=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bi);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,S.i,gl.STATIC_DRAW);gl.bindVertexArray(null);
-      }
-      const I=refined?refined.indices:(nv<65536?Uint16Array.from(T):T);
+      const S={q:Q,n:NR,i:nv<65536?Uint16Array.from(T):T};
+      const bp2=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bp2);gl.bufferData(gl.ARRAY_BUFFER,S.q,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.UNSIGNED_SHORT,true,0,0);
+      const bn=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bn);gl.bufferData(gl.ARRAY_BUFFER,S.n,gl.STATIC_DRAW);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.BYTE,true,0,0);
+      const bi=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bi);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,S.i,gl.STATIC_DRAW);gl.bindVertexArray(null);
       // Centre and extent of this part in model space: the mean and the box of its
       // own vertices. The label that names a part is anchored at the centre, and the
       // plug is rebuilt inside the box the baked shell occupied.
@@ -169,14 +114,7 @@ class EntigoMouseViewer{
       // them here and lift them a little further in `_offsets`: the letters then
       // leave the keys as their own layer instead of travelling glued to them.
       const legend=/legend/i.test(pt.n);
-      // One scan mesh is catalogued as the G203's centre foot, but it sits on
-      // top of the shell behind the wheel and is 3.7 mm thick: it is the DPI
-      // button. The scan also gave it the white of a PTFE foot; a button is
-      // black plastic, so it is corrected here as well as in the parts list.
-      const name=model.id==='g203'&&pt.n==='Foot, centre'?'DPI button':pt.n;
-      const group=name==='DPI button'?'top':pt.g;
-      const mat=name==='DPI button'?{c:[0.02,0.02,0.023],m:0,r:0.4,cc:0.2,e:[0,0,0],es:0}:pt.mat;
-      this.parts.push({name,group,mat,off:pt.off,delay:pt.dl||0,legend,vao,count:I.length,type:refined?gl.UNSIGNED_INT:(I instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT),hidden:false,id:this.parts.length,center,box,mn:refined?[0,0,0]:null,sz:refined?[1,1,1]:null,buffers:[bp2,bn,bi]})}
+      this.parts.push({name:pt.n,group:pt.g,mat:pt.mat,off:pt.off,delay:pt.dl||0,legend,vao,count:S.i.length,type:S.i instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,hidden:false,id:this.parts.length,center,box,buffers:[bp2,bn,bi]})}
     // The G413's scan has no surface for its printed badge or its two status
     // indicators. They are drawn here instead, on the top plate at the back
     // right, and share its explode offset so they stay on it as it lifts.
