@@ -1,9 +1,41 @@
 /* Entigo mouse viewer — dependency-free WebGL2. Loads models registered on window.EntigoMice.
    Glossy PBR-style shading with a procedural studio environment, orbit camera, explode animation, part picking. */
 'use strict';
-import { buildUsbPlug } from './plug.js';
+import { buildUsbPlug, buildPlugOvermold } from './plug.js';
 import { buildCord } from './cord.js';
 import { buildLogitechDetails } from './keyboard-details.js';
+import { refineScan } from './refine.js';
+
+/** The scanned shells that are refined at load: the big visible surfaces only. */
+const REFINE_PARTS = new Set([
+  'Upper shell',
+  'Lower shell',
+  'Top touch surface',
+  'Aluminium body walls',
+  'Main body shell',
+  'Top plate',
+]);
+
+/** Octahedral int8 normals, the packing `_uploadMesh` and the shader expect. */
+function packNormals(normals) {
+  const out = new Int8Array((normals.length / 3) * 2);
+  for (let i = 0, j = 0; i < normals.length; i += 3, j += 2) {
+    let x = normals[i], y = normals[i + 1], z = normals[i + 2];
+    const l = Math.hypot(x, y, z) || 1;
+    x /= l; y /= l; z /= l;
+    const d = Math.abs(x) + Math.abs(y) + Math.abs(z) || 1;
+    let u = x / d, v = y / d;
+    if (z < 0) {
+      const su = u < 0 ? -1 : 1, sv = v < 0 ? -1 : 1;
+      const uu = (1 - Math.abs(v)) * su;
+      const vv = (1 - Math.abs(u)) * sv;
+      u = uu; v = vv;
+    }
+    out[j] = Math.max(-127, Math.min(127, Math.round(u * 127)));
+    out[j + 1] = Math.max(-127, Math.min(127, Math.round(v * 127)));
+  }
+  return out;
+}
 const VS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor;
@@ -87,6 +119,10 @@ class EntigoMouseViewer{
   async load(model){
     const gl=this.gl;this.dispose();const buf=await inflate(model.data||((window.EntigoData&&window.EntigoData[model.id])||[]).join(''));this.model=model;this.parts=[];
     const dv=buf.buffer;const bits=model.bits||16,L=(1<<bits)-1;
+    // Keyboards keep the geometry that came out of the repo untouched. The
+    // scanned mice are coarse enough to profit from refinement; the boards are
+    // already modelled at a fine pitch.
+    const keyboard=model.parts.some(p=>/^Keycap/.test(p.n)||p.n==='Switch housings');
     for(const pt of model.parts){
       let Q;const nv=pt.nv;
       if(bits===10){const a=new Uint32Array(dv,pt.p[0],nv);Q=new Uint16Array(nv*3);for(let j=0;j<nv;j++){const w=a[j];Q[j*3]=Math.round((w&1023)/1023*65535);Q[j*3+1]=Math.round(((w>>10)&1023)/1023*65535);Q[j*3+2]=Math.round(((w>>20)&1023)/1023*65535)}}
@@ -95,12 +131,30 @@ class EntigoMouseViewer{
       for(let k=0;k<T.length;k++){let code=0,sh=0,b;do{b=ib[bp++];code|=(b&127)<<sh;sh+=7}while(b&128);const v=max+1-code;if(v>max)max=v;T[k]=v}
       const nb8=new Int8Array(dv,pt.q[0],nv*2);const NR=new Int8Array(nv*3);
       for(let j=0;j<nv;j++){let u=nb8[j*2]/127,w=nb8[j*2+1]/127;let z=1-Math.abs(u)-Math.abs(w);let x=u,y=w;if(z<0){x=(1-Math.abs(w))*(u>=0?1:-1);y=(1-Math.abs(u))*(w>=0?1:-1)}const l=Math.hypot(x,y,z)||1;NR[j*3]=Math.round(x/l*127);NR[j*3+1]=Math.round(y/l*127);NR[j*3+2]=Math.round(z/l*127)}
-      const S={q:Q,n:NR,i:nv<65536?Uint16Array.from(T):T};
+      // The big shells are refined to a second generation before upload. The
+      // scan's positions are quantised; un-quantise them to millimetres first,
+      // because Loop's weights work in real distances and the three axes do not
+      // share a scale.
+      let refined=null;
+      if(!keyboard&&REFINE_PARTS.has(pt.n)&&nv>=250){
+        const P=new Float64Array(nv*3);
+        for(let j=0;j<nv;j++){P[j*3]=model.mn[0]+Q[j*3]/65535*model.sz[0];P[j*3+1]=model.mn[1]+Q[j*3+1]/65535*model.sz[1];P[j*3+2]=model.mn[2]+Q[j*3+2]/65535*model.sz[2]}
+        refined=refineScan(P,T,2);
+      }
       const vao=gl.createVertexArray();gl.bindVertexArray(vao);
-      const bp2=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bp2);gl.bufferData(gl.ARRAY_BUFFER,S.q,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.UNSIGNED_SHORT,true,0,0);
-      const bn=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bn);gl.bufferData(gl.ARRAY_BUFFER,S.n,gl.STATIC_DRAW);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.BYTE,true,0,0);
-      const bi=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bi);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,S.i,gl.STATIC_DRAW);gl.bindVertexArray(null);
-      const I=S.i;
+      let bp2,bn,bi;
+      if(refined){
+        bp2=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bp2);gl.bufferData(gl.ARRAY_BUFFER,refined.positions,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
+        bn=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bn);gl.bufferData(gl.ARRAY_BUFFER,packNormals(refined.normals),gl.STATIC_DRAW);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.BYTE,true,0,0);
+        bi=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bi);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,refined.indices,gl.STATIC_DRAW);
+        gl.bindVertexArray(null);
+      }else{
+        const S={q:Q,n:NR,i:nv<65536?Uint16Array.from(T):T};
+        bp2=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bp2);gl.bufferData(gl.ARRAY_BUFFER,S.q,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.UNSIGNED_SHORT,true,0,0);
+        bn=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bn);gl.bufferData(gl.ARRAY_BUFFER,S.n,gl.STATIC_DRAW);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.BYTE,true,0,0);
+        bi=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bi);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,S.i,gl.STATIC_DRAW);gl.bindVertexArray(null);
+      }
+      const I=refined?refined.indices:(nv<65536?Uint16Array.from(T):T);
       // Centre and extent of this part in model space: the mean and the box of its
       // own vertices. The label that names a part is anchored at the centre, and the
       // plug is rebuilt inside the box the baked shell occupied.
@@ -115,8 +169,15 @@ class EntigoMouseViewer{
       // them here and lift them a little further in `_offsets`: the letters then
       // leave the keys as their own layer instead of travelling glued to them.
       const legend=/legend/i.test(pt.n);
-      this.parts.push({name:pt.n,group:pt.g,mat:pt.mat,off:pt.off,delay:pt.dl||0,legend,vao,count:I.length,type:I instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,hidden:false,id:this.parts.length,center,box,buffers:[bp2,bn,bi]})}
-    // The G413's scan has no surface for its printed badge or its three status
+      // One scan mesh is catalogued as the G203's centre foot, but it sits on
+      // top of the shell behind the wheel and is 3.7 mm thick: it is the DPI
+      // button. The scan also gave it the white of a PTFE foot; a button is
+      // black plastic, so it is corrected here as well as in the parts list.
+      const name=model.id==='g203'&&pt.n==='Foot, centre'?'DPI button':pt.n;
+      const group=name==='DPI button'?'top':pt.g;
+      const mat=name==='DPI button'?{c:[0.02,0.02,0.023],m:0,r:0.4,cc:0.2,e:[0,0,0],es:0}:pt.mat;
+      this.parts.push({name,group,mat,off:pt.off,delay:pt.dl||0,legend,vao,count:I.length,type:refined?gl.UNSIGNED_INT:(I instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT),hidden:false,id:this.parts.length,center,box,mn:refined?[0,0,0]:null,sz:refined?[1,1,1]:null,buffers:[bp2,bn,bi]})}
+    // The G413's scan has no surface for its printed badge or its two status
     // indicators. They are drawn here instead, on the top plate at the back
     // right, and share its explode offset so they stay on it as it lifts.
     this._addKeyboardDetails();
@@ -163,6 +224,20 @@ class EntigoMouseViewer{
     this._uploadMesh(shell,plug.shell);this._uploadMesh(tongue,plug.tongue);this._uploadMesh(contacts,plug.contacts);
     // The callouts point at the rebuilt geometry, which sits on the centreline.
     for(const p of [shell,tongue,contacts])if(p&&p.center)p.center=[centerX,p.center[1],p.center[2]];
+    // A keyboard's cable ends in a bare steel sleeve on the scan: the rod runs
+    // straight into its back face with no moulding. Rebuild the rubber boot the
+    // mice have — wider than the sleeve, tapered over a centimetre onto the
+    // cable — so the two ends of the library match. It is a detail part: it is
+    // not in the teardown list and not pickable, and it follows the plug shell
+    // so hiding or isolating that part hides the boot with it.
+    if(keyboard){
+      const cable=find('USB cable')||find('USB-C cable');
+      const radius=cable&&cable.box?Math.min((cable.box.max[0]-cable.box.min[0])/2,(cable.box.max[1]-cable.box.min[1])/2):2.2;
+      const cy=(b.min[1]+b.max[1])/2;
+      const over=buildPlugOvermold({backZ:b.max[2],centerX,centerY:cy,cableY:cy-0.08,cableRadius:radius});
+      const detail={name:'USB-A plug overmold',group:'cable',mat:{c:[0.025,0.025,0.029],m:0,r:0.6,cc:0.14,e:[0,0,0],es:0},off:shell.off,delay:shell.delay,detail:true,follows:'USB-A connector shell',hidden:false,id:this.parts.length,center:[centerX,cy,b.max[2]+9],vao:null,buffers:null};
+      this._uploadMesh(detail,over);this.parts.push(detail);
+    }
   }
   /** Swap one part's geometry for a mesh in model millimetres. */
   _uploadMesh(p,mesh){
@@ -188,19 +263,23 @@ class EntigoMouseViewer{
     const lenses=this.parts.find(p=>p.name==='Key light lenses');
     if(!plate||!plate.box||!lenses)return;
     const b=plate.box;
+    // The plate's back-right corner is clear of the keycaps, so the mark can be
+    // the 10 mm it is on the real board rather than a stamp tucked into 6 mm.
     const details=buildLogitechDetails({
-      x:b.max[0]-6.0,
-      y:b.max[1]+0.03,
-      z:b.min[2]+4.2,
-      radius:4.0,
+      x:b.max[0]-7.5,
+      y:b.max[1]+0.02,
+      z:b.min[2]+5.2,
+      radius:5.0,
     });
     const add=(name,mesh,mat)=>{
-      const p={name,group:'case',mat,off:plate.off,delay:plate.delay,detail:true,hidden:false,id:this.parts.length,center:[0,0,0],vao:null,buffers:null};
+      const p={name,group:'case',mat,off:plate.off,delay:plate.delay,detail:true,follows:'Aluminium top plate',hidden:false,id:this.parts.length,center:[0,0,0],vao:null,buffers:null};
       this._uploadMesh(p,mesh);
       this.parts.push(p);
     };
-    add('Logitech G badge',details.badge,{c:[0.8,0.81,0.83],m:0,r:0.42,cc:0.25,e:[0,0,0],es:0});
-    add('Status indicators',details.leds,{c:[0.05,0.06,0.055],m:0,r:0.3,cc:0.4,e:[0.05,0.25,0.1],es:0.5});
+    add('Logitech G badge',details.badge,{c:[0.86,0.87,0.88],m:0,r:0.45,cc:0.3,e:[0,0,0],es:0});
+    add('Status indicator bezels',details.bezels,{c:[0.018,0.02,0.018],m:0,r:0.35,cc:0.35,e:[0,0,0],es:0});
+    // The Carbon's status lamps are red, like its key backlight.
+    add('Status indicators',details.lenses,{c:[0.5,0.02,0.01],m:0,r:0.25,cc:0.5,e:[1,0.025,0.015],es:3.2});
   }
   setExplode(t){this.explode=Math.max(0,Math.min(1,t));this._dirty=true}
   /** Slower, eased explode for a one-off jump (a button, a deep link). */
@@ -270,7 +349,11 @@ class EntigoMouseViewer{
     if(c.width!==w||c.height!==h){c.width=w;c.height=h}
     const D=this.dist*(1+(this.model&&this.model.exZoom!=null?this.model.exZoom:0.42)*this.explode),ty=this.target[1]-(this.model&&this.model.exLift!=null?this.model.exLift:10)*this.explode;const tg=[this.target[0],ty,this.target[2]];const cp=Math.cos(this.pitch),sp=Math.sin(this.pitch);const cam=[tg[0]+D*cp*Math.sin(this.yaw),tg[1]+D*sp,tg[2]+D*cp*Math.cos(this.yaw)];
     const P=M4.persp(this.opts.fov*Math.PI/180,w/h,10,3000),V=M4.look(cam,tg,[0,1,0]);this._cam=cam;return {vp:M4.mul(P,V),w,h}}
-  _draw(prog,id){const gl=this.gl;for(const p of this.parts){if(p.hidden)continue;if(id&&p.detail)continue;const o=this._offsets(p);
+  _draw(prog,id){const gl=this.gl;for(const p of this.parts){if(p.hidden)continue;if(id&&p.detail)continue;
+      // A printed detail is not a teardown part, but it lives on one; hiding or
+      // isolating that part has to take the badge, the lamps or the boot with it.
+      if(p.follows){const host=this.parts.find(q=>q.name===p.follows);if(host&&host.hidden)continue}
+      const o=this._offsets(p);
       // Baked parts live in the model's box; a rebuilt part carries its own (the
       // plug uses millimetres directly, so its small features survive).
       const mn=p.mn||this.model.mn,sz=p.sz||this.model.sz;gl.uniform3f(prog.u.uMin,mn[0],mn[1],mn[2]);gl.uniform3f(prog.u.uSize,sz[0],sz[1],sz[2]);

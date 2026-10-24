@@ -383,4 +383,123 @@ export function buildUsbPlug({ mouthZ, bottomY, centerX }) {
   return { shell: shell.done(), tongue: tongue.done(), contacts: contacts.done() };
 }
 
+/** A circle as a rounded rect whose radius is half its width. */
+function circle(radius, segments = 10) {
+  return roundedRect(radius * 2, radius * 2, radius, segments);
+}
+
+/**
+ * The moulded boot between a keyboard's Type-A plug and its cable.
+ *
+ * The scanned keyboards ship with a bare sleeve and a thin rod running into its
+ * back face: no overmould, no strain relief. A real cable ends in a rubber boot
+ * that is wider than the sleeve at the front, tapers over about a centimetre and
+ * grips the cable — exactly the piece the scanning mice have, rebuilt in cord.js.
+ * This is that piece, sized off the Type-A spec so it fits any keyboard's plug:
+ * a rounded 12.4 × 5.6 mm body just proud of the sleeve, then a taper down to the
+ * cable.
+ *
+ * `backZ` is the back face of the steel sleeve; the boot starts a fraction of a
+ * millimetre in front of it, so the two overlap instead of sharing a plane.
+ * `centerY` is the middle of the sleeve's section and `cableY` the middle of the
+ * cable at the back of the boot; both are in model millimetres.
+ */
+export function buildPlugOvermold({
+  backZ,
+  centerX,
+  centerY,
+  cableY = centerY,
+  cableRadius = 2.2,
+  width = USB_A_PLUG.width + 1.2,
+  height = USB_A_PLUG.height + 1.1,
+  bodyLength = 10,
+  taperLength = 9,
+}) {
+  const body = roundedRect(width, height, Math.min(width, height) * 0.42, 6);
+  // Same point count and corner order as the body, so the loft pairs point for
+  // point; a finer circle would not blend with a coarser rounded rect.
+  const neck = circle(cableRadius + 0.14, 6);
+  const z0 = backZ - 0.25;
+  const z1 = z0 + bodyLength;
+  const z2 = z1 + taperLength;
+  const M = 14;
+  const rings = [];
+  for (let j = 0; j <= M; j += 1) {
+    const t = j / M;
+    const k = Math.max(0, Math.min(1, (t - 0.42) / 0.58));
+    const ease = k * k * (3 - 2 * k);
+    const z = z0 + (z2 - z0) * t;
+    const cy = centerY + (cableY - centerY) * ease;
+    // A hint of barrel over the body, like a moulded rubber boot, then the
+    // straight taper of the strain relief.
+    const swell = t < 0.42 ? 1 + 0.012 * Math.sin((t / 0.42) * Math.PI) : 1;
+    const ring = body.map((p, i) => {
+      const q = neck[i % neck.length];
+      const nx = p.nx + (q.nx - p.nx) * ease;
+      const ny = p.ny + (q.ny - p.ny) * ease;
+      const nl = Math.hypot(nx, ny) || 1;
+      return {
+        x: centerX + (p.x + (q.x - p.x) * ease) * swell,
+        y: cy + (p.y + (q.y - p.y) * ease) * swell,
+        z,
+        nx: nx / nl,
+        ny: ny / nl,
+      };
+    });
+    ring.cy = cy;
+    rings.push(ring);
+  }
+
+  const over = mesh();
+  const N = body.length;
+  // Smooth normals from the lofted surface, not the 2D profile: the taper's
+  // normals have to lean back along Z or the boot shades like a cylinder.
+  const ringNormal = (j, i) => {
+    const ring = rings[j];
+    const prev = rings[Math.max(0, j - 1)];
+    const next = rings[Math.min(rings.length - 1, j + 1)];
+    const a = ring[(i + 1) % N];
+    const b = ring[(i - 1 + N) % N];
+    const ux = a.x - b.x, uy = a.y - b.y, uz = a.z - b.z;
+    const vx = next[i].x - prev[i].x, vy = next[i].y - prev[i].y, vz = next[i].z - prev[i].z;
+    let nx = uy * vz - uz * vy;
+    let ny = uz * vx - ux * vz;
+    let nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz) || 1;
+    nx /= l; ny /= l; nz /= l;
+    // Point it away from the boot's axis.
+    const rx = ring[i].x - centerX, ry = ring[i].y - ring.cy;
+    if (nx * rx + ny * ry < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    return [nx, ny, nz];
+  };
+  for (let j = 0; j < rings.length - 1; j += 1) {
+    for (let i = 0; i < N; i += 1) {
+      const k = (i + 1) % N;
+      const A = rings[j], B = rings[j + 1];
+      over.quad(
+        [A[i].x, A[i].y, A[i].z], [A[k].x, A[k].y, A[k].z],
+        [B[k].x, B[k].y, B[k].z], [B[i].x, B[i].y, B[i].z],
+        ringNormal(j, i), ringNormal(j, k), ringNormal(j + 1, k), ringNormal(j + 1, i),
+      );
+    }
+  }
+
+  // Close the back of the boot with a narrow annulus around the cable, so the
+  // moulding is not an open pipe when it is seen end-on.
+  const last = rings[rings.length - 1];
+  const inner = cableRadius - 0.02;
+  for (let i = 0; i < N; i += 1) {
+    const k = (i + 1) % N;
+    const a = last[i], b = last[k];
+    over.quad(
+      [centerX + Math.cos(Math.atan2(a.y - cableY, a.x - centerX)) * inner, cableY + Math.sin(Math.atan2(a.y - cableY, a.x - centerX)) * inner, a.z],
+      [centerX + Math.cos(Math.atan2(b.y - cableY, b.x - centerX)) * inner, cableY + Math.sin(Math.atan2(b.y - cableY, b.x - centerX)) * inner, b.z],
+      [b.x, b.y, b.z], [a.x, a.y, a.z],
+      [0, 0, 1], [0, 0, 1], [0, 0, 1], [0, 0, 1],
+    );
+  }
+
+  return over.done();
+}
+
 export const USB_PLUG_SPEC = SPEC;
