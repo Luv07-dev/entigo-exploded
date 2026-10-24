@@ -98,7 +98,7 @@ const MOUSE_INFO: MouseInfo[] = [
     name: "Logitech G413 Carbon Mechanical Gaming Keyboard",
     tagline: "A hundred and five keys, one plate, red backlight.",
     description:
-      "A full-size keyboard with a brushed aluminium top and Romer-G tactile switches. Pull it apart to see 105 caps, light lenses, switch housings and springs leave above a plate with 105 openings, then the board and the case. The scan shows the outside and the key tops, so the board, plate openings and springs are drawn to match.",
+      "A full-size keyboard with a brushed aluminium top and Romer-G tactile switches. Pull it apart to see 105 caps with their legends, light lenses, switch housings and springs leave above a plate with 105 openings, then the board and the case. The scan shows the outside and the key tops, so the board, plate openings and springs are drawn to match.",
     specs: [
       { label: "connection", value: "wired USB" },
       { label: "keys", value: "105" },
@@ -158,8 +158,10 @@ const KEYBOARD_COPY: Array<[RegExp, Copy]> = [
     detail: "The keycap fits on a cross-shaped stem. When you press, the stem travels down inside the housing; here it blocks the infrared beam.", connects: "Slides inside the housing; the keycap clips onto it.", features: ["Cross stem"] }],
   [/switch springs/i, { material: "steelBrushed", use: "Steel coil.", summary: "A spring that pushes each key back up.",
     detail: "In a Romer-G switch the spring sits around the centre of the slider and returns it after a press. Springs here are drawn at each switch.", connects: "Sits under the slider in the switch housing." }],
+  [/legends/i, { material: "plasticClear", use: "Light-through printed legends.", summary: "The letters, numbers and symbols on the caps.",
+    detail: "Taken from the scan's own legend texture, so each key shows the same character as the scanned keyboard. They glow when the keyboard is lit.", connects: "Printed on the top of each keycap." }],
   [/keycaps/i, { material: "plasticShell", use: "PBT plastic.", summary: "The caps you press.",
-    detail: "Each cap clips on a stem. Caps are sculpted so each row has its own height and tilt. The Huntsman Mini's caps are described as double-shot PBT; legends are not shown here.", connects: "Clips onto a switch stem." }],
+    detail: "Each cap clips on a stem. Caps are sculpted so each row has its own height and tilt. The Huntsman Mini's caps are described as double-shot PBT.", connects: "Clips onto a switch stem." }],
   [/usb-c cable|usb cable/i, { material: "nylonBraid", use: "Copper wires in a braided jacket.", summary: "The cable to the computer.",
     detail: "The Huntsman Mini's cable is detachable and braided, with a USB-C plug. The G413's cable is fixed and drawn to match. It is shortened here so the model fits on screen.", connects: "Plugs into the board at one end and into the computer at the other." }],
 ];
