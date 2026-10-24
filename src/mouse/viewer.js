@@ -109,7 +109,12 @@ class EntigoMouseViewer{
       const um=[mx/nv/65535,my/nv/65535,mz/nv/65535];
       const center=[mnm[0]+um[0]*szm[0],mnm[1]+um[1]*szm[1],mnm[2]+um[2]*szm[2]];
       const box={min:[mnm[0]+bx0/65535*szm[0],mnm[1]+by0/65535*szm[1],mnm[2]+bz0/65535*szm[2]],max:[mnm[0]+bx1/65535*szm[0],mnm[1]+by1/65535*szm[1],mnm[2]+bz1/65535*szm[2]]};
-      this.parts.push({name:pt.n,group:pt.g,mat:pt.mat,off:pt.off,delay:pt.dl||0,vao,count:I.length,type:I instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,hidden:false,id:this.parts.length,center,box,buffers:[bp2,bn,bi]})}
+      // Key legends are a printed layer sitting on the caps, and the scans give
+      // them the caps' own explode vector, so they can never come apart. Mark
+      // them here and lift them a little further in `_offsets`: the letters then
+      // leave the keys as their own layer instead of travelling glued to them.
+      const legend=/legend/i.test(pt.n);
+      this.parts.push({name:pt.n,group:pt.g,mat:pt.mat,off:pt.off,delay:pt.dl||0,legend,vao,count:I.length,type:I instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,hidden:false,id:this.parts.length,center,box,buffers:[bp2,bn,bi]})}
     // The two rebuilt parts are an upgrade over the baked meshes, not the model
     // itself: if either helper throws, the mouse still has to render with what
     // the scan gave it. Before this guard, one typo in either helper blanked
@@ -228,7 +233,7 @@ class EntigoMouseViewer{
     if(cable)cable.center=[centreX,(cord.bounds.boot.y+cord.bounds.plug.y)/2-1,(cord.bounds.boot.z0+cord.bounds.overmold.z0)/2];
     this._dirty=true;
   }
-  _offsets(p){const t=ease(Math.max(0,Math.min(1,(this.explode-p.delay*0.35)/(1-p.delay*0.35))));return [p.off[0]*t,p.off[1]*t,p.off[2]*t]}
+  _offsets(p){const t=ease(Math.max(0,Math.min(1,(this.explode-p.delay*0.35)/(1-p.delay*0.35))));const lift=p.legend?12*t:0;return [p.off[0]*t,p.off[1]*t+lift,p.off[2]*t]}
   _vp(){const gl=this.gl,c=this.canvas;const dpr=Math.min(window.devicePixelRatio||1,2);const w=Math.max(1,Math.round(c.clientWidth*dpr)),h=Math.max(1,Math.round(c.clientHeight*dpr));
     if(c.width!==w||c.height!==h){c.width=w;c.height=h}
     const D=this.dist*(1+(this.model&&this.model.exZoom!=null?this.model.exZoom:0.42)*this.explode),ty=this.target[1]-(this.model&&this.model.exLift!=null?this.model.exLift:10)*this.explode;const tg=[this.target[0],ty,this.target[2]];const cp=Math.cos(this.pitch),sp=Math.sin(this.pitch);const cam=[tg[0]+D*cp*Math.sin(this.yaw),tg[1]+D*sp,tg[2]+D*cp*Math.cos(this.yaw)];
