@@ -104,16 +104,18 @@ function mesh() {
  * model millimetres. The badge is a G of 2.6 mm radius, the indicators three
  * 1.6 × 1.0 mm lozenges 5 mm apart, clear of the keycaps' back edge.
  */
-export function buildLogitechDetails({ x, y, z }) {
+export function buildLogitechDetails({ x, y, z, radius = 3.3 }) {
   const badge = mesh();
-  const r = 2.6;
-  // A G: an arc with the opening on the right, and a bar into the middle.
-  badge.ringArc(x, y, z, r, r * 0.62, 0.35, Math.PI * 0.28, Math.PI * 1.62, 40);
-  badge.bar(x + r * 0.55, y, z, r * 0.45, 0.22, 0.35);
+  const r = radius;
+  // The G: a bold ring with a narrow opening on the right, closed by a bar that
+  // runs in from the outer edge at just below mid-height — the shape of the
+  // mark, not a C with a dash through it.
+  badge.ringArc(x, y, z, r, r * 0.56, 0.4, Math.PI * 0.17, Math.PI * 1.83, 48);
+  badge.bar(x + r * 0.42, y, z - r * 0.14, r * 0.38, 0.5, 0.4);
 
   const leds = mesh();
   for (let i = 0; i < 3; i += 1) {
-    leds.bar(x - 8 - i * 5, y, z, 0.8, 0.5, 0.25);
+    leds.bar(x - 9 - i * 5, y, z, 0.85, 0.55, 0.28);
   }
   return { badge: badge.done(), leds: leds.done() };
 }

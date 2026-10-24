@@ -137,22 +137,21 @@ class EntigoMouseViewer{
    */
   _upgradePlug(){
     const find=n=>this.parts.find(p=>p.name===n);
-    // Only a mouse's cord is rebuilt: its plug is the loose part at the end of a
-    // cable that leaves the boot. A keyboard's cable is modelled in place, at an
-    // angle, with its own moulded plug — rebuilding that one put a straight plug
-    // at the model's centreline and left it floating away from the cable, which
-    // is exactly how the Razer's plug came detached. A boot is what tells the
-    // two apart, so no boot means no rebuild.
-    if(!find('Cable strain relief'))return;
     const shell=find('USB-A connector shell'),tongue=find('USB-A tongue'),contacts=find('USB-A gold contacts');
     if(!shell||!tongue||!contacts||!shell.box)return;
     const b=shell.box;
+    // A mouse's plug is rebuilt on the model's centreline, because its cable
+    // leaves the boot there. A keyboard's cable is modelled in place at its own
+    // offset — the Razer's plug sits 73 mm left of the model centre — so its
+    // plug is rebuilt in the box it already occupies instead. That keeps the
+    // detailed shell, tongue and pads, and keeps it on the end of the cable.
+    const keyboard=!find('Cable strain relief');
     // On the model's centreline, not on the baked plug's: every scan puts its
     // plug about eleven millimetres to one side, and a mouse's cord does not.
     // `centerX` is the name `buildUsbPlug` takes, so it is the name used here:
     // a different spelling between the two threw a ReferenceError the moment a
     // scanned mouse's model finished loading, and the whole 3D view fell over.
-    const centerX=this.model.mn[0]+this.model.sz[0]/2;
+    const centerX=keyboard?(b.min[0]+b.max[0])/2:this.model.mn[0]+this.model.sz[0]/2;
     const plug=buildUsbPlug({mouthZ:b.min[2],bottomY:b.min[1],centerX});
     // The drives' own surfaces for a plug: nickel-plated steel and gold-flashed
     // copper. The baked mouse used a lighter, glossier chrome that blew out to
@@ -190,9 +189,10 @@ class EntigoMouseViewer{
     if(!plate||!plate.box||!lenses)return;
     const b=plate.box;
     const details=buildLogitechDetails({
-      x:b.max[0]-17,
+      x:b.max[0]-6.0,
       y:b.max[1]+0.03,
-      z:b.min[2]+3.4,
+      z:b.min[2]+4.2,
+      radius:4.0,
     });
     const add=(name,mesh,mat)=>{
       const p={name,group:'case',mat,off:plate.off,delay:plate.delay,detail:true,hidden:false,id:this.parts.length,center:[0,0,0],vao:null,buffers:null};
