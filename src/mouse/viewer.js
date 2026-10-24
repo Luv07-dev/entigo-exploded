@@ -202,12 +202,13 @@ class EntigoMouseViewer{
     if(!plate||!plate.box||!lenses)return;
     const b=plate.box;
     // The plate's back-right corner is clear of the keycaps, so the mark can be
-    // the 10 mm it is on the real board rather than a stamp tucked into 6 mm.
+    // the 13 mm it is on the real board, inset from both edges by the width of
+    // its own stroke.
     const details=buildLogitechDetails({
-      x:b.max[0]-7.5,
+      x:b.max[0]-8.5,
       y:b.max[1]+0.02,
-      z:b.min[2]+5.2,
-      radius:5.0,
+      z:b.min[2]+8.0,
+      radius:6.5,
     });
     const add=(name,mesh,mat)=>{
       const p={name,group:'case',mat,off:plate.off,delay:plate.delay,detail:true,follows:'Aluminium top plate',hidden:false,id:this.parts.length,center:[0,0,0],vao:null,buffers:null};

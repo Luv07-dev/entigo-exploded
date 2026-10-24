@@ -101,36 +101,48 @@ function mesh() {
  * Build the badge and the two indicators for the G413.
  *
  * `y` is the plate's top surface and `x`, `z` the badge centre; everything is in
- * model millimetres. The badge is a bold G of 5 mm radius — 10 mm from edge to
- * edge, the size it is on the real plate — and the two indicators are 2.6 × 1.6
- * mm windows to its left, above the numpad. The G413 has two of them, caps lock
- * and game mode; there is no num lock or scroll lock lamp on this board.
+ * model millimetres.
  *
- * The mark is a ring with a wide opening at the upper right, closed at mid
- * height by a crossbar that runs out to the ring's outer edge. The earlier ring
- * was too thin and the bar too low and short, so at model size it read as a C.
+ * The mark is the Logitech G, and it is two separate pieces, not one letter:
+ * a very bold ring — the stroke is sixty per cent of the radius — with a wide
+ * opening on the right, and an L-shaped block that sits in that opening: a bar
+ * entering at mid height and running flush to the ring's outer edge, with a
+ * spur dropping from its right end. Measured off the real logo, the bar spans
+ * 0.18 r above to 0.26 r below centre and the spur reaches 0.83 r down, from
+ * 0.62 r out to the edge; the ring is cut by near-vertical faces at ±6° of the
+ * horizontal, which is why the arc runs 84° to 276°.
+ *
+ * Directions are the plate's own: +x is the keyboard's right, +z its front, so
+ * on screen the opening faces right and the spur points at the typist.
+ *
+ * The badge is 13 mm across (radius 6.5 mm), the size it measures on the real
+ * plate; the earlier one was 10 mm and read as a dot. The two indicators to its
+ * left are 1.9 × 1.3 mm windows 4.2 mm apart — caps lock and game mode; the
+ * G413 has no num lock or scroll lock lamp.
  */
-export function buildLogitechDetails({ x, y, z, radius = 5.0 }) {
+export function buildLogitechDetails({ x, y, z, radius = 6.5 }) {
   const badge = mesh();
   const r = radius;
-  // Ring: 270° of arc, with the gap centred on the upper right. The stroke is
-  // 2.6 mm — more than half the radius — which is what makes the mark read at
-  // this size.
-  badge.ringArc(x, y, z, r, r * 0.48, 0.08, Math.PI * 0.25, Math.PI * 1.75, 64);
-  // Crossbar: from the ring's inner edge out through the gap, at mid-height.
-  // 2.8 mm thick, flush with the outer edge, so the mark ends in a flat G.
-  badge.bar(x + r * 0.7, y, z + r * 0.02, r * 0.3, r * 0.28, 0.08);
+  // The ring: 192° of arc across the left, from just below the right horizon to
+  // just above it, leaving the opening on the right.
+  badge.ringArc(x, y, z, r, r * 0.4, 0.08, Math.PI * (84 / 180), Math.PI * (276 / 180), 72);
+  // The bar: into the opening from the ring's cut faces out to the outer edge.
+  badge.bar(x + r * 0.545, y, z + r * 0.04, r * 0.455, r * 0.22, 0.08);
+  // The spur: down from the bar's right end, stopping just short of the ring's
+  // lower edge — the two never touch in the real mark.
+  badge.bar(x + r * 0.81, y, z + r * 0.545, r * 0.19, r * 0.285, 0.08);
 
-  // Two indicators, 7 mm apart, each a dark window with a smaller lens in it.
+  // Two small indicators, a key's width apart, each a dark window with a
+  // smaller lens in it.
   const bezels = mesh();
   const lenses = mesh();
-  const pitch = 7;
+  const pitch = 4.2;
   for (let i = 0; i < 2; i += 1) {
-    const lx = x - radius - 8.5 - i * pitch;
-    bezels.bar(lx, y, z, 1.65, 1.15, 0.16);
+    const lx = x - r - 5.2 - i * pitch;
+    bezels.bar(lx, y, z, 0.95, 0.65, 0.16);
     // The lens is a separate, smaller block sitting on the bezel's top face, so
     // its sides are visible as a rim rather than sharing the bezel's top plane.
-    lenses.bar(lx, y + 0.16, z, 1.15, 0.7, 0.14);
+    lenses.bar(lx, y + 0.16, z, 0.6, 0.4, 0.14);
   }
   return { badge: badge.done(), bezels: bezels.done(), lenses: lenses.done() };
 }
