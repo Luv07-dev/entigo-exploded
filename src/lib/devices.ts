@@ -534,7 +534,7 @@ export interface Device {
    * Set for devices drawn from a real model file by the standalone viewer in
    * src/mouse, rather than from the procedural part builders.
    */
-  model?: { file: "g502" | "g203" | "magic" | "mxv" };
+  model?: { file: "g502" | "g203" | "magic" | "mxv" | "razer" | "g413" };
 }
 
 export interface DeviceCategoryInfo {
@@ -569,7 +569,7 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
     label: "Keyboard",
     blurb:
       "A switch matrix under a plate, read by a microcontroller a few hundred times a second.",
-    partCount: "18 parts",
+    partCount: "20–23 parts",
   },
   {
     id: "mouse",
@@ -994,16 +994,6 @@ function comingSoon(
 
 const COMING_SOON: Device[] = [
   comingSoon(
-    "keyboard",
-    "Keyboard",
-    "keyboard",
-    "A switch matrix under a plate.",
-    [
-      { label: "parts", value: "18 planned" },
-      { label: "focus", value: "switch + matrix" },
-    ],
-  ),
-  comingSoon(
     "headset",
     "Headset",
     "headset",
@@ -1156,6 +1146,10 @@ export function matchDeviceWithConfidence(readout: DeviceReadout): DeviceMatch |
   const kind = kindOf(readout);
   if (kind === "mouse") {
     const closest = getDevice("mouse-compact") ?? DEVICE_LIBRARY.devices.find((d) => d.category === "mouse") ?? null;
+    if (closest) return { device: closest, closest: true };
+  }
+  if (kind === "keyboard") {
+    const closest = getDevice("keyboard-compact") ?? DEVICE_LIBRARY.devices.find((d) => d.category === "keyboard" && d.status === "live") ?? null;
     if (closest) return { device: closest, closest: true };
   }
   if (kind === "flash") {

@@ -4,7 +4,7 @@ import type { MaterialId } from "./materials";
 import { MOUSE_FAULTS } from "./faults";
 
 /* -------------------------------------------------------------------------- */
-/*  The four scanned mice                                                     */
+/*  The scanned mice and keyboards                                            */
 /*                                                                            */
 /*  Each of these is a real model file (src/mouse/models) drawn by the         */
 /*  standalone viewer in src/mouse, not by the procedural builders. This file  */
@@ -16,6 +16,7 @@ export type MouseFile = MouseModelMeta["file"];
 
 interface MouseInfo {
   id: string;
+  category?: "mouse" | "keyboard";
   file: MouseFile;
   name: string;
   tagline: string;
@@ -76,6 +77,34 @@ const MOUSE_INFO: MouseInfo[] = [
       { label: "power", value: "rechargeable" },
     ],
   },
+  {
+    id: "keyboard-compact",
+    category: "keyboard",
+    file: "razer",
+    name: "Razer Huntsman Mini Keyboard",
+    tagline: "Sixty-one optical switches under an aluminium plate.",
+    description:
+      "A compact 60% keyboard. Every key is a stack of five small parts: a keycap, a stem, a wire, a housing and an LED. Pull it apart to see them leave one layer at a time, then the stabilizers, the plate, the board and the case. The scan has no circuit board, so the board and its parts are drawn to match.",
+    specs: [
+      { label: "connection", value: "wired USB-C" },
+      { label: "keys", value: "61" },
+      { label: "switches", value: "optical" },
+    ],
+  },
+  {
+    id: "keyboard-fullsize",
+    category: "keyboard",
+    file: "g413",
+    name: "Logitech G413 Carbon Mechanical Gaming Keyboard",
+    tagline: "A hundred and five keys, one plate, red backlight.",
+    description:
+      "A full-size keyboard with a brushed aluminium top and Romer-G tactile switches. Pull it apart to see 105 caps, light lenses, switch housings and springs leave above a plate with 105 openings, then the board and the case. The scan shows the outside and the key tops, so the board, plate openings and springs are drawn to match.",
+    specs: [
+      { label: "connection", value: "wired USB" },
+      { label: "keys", value: "105" },
+      { label: "switches", value: "Romer-G" },
+    ],
+  },
 ];
 
 /* -------------------------------------------------------------------------- */
@@ -90,6 +119,50 @@ interface Copy {
   connects: string;
   features?: string[];
 }
+
+/** Keyboard parts are checked first, so "Switch housings" is not read as a mouse part. */
+const KEYBOARD_COPY: Array<[RegExp, Copy]> = [
+  [/kickstand/i, { material: "plasticBody", use: "Moulded plastic.", summary: "Fold-out legs on the underside that tilt the keyboard.",
+    detail: "The Huntsman Mini has a base angle plus two kickstand angles, 6 and 9 degrees. A steeper angle lifts the back edge so the keys face your hands.", connects: "Hinged into recesses in the bottom case." }],
+  [/rubber feet/i, { material: "rubber", use: "Soft rubber.", summary: "Grippy pads that keep the keyboard from sliding.",
+    detail: "Rubber feet also stop the plastic from scratching the desk. On this model the rear pads sit in the corners and the front pads under the middle and each end.", connects: "Stuck into recesses in the underside." }],
+  [/bottom case/i, { material: "plasticShell", use: "Moulded plastic.", summary: "The tray that holds everything else.",
+    detail: "The bottom case is the floor and the walls. The board sits on posts in it, and the top plate closes it from above. The outside shape is from the scan; the inside walls are drawn to match.", connects: "Carries the board; the top plate rests on its rim.", features: ["Walls", "Floor"] }],
+  [/aluminium top plate/i, { material: "metalShell", use: "Brushed aluminium-magnesium alloy.", summary: "The metal plate the switches clip into, with an opening for every key.",
+    detail: "Logitech lists the G413's top case as brushed 5052 aluminium-magnesium alloy. The plate here has one opening for each of the 105 switch housings.", connects: "Sits over the board, under the switch housings.", features: ["105 key openings"] }],
+  [/top plate/i, { material: "metalShell", use: "Aluminium.", summary: "The metal deck the keys sit on.",
+    detail: "A rigid plate stops the keyboard flexing under hard typing and keeps every switch in line. Razer describes the plate as aluminium; the Logitech G413 uses a brushed aluminium-magnesium top case.", connects: "Sits on the case rim, over the board; the switches clip into it." }],
+  [/circuit board/i, { material: "solderMask", use: "Fibreglass board with a green coating and copper traces.", summary: "The board that every switch is wired to.",
+    detail: "Each key sends a signal to the controller, which works out which key changed and reports it over USB. The scanned file has no board, so this one is drawn to fit: the outline follows the case and the parts follow the key positions.", connects: "Sits on the floor of the case, under the plate." }],
+  [/usb-c socket/i, { material: "steelBrushed", use: "Steel shell around a contact tongue.", summary: "The socket the cable plugs into.",
+    detail: "The Huntsman Mini has a detachable braided USB-C cable. The socket is soldered to the board, and the plug passes through the back of the case.", connects: "Soldered to the board; the cable plug fits into it." }],
+  [/controller/i, { material: "epoxy", use: "Black epoxy packages.", summary: "The chip and small parts that read the keys and talk to the computer.",
+    detail: "A microcontroller scans the switches many times a second and sends the changes over USB. The small parts around it smooth the power and set the signal levels.", connects: "Soldered to the board." }],
+  [/optical emitters/i, { material: "epoxy", use: "Infrared emitters and receivers in small packages.", summary: "A light source and a detector under each key.",
+    detail: "Razer's optical switches register a press when part of the switch blocks an infrared beam, so there are no metal contacts to wear out. These sensors are drawn at each key's position.", connects: "Soldered to the board under each switch." }],
+  [/stabilizer slot/i, { material: "steelBrushed", use: "Stamped steel.", summary: "Small clips in the plate that hold each stabilizer.",
+    detail: "The long keys (Backspace, Enter, both Shift keys and the Space bar) need support at both ends, or they tilt when pressed off-centre. The clips locate that support.", connects: "Set into the notches in the plate." }],
+  [/stabilizer insert/i, { material: "plasticBody", use: "Moulded plastic.", summary: "The stabilizer housings under the five long keys.",
+    detail: "Razer's stabilizers clip onto a wire inside the keyboard rather than using the usual Cherry-style design. There is one at each end of Backspace, Enter, both Shift keys and the Space bar.", connects: "Fit in the plate notches under the long keycaps." }],
+  [/rgb leds/i, { material: "ledLens", use: "LED under a clear lens.", summary: "A light under each key that shines through the keycap.",
+    detail: "Each switch has its own light, so each key can show its own colour. The caps are made so the legends let light through.", connects: "Sits inside the switch housing." }],
+  [/backlight leds/i, { material: "ledLens", use: "Red LEDs.", summary: "The lights under the keys.",
+    detail: "The Carbon model has red backlighting. Each LED sits next to its switch and shines up through the key's light lens.", connects: "Soldered to the board." }],
+  [/light lenses/i, { material: "plasticClear", use: "Clear moulded plastic.", summary: "A small lens that carries the backlight up into the key.",
+    detail: "The lens spreads the LED's light across the legend so the character glows evenly.", connects: "Sits between the switch and the keycap." }],
+  [/switch housings/i, { material: "plasticBody", use: "Moulded plastic.", summary: "The body of each switch.",
+    detail: "A switch has a lower and an upper housing around a sliding stem. The housing locates the stem and holds it clear of the plate. Romer-G switches have a top and a bottom housing with a slider inside.", connects: "Clips into the plate; the stem slides inside it." }],
+  [/switch wires/i, { material: "steelBrushed", use: "Thin steel wire.", summary: "A bent wire clip in each switch.",
+    detail: "The scan includes one thin wire form in each of the 61 switches, between the housing and the stem.", connects: "Sits in the housing under the stem." }],
+  [/switch stems/i, { material: "plasticBody", use: "Moulded plastic.", summary: "The moving part that the keycap sits on.",
+    detail: "The keycap fits on a cross-shaped stem. When you press, the stem travels down inside the housing; here it blocks the infrared beam.", connects: "Slides inside the housing; the keycap clips onto it.", features: ["Cross stem"] }],
+  [/switch springs/i, { material: "steelBrushed", use: "Steel coil.", summary: "A spring that pushes each key back up.",
+    detail: "In a Romer-G switch the spring sits around the centre of the slider and returns it after a press. Springs here are drawn at each switch.", connects: "Sits under the slider in the switch housing." }],
+  [/keycaps/i, { material: "plasticShell", use: "PBT plastic.", summary: "The caps you press.",
+    detail: "Each cap clips on a stem. Caps are sculpted so each row has its own height and tilt. The Huntsman Mini's caps are described as double-shot PBT; legends are not shown here.", connects: "Clips onto a switch stem." }],
+  [/usb-c cable|usb cable/i, { material: "nylonBraid", use: "Copper wires in a braided jacket.", summary: "The cable to the computer.",
+    detail: "The Huntsman Mini's cable is detachable and braided, with a USB-C plug. The G413's cable is fixed and drawn to match. It is shortened here so the model fits on screen.", connects: "Plugs into the board at one end and into the computer at the other." }],
+];
 
 /** First match wins, so the specific names come before the general ones. */
 const COPY: Array<[RegExp, Copy]> = [
@@ -446,7 +519,12 @@ const FALLBACK: Copy = {
   connects: "Fits against the parts around it.",
 };
 
-function copyFor(name: string): Copy {
+function copyFor(name: string, keyboard = false): Copy {
+  if (keyboard) {
+    for (const [pattern, copy] of KEYBOARD_COPY) {
+      if (pattern.test(name)) return copy;
+    }
+  }
   for (const [pattern, copy] of COPY) {
     if (pattern.test(name)) return copy;
   }
@@ -494,7 +572,7 @@ function faultForPart(name: string): { failure: string; check: string } | undefi
 /*  Device objects                                                            */
 /* -------------------------------------------------------------------------- */
 
-function buildParts(meta: MouseModelMeta): Part[] {
+function buildParts(meta: MouseModelMeta, keyboard = false): Part[] {
   // Teardown works from the top down: whatever travels highest when exploded
   // is the first thing you would lift off.
   const order = meta.parts
@@ -504,7 +582,7 @@ function buildParts(meta: MouseModelMeta): Part[] {
   const rank = new Map(order.map((index, step) => [index, step + 1]));
 
   return meta.parts.map((part, index) => {
-    const copy = copyFor(part.name);
+    const copy = copyFor(part.name, keyboard);
     return {
       id: `p${index}`,
       name: part.name,
@@ -526,11 +604,11 @@ function buildParts(meta: MouseModelMeta): Part[] {
 
 function buildDevice(info: MouseInfo): Device {
   const meta = MOUSE_MODEL_META[info.file];
-  const parts = buildParts(meta);
+  const parts = buildParts(meta, info.category === "keyboard");
   return {
     id: info.id,
     name: info.name,
-    category: "mouse",
+    category: info.category ?? "mouse",
     status: "live",
     tagline: info.tagline,
     description: info.description,
@@ -559,6 +637,12 @@ export async function loadMouseModelData(file: MouseFile): Promise<void> {
       break;
     case "mxv":
       await import("@/mouse/models/mxv.js");
+      break;
+    case "razer":
+      await import("@/mouse/models/razer.js");
+      break;
+    case "g413":
+      await import("@/mouse/models/g413.js");
       break;
   }
 }
