@@ -35,7 +35,10 @@ const MOUSE_INFO: MouseInfo[] = [
     specs: [
       { label: "connection", value: "wired USB" },
       { label: "buttons", value: "11" },
-      { label: "weights", value: "tray" },
+      { label: "sensor", value: "HERO · 25,600 DPI" },
+      { label: "switches", value: "Omron · 50 M" },
+      { label: "weights", value: "5 × 3.6 g" },
+      { label: "cable", value: "2.1 m braided" },
     ],
   },
   {
@@ -48,7 +51,10 @@ const MOUSE_INFO: MouseInfo[] = [
     specs: [
       { label: "connection", value: "wired USB" },
       { label: "buttons", value: "6" },
+      { label: "sensor", value: "8,000 DPI" },
+      { label: "switches", value: "Omron · 10 M" },
       { label: "lighting", value: "side strip" },
+      { label: "cable", value: "2.1 m rubber" },
     ],
   },
   {
@@ -57,11 +63,12 @@ const MOUSE_INFO: MouseInfo[] = [
     file: "magic",
     tagline: "No buttons: a touch surface over one battery.",
     description:
-      "A wireless mouse with no visible buttons. The whole top is a touch surface, an aluminium body holds a rechargeable cell and a single board, and the only moving parts are the feet.",
+      "A wireless mouse with no visible buttons. The whole top is a Multi-Touch surface on an aluminium body, and it still clicks: the shell pivots on clips and presses one small switch underneath. Inside are a rechargeable cell, a capacitive film and a single board; the USB-C port sits on the underside, so it cannot be used while charging.",
     specs: [
       { label: "connection", value: "wireless" },
-      { label: "buttons", value: "touch" },
+      { label: "buttons", value: "touch + click" },
       { label: "power", value: "rechargeable" },
+      { label: "charging", value: "USB-C underneath" },
     ],
   },
   {
@@ -74,7 +81,9 @@ const MOUSE_INFO: MouseInfo[] = [
     specs: [
       { label: "connection", value: "wireless" },
       { label: "angle", value: "57°" },
-      { label: "power", value: "rechargeable" },
+      { label: "sensor", value: "400–4,000 DPI" },
+      { label: "power", value: "240 mAh Li-Po" },
+      { label: "charging", value: "USB-C at the nose" },
     ],
   },
   {

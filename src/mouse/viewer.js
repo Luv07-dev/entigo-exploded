@@ -3,6 +3,7 @@
 'use strict';
 import { buildUsbPlug } from './plug.js';
 import { buildCord } from './cord.js';
+import { buildLogitechDetails } from './keyboard-details.js';
 const VS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor;
@@ -115,6 +116,10 @@ class EntigoMouseViewer{
       // leave the keys as their own layer instead of travelling glued to them.
       const legend=/legend/i.test(pt.n);
       this.parts.push({name:pt.n,group:pt.g,mat:pt.mat,off:pt.off,delay:pt.dl||0,legend,vao,count:I.length,type:I instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,hidden:false,id:this.parts.length,center,box,buffers:[bp2,bn,bi]})}
+    // The G413's scan has no surface for its printed badge or its three status
+    // indicators. They are drawn here instead, on the top plate at the back
+    // right, and share its explode offset so they stay on it as it lifts.
+    this._addKeyboardDetails();
     // The two rebuilt parts are an upgrade over the baked meshes, not the model
     // itself: if either helper throws, the mouse still has to render with what
     // the scan gave it. Before this guard, one typo in either helper blanked
@@ -132,6 +137,13 @@ class EntigoMouseViewer{
    */
   _upgradePlug(){
     const find=n=>this.parts.find(p=>p.name===n);
+    // Only a mouse's cord is rebuilt: its plug is the loose part at the end of a
+    // cable that leaves the boot. A keyboard's cable is modelled in place, at an
+    // angle, with its own moulded plug — rebuilding that one put a straight plug
+    // at the model's centreline and left it floating away from the cable, which
+    // is exactly how the Razer's plug came detached. A boot is what tells the
+    // two apart, so no boot means no rebuild.
+    if(!find('Cable strain relief'))return;
     const shell=find('USB-A connector shell'),tongue=find('USB-A tongue'),contacts=find('USB-A gold contacts');
     if(!shell||!tongue||!contacts||!shell.box)return;
     const b=shell.box;
@@ -171,6 +183,25 @@ class EntigoMouseViewer{
     gl.bindVertexArray(null);gl.deleteVertexArray(p.vao);
     if(p.buffers)for(const b of p.buffers)gl.deleteBuffer(b);
     p.vao=vao;p.count=mesh.indices.length;p.type=gl.UNSIGNED_INT;p.mn=[0,0,0];p.sz=[1,1,1];p.buffers=[bp,bn,bi];this._dirty=true}
+  /** Printed details the scan does not model, for the keyboards that have them. */
+  _addKeyboardDetails(){
+    const plate=this.parts.find(p=>p.name==='Aluminium top plate');
+    const lenses=this.parts.find(p=>p.name==='Key light lenses');
+    if(!plate||!plate.box||!lenses)return;
+    const b=plate.box;
+    const details=buildLogitechDetails({
+      x:b.max[0]-17,
+      y:b.max[1]+0.03,
+      z:b.min[2]+3.4,
+    });
+    const add=(name,mesh,mat)=>{
+      const p={name,group:'case',mat,off:plate.off,delay:plate.delay,detail:true,hidden:false,id:this.parts.length,center:[0,0,0],vao:null,buffers:null};
+      this._uploadMesh(p,mesh);
+      this.parts.push(p);
+    };
+    add('Logitech G badge',details.badge,{c:[0.8,0.81,0.83],m:0,r:0.42,cc:0.25,e:[0,0,0],es:0});
+    add('Status indicators',details.leds,{c:[0.05,0.06,0.055],m:0,r:0.3,cc:0.4,e:[0.05,0.25,0.1],es:0.5});
+  }
   setExplode(t){this.explode=Math.max(0,Math.min(1,t));this._dirty=true}
   /** Slower, eased explode for a one-off jump (a button, a deep link). */
   animateExplode(to,ms=1400){const from=this.explode,t0=performance.now();const step=()=>{const k=Math.min(1,(performance.now()-t0)/ms);this.explode=from+(to-from)*(k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2);this._dirty=true;if(k<1)requestAnimationFrame(step)};step()}
@@ -178,7 +209,8 @@ class EntigoMouseViewer{
   setHidden(name,h){for(const p of this.parts)if(p.name===name)p.hidden=h;this._dirty=true}
   setSelected(i){this.selected=i;this._dirty=true}
   setHover(i){if(this.hover!==i){this.hover=i;this._dirty=true}}
-  getParts(){return this.parts.map(p=>({id:p.id,name:p.name,group:p.group,hidden:p.hidden}))}
+  // Printed details are not parts of the teardown, so they stay out of the list.
+  getParts(){return this.parts.filter(p=>!p.detail).map(p=>({id:p.id,name:p.name,group:p.group,hidden:p.hidden}))}
   /** Where a part's centre sits on the canvas right now, in CSS pixels, or null when it is behind the camera. */
   projectPart(i){const p=this.parts[i];if(!this.model||!p)return null;const o=this._offsets(p);const x=p.center[0]+o[0],y=p.center[1]+o[1],z=p.center[2]+o[2];const {vp}=this._vp();
     const cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15];if(cw<=0.001)return null;
@@ -238,7 +270,7 @@ class EntigoMouseViewer{
     if(c.width!==w||c.height!==h){c.width=w;c.height=h}
     const D=this.dist*(1+(this.model&&this.model.exZoom!=null?this.model.exZoom:0.42)*this.explode),ty=this.target[1]-(this.model&&this.model.exLift!=null?this.model.exLift:10)*this.explode;const tg=[this.target[0],ty,this.target[2]];const cp=Math.cos(this.pitch),sp=Math.sin(this.pitch);const cam=[tg[0]+D*cp*Math.sin(this.yaw),tg[1]+D*sp,tg[2]+D*cp*Math.cos(this.yaw)];
     const P=M4.persp(this.opts.fov*Math.PI/180,w/h,10,3000),V=M4.look(cam,tg,[0,1,0]);this._cam=cam;return {vp:M4.mul(P,V),w,h}}
-  _draw(prog,id){const gl=this.gl;for(const p of this.parts){if(p.hidden)continue;const o=this._offsets(p);
+  _draw(prog,id){const gl=this.gl;for(const p of this.parts){if(p.hidden)continue;if(id&&p.detail)continue;const o=this._offsets(p);
       // Baked parts live in the model's box; a rebuilt part carries its own (the
       // plug uses millimetres directly, so its small features survive).
       const mn=p.mn||this.model.mn,sz=p.sz||this.model.sz;gl.uniform3f(prog.u.uMin,mn[0],mn[1],mn[2]);gl.uniform3f(prog.u.uSize,sz[0],sz[1],sz[2]);
