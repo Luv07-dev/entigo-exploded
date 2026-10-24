@@ -24,10 +24,15 @@ function packNormal(x, y, z) {
   let u = x / d;
   let v = y / d;
   if (z < 0) {
+    // Both folded values have to come from the original pair: writing u first
+    // and then folding with the new u rotated the normals on the whole lower
+    // half of the cable, which shaded as a torn seam along one side.
     const su = u < 0 ? -1 : 1;
     const sv = v < 0 ? -1 : 1;
-    u = (1 - Math.abs(v)) * su;
-    v = (1 - Math.abs(u)) * sv;
+    const fu = (1 - Math.abs(v)) * su;
+    const fv = (1 - Math.abs(u)) * sv;
+    u = fu;
+    v = fv;
   }
   const q = (n) => Math.max(-127, Math.min(127, Math.round(n * 127)));
   return [q(u), q(v)];

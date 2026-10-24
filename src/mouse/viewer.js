@@ -152,7 +152,16 @@ class EntigoMouseViewer{
   _uploadMesh(p,mesh){
     const gl=this.gl;const vao=gl.createVertexArray();gl.bindVertexArray(vao);
     const bp=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bp);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
-    const bn=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bn);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.STATIC_DRAW);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.BYTE,true,0,0);
+    // cord.js and plug.js pack normals two-to-a-vertex in the same octahedral
+    // form as the baked scans, and the shader reads three bytes. Uploading the
+    // pairs as if they were xyz sheared every normal by a third of a vertex: the
+    // rebuilt cable came out in torn, black facets while the baked parts around
+    // it were smooth. Unpack them here, exactly as `load` does for the scans.
+    const nv=mesh.positions.length/3,pn=mesh.normals,un=new Int8Array(nv*3);
+    for(let j=0;j<nv;j++){let u=pn[j*2]/127,w=pn[j*2+1]/127;const z=1-Math.abs(u)-Math.abs(w);let x=u,y=w;
+      if(z<0){x=(1-Math.abs(w))*(u>=0?1:-1);y=(1-Math.abs(u))*(w>=0?1:-1)}
+      const l=Math.hypot(x,y,z)||1;un[j*3]=Math.round(x/l*127);un[j*3+1]=Math.round(y/l*127);un[j*3+2]=Math.round(z/l*127)}
+    const bn=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bn);gl.bufferData(gl.ARRAY_BUFFER,un,gl.STATIC_DRAW);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.BYTE,true,0,0);
     const bi=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,bi);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.indices,gl.STATIC_DRAW);
     gl.bindVertexArray(null);gl.deleteVertexArray(p.vao);
     if(p.buffers)for(const b of p.buffers)gl.deleteBuffer(b);
