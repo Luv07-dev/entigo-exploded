@@ -168,7 +168,7 @@ const KEYBOARD_COPY: Array<[RegExp, Copy]> = [
   [/switch springs/i, { material: "steelBrushed", use: "Steel coil.", summary: "A spring that pushes each key back up.",
     detail: "In a Romer-G switch the spring sits around the centre of the slider and returns it after a press. Springs here are drawn at each switch.", connects: "Sits under the slider in the switch housing." }],
   [/legends/i, { material: "plasticClear", use: "Light-through printed legends.", summary: "The letters, numbers and symbols on the caps.",
-    detail: "Taken from the scan's own legend texture, so each key shows the same character as the scanned keyboard. They glow when the keyboard is lit.", connects: "Printed on the top of each keycap." }],
+    detail: "Drawn as crisp vector lettering from each key's measured position on the scan, so the characters stay sharp at any zoom instead of blurring. They glow when the keyboard is lit.", connects: "Printed on the top of each keycap." }],
   [/keycaps/i, { material: "plasticShell", use: "PBT plastic.", summary: "The caps you press.",
     detail: "Each cap clips on a stem. Caps are sculpted so each row has its own height and tilt. The Huntsman Mini's caps are described as double-shot PBT.", connects: "Clips onto a switch stem." }],
   [/usb-c cable|usb cable/i, { material: "nylonBraid", use: "Copper wires in a braided jacket.", summary: "The cable to the computer.",

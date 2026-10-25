@@ -4,6 +4,7 @@
 import { buildUsbPlug, buildPlugOvermold } from './plug.js';
 import { buildCord } from './cord.js';
 import { buildLogitechDetails } from './keyboard-details.js';
+import { buildKeyboardLegends, KEYBOARD_LEGENDS } from './legends.js';
 const VS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor;
@@ -123,7 +124,7 @@ class EntigoMouseViewer{
     // itself: if either helper throws, the mouse still has to render with what
     // the scan gave it. Before this guard, one typo in either helper blanked
     // every scanned mouse on the site.
-    for(const fix of [()=>this._upgradePlug(),()=>this._upgradeCord()]){
+    for(const fix of [()=>this._upgradePlug(),()=>this._upgradeCord(),()=>this._upgradeLegends()]){
       try{fix()}catch(err){console.warn('[entigo] part upgrade skipped',err)}
     }
     this.dist=model.fitDist||260;this.target=model.target||[0,20,0];if(model.view){this.yaw=model.view[0];this.pitch=model.view[1]}this._dirty=true;return this}
@@ -224,6 +225,25 @@ class EntigoMouseViewer{
     add('Status indicator bezels',details.bezels,{c:[0.018,0.02,0.018],m:0,r:0.35,cc:0.35,e:[0,0,0],es:0});
     // The Carbon's status lamps are red, like its key backlight.
     add('Status indicators',details.lenses,{c:[0.5,0.02,0.01],m:0,r:0.25,cc:0.5,e:[1,0.025,0.015],es:3.2});
+  }
+  /**
+   * Replace the scan's baked legend decal with generated lettering.
+   *
+   * Both keyboards carry their letters as photogrammetry mesh: a few hundred
+   * triangles per key, which go lumpy the moment you zoom in. The replacement
+   * is the single-stroke font in legends.js, laid out from the same measured
+   * key positions, so each character is a crisp extruded plate on the cap. It
+   * keeps the part's own material — white on the G413, Razer green on the Mini
+   * — and its explode vector, so the letters still lift off as their own layer.
+   */
+  _upgradeLegends(){
+    const part=this.parts.find(p=>/^Keycap legends$/i.test(p.name));
+    const layout=this.model&&KEYBOARD_LEGENDS[this.model.id];
+    if(!part||!layout)return;
+    const mesh=buildKeyboardLegends(layout,this.model.id);
+    if(!mesh.indices.length)return;
+    this._uploadMesh(part,mesh);
+    this._dirty=true;
   }
   setExplode(t){this.explode=Math.max(0,Math.min(1,t));this._dirty=true}
   /** Slower, eased explode for a one-off jump (a button, a deep link). */
