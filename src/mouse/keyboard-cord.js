@@ -11,6 +11,7 @@
  * Everything is in model millimetres, as plain triangles, like cord.js.
  */
 import { USB_A_PLUG } from "../lib/usb-a-plug";
+import { PLUG_BOOT } from "./plug.js";
 
 /* -------------------------------------------------------------------------- */
 /*  Mesh                                                                      */
@@ -190,13 +191,15 @@ function sweep(path, radius, sides) {
 /* -------------------------------------------------------------------------- */
 
 export const KEYBOARD_CORD = {
-  radius: 2.2,
+  // A real keyboard cable is 3.8 mm over the braid. The scans model a 4.4 mm
+  // one, which at this size reads as hose rather than cable.
+  radius: 1.9,
   // The moulded boot around the plug is taller than the sleeve, so the sleeve
   // has to ride a little above the desk for the boot to be able to sit on it.
   plugBottom: 0.6,
   lead: 20,
-  bootBody: 10,
-  bootTaper: 9,
+  bootBody: PLUG_BOOT.body,
+  bootTaper: PLUG_BOOT.taper,
 };
 
 /**
@@ -216,9 +219,10 @@ export function buildKeyboardCord({ exit, rear, shellBox, boardWidth = 440 }) {
   const radius = KEYBOARD_CORD.radius;
   // The cable centreline resting on the desk, and the height it rides at while
   // it comes in over the coil on its way to the middle. The coil itself is flat,
-  // so the crossing has the same clearance at every lap.
-  const desk = radius + 0.12;
-  const bridge = desk + 2 * radius + 1.2;
+  // so the crossing has the same clearance at every lap — just enough to keep
+  // the two surfaces apart, so the loose end looks laid on the coil, not above it.
+  const desk = radius + 0.16;
+  const bridge = desk + 2 * radius + 0.55;
 
   const centerX = (shellBox.min[0] + shellBox.max[0]) / 2;
   const oldMouthZ = shellBox.min[2];
@@ -261,23 +265,40 @@ export function buildKeyboardCord({ exit, rear, shellBox, boardWidth = 440 }) {
   // The spiral: it starts at the inner end, at the height the lead arrives at,
   // and settles onto the desk over its first lap — inside its own hole, so
   // nothing is underneath it while it drops. Then two flat laps outward.
-  const N = Math.ceil(turns * 34);
-  const settle = 0.2;
+  const N = Math.ceil(turns * 40);
+  // Spread the drop over most of a lap, so the cable eases onto the desk instead
+  // of kinking where the lead meets the coil.
+  const settle = 0.32;
   for (let i = 0; i <= N; i += 1) {
     const k = i / N;
     const ang = -Math.PI * 2 * turns * k;
-    const rr = mix(r0, r1, k);
     const t = Math.max(0, Math.min(1, k / settle));
-    const y = bridge + (desk - bridge) * (t * t * (3 - 2 * t));
+    const ease = t * t * (3 - 2 * t);
+    // A little hand-coiled wobble: no real cable laps itself at a constant
+    // radius on a perfectly flat plane. It is far too small to close a gap.
+    const rr = mix(r0, r1, k) * (1 + 0.03 * Math.sin(2.4 * ang + 0.9));
+    const lift = 0.3 * (0.5 + 0.5 * Math.sin(1.9 * ang + 1.3)) * ease;
+    const y = bridge + (desk - bridge) * ease + lift;
     points.push([coilX + rr * Math.cos(ang), y, coilZ + rr * Math.sin(ang)]);
   }
 
-  // Off the rim, clear of the coil, then back and across into the boot.
+  // Off the rim, then one long bend back onto the plug's axis: the sideways
+  // shift and the small rise to the sleeve are both eased over the whole run,
+  // and the last stretch is dead straight, so the cable enters the boot true
+  // instead of kinking at its mouth the way a hand-bent wire does.
   const outX = coilX + r1;
-  points.push([outX, desk, coilZ - 14]);
-  points.push([mix(outX, centerX, 0.55), desk + 0.3, mix(coilZ - 14, bootRear, 0.45)]);
-  points.push([centerX, plugY, bootRear + 20]);
-  points.push([centerX, plugY, bootRear + 5]);
+  const tailStart = coilZ - 8;
+  const tailEnd = bootRear + 16;
+  const run = tailStart - tailEnd;
+  for (const t of [0.18, 0.42, 0.66, 0.87]) {
+    const e = t * t * (3 - 2 * t);
+    points.push([
+      centerX + (outX - centerX) * (1 - e),
+      desk + (plugY - desk) * e,
+      tailStart - run * t,
+    ]);
+  }
+  points.push([centerX, plugY, bootRear + 6]);
   points.push([centerX, plugY, bootRear - 1.5]);
 
   const path = smoothPath(points, 2.5);

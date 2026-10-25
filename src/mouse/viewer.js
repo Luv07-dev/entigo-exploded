@@ -169,6 +169,9 @@ class EntigoMouseViewer{
       if(p.box)p.box={min:[p.box.min[0]+dx,p.box.min[1]+dy,p.box.min[2]+dz],max:[p.box.max[0]+dx,p.box.max[1]+dy,p.box.max[2]+dz]};
       if(p.center)p.center=[p.center[0]+dx,p.center[1]+dy,p.center[2]+dz];
     }
+    // A braided sleeve, not an extruded pipe: the baked cable was one notch too
+    // glossy, which is most of why a rebuilt cord reads as rigid plastic.
+    cable.mat={c:[0.026,0.026,0.03],m:0,r:0.8,cc:0,e:[0,0,0],es:0};
     this._uploadMesh(cable,cord.cable);
     cable.box=cord.box;
     // The label for the cable points at the coil, which is where the part now is.

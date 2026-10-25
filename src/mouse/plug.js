@@ -404,16 +404,22 @@ function circle(radius, segments = 10) {
  * `centerY` is the middle of the sleeve's section and `cableY` the middle of the
  * cable at the back of the boot; both are in model millimetres.
  */
+/** The boot's two lengths, so a caller that has to meet the cable at its back
+ * face knows where that face is without guessing. */
+export const PLUG_BOOT = { body: 7.5, taper: 12.5 };
+
 export function buildPlugOvermold({
   backZ,
   centerX,
   centerY,
   cableY = centerY,
   cableRadius = 2.2,
-  width = USB_A_PLUG.width + 1.2,
-  height = USB_A_PLUG.height + 1.1,
-  bodyLength = 10,
-  taperLength = 9,
+  // Just proud of the sleeve on each side: a moulded boot is a strain relief,
+  // not a lump, and the old +1.2 / +1.1 read as a bulb behind the plug.
+  width = USB_A_PLUG.width + 0.7,
+  height = USB_A_PLUG.height + 0.5,
+  bodyLength = PLUG_BOOT.body,
+  taperLength = PLUG_BOOT.taper,
 }) {
   const body = roundedRect(width, height, Math.min(width, height) * 0.42, 6);
   // Same point count and corner order as the body, so the loft pairs point for
