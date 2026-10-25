@@ -313,8 +313,6 @@ function PartDetails({
   step,
   total,
   onClose,
-  onIsolate,
-  isolating,
   onPrev,
   onNext,
 }: {
@@ -323,8 +321,6 @@ function PartDetails({
   step: number;
   total: number;
   onClose: () => void;
-  onIsolate: () => void;
-  isolating: boolean;
   onPrev: () => void;
   onNext: () => void;
 }) {
@@ -401,19 +397,9 @@ function PartDetails({
           <DetailRow label="Device">{device.name}</DetailRow>
         </dl>
 
+        {/* Isolate lives in the top bar with Solid and X-ray, so the details
+            panel carries only the way through the list. */}
         <div className="mt-5 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={onIsolate}
-            className="mono rounded-md px-3 py-2 text-[10px] uppercase tracking-wider"
-            style={{
-              border: `1px solid ${isolating ? "var(--accent-live)" : "var(--hairline-strong)"}`,
-              background: isolating ? "rgba(91,157,255,0.1)" : "transparent",
-              color: isolating ? "var(--accent-live)" : "#fff",
-            }}
-          >
-            {isolating ? "Stop isolating" : "Isolate this part"}
-          </button>
           <button
             type="button"
             onClick={onPrev}
@@ -810,6 +796,13 @@ export default function Explorer() {
    */
   const [exportAnchor, setExportAnchor] = useState<{ left: number; top: number } | null>(null);
   const exportButtonRef = useRef<HTMLSpanElement | null>(null);
+  /*
+   * The quiz panel opens directly under its own button, measured at click time
+   * for the same reason the export menu is: the toolbar scrolls sideways on a
+   * narrow screen, so a fixed corner is the wrong corner.
+   */
+  const [quizAnchor, setQuizAnchor] = useState<{ left: number; top: number } | null>(null);
+  const quizButtonRef = useRef<HTMLSpanElement | null>(null);
   const stageHostRef = useRef<HTMLDivElement | null>(null);
   const hasSlide = useMemo(
     () => Boolean(device?.parts.some((part) => part.id === "slider-button")),
@@ -850,6 +843,7 @@ export default function Explorer() {
       setExportOpen(false);
       return;
     }
+    setQuizOpen(false);
     const rect = exportButtonRef.current?.getBoundingClientRect();
     const width = 248;
     setExportAnchor(
@@ -861,6 +855,27 @@ export default function Explorer() {
         : null,
     );
     setExportOpen(true);
+  };
+
+  /** Open the quiz beneath its toolbar button, or put it away. */
+  const toggleQuiz = () => {
+    if (quizOpen) {
+      setQuizOpen(false);
+      return;
+    }
+    const rect = quizButtonRef.current?.getBoundingClientRect();
+    const width = 330;
+    setQuizAnchor(
+      rect
+        ? {
+            left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+            top: rect.bottom + 6,
+          }
+        : null,
+    );
+    setDiagnosisId(null);
+    setExportOpen(false);
+    setQuizOpen(true);
   };
 
   // The confirmation under the toolbar is a glance, not a log entry.
@@ -1051,8 +1066,6 @@ export default function Explorer() {
       step={selectedIndex}
       total={orderedParts.length}
       onClose={() => setSelectedId(null)}
-      onIsolate={() => setIsolate((prev) => !prev)}
-      isolating={isolate}
       onPrev={() => {
         const prev = orderedParts[(selectedIndex - 2 + orderedParts.length) % orderedParts.length];
         focusPart(prev.id);
@@ -1179,16 +1192,15 @@ export default function Explorer() {
             * sheet: it is a view of the device like any other, and every live
             * device has its own set of questions.
             */}
-          <ToolButton
-            active={quizOpen}
-            onClick={() => {
-              setDiagnosisId(null);
-              setQuizOpen((prev) => !prev);
-            }}
-            title="Test what you know about this device"
-          >
-            Quiz
-          </ToolButton>
+          <span ref={quizButtonRef} className="flex shrink-0">
+            <ToolButton
+              active={quizOpen}
+              onClick={toggleQuiz}
+              title="Test what you know about this device"
+            >
+              Quiz
+            </ToolButton>
+          </span>
           <span ref={exportButtonRef} className="flex shrink-0">
             <ToolButton
               active={exportOpen}
@@ -1640,8 +1652,10 @@ export default function Explorer() {
           {/* The device's own quiz, on the stage beside the model. */}
           {quizOpen && quizQuestions.length > 0 && (
             <div
-              className="absolute right-4 top-16 z-30 flex max-h-[min(72%,540px)] w-[330px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl"
+              className="fixed z-40 flex max-h-[calc(100vh-7rem)] w-[330px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl"
               style={{
+                left: quizAnchor?.left ?? 12,
+                top: quizAnchor?.top ?? 56,
                 border: "1px solid var(--hairline)",
                 background: "rgba(8,9,11,0.96)",
                 boxShadow: "0 24px 60px rgba(0,0,0,0.6)",
@@ -1876,8 +1890,6 @@ export default function Explorer() {
               setSelectedId(null);
               setSheetSnap(0);
             }}
-            onIsolate={() => setIsolate((prev) => !prev)}
-            isolating={isolate}
             onPrev={() => {
               const prev = orderedParts[(selectedIndex - 2 + orderedParts.length) % orderedParts.length];
               focusPart(prev.id);
