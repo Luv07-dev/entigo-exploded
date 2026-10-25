@@ -9,8 +9,11 @@
  * boot's and the plug's positions in the scan, and the cable is a real swept
  * tube rather than a shifted copy of the baked one.
  *
- * Plain triangle data, like plug.js: no three, no textures.
+ * Plain triangle data, like plug.js: no three, no textures. The path and the
+ * swept tube come from cable.js, which the keyboard cord shares — both cords
+ * are the same cable with a coil in the middle.
  */
+import { coilPoints, smoothPath, sweep } from "./cable.js";
 /* -------------------------------------------------------------------------- */
 /*  Mesh builder                                                              */
 /* -------------------------------------------------------------------------- */
@@ -224,77 +227,47 @@ export function buildCord({ bootBox, shellBox, overmoldBox, centreX }) {
   }
   const overmold = loft(overmoldRings, centreX);
 
-  /* ---- the cable: a cubic between the overmould and the boot ---- */
-  const startZ = rearZ - 0.3;
-  const endZ = bootBox.min[2] + 0.4;
-  const p0 = [centreX, plugY, startZ];
-  const p3 = [centreX, bootY, endZ];
-  const span = endZ - startZ;
-  const sag = Math.min(4.2, Math.max(2.2, Math.abs(bootY - plugY) * 0.55 + 1.6));
-  const p1 = [centreX, plugY - sag * 0.7, startZ + span * 0.38];
-  const p2 = [centreX, bootY - sag, startZ + span * 0.72];
-
-  const cubic = (t) => {
-    const u = 1 - t;
-    return [
-      u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
-      u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1],
-      u * u * u * p0[2] + 3 * u * u * t * p1[2] + 3 * u * t * t * p2[2] + t * t * t * p3[2],
-    ];
-  };
-
-  const cableMesh = mesh();
-  const SIDES = 14;
-  const STATIONS = 34;
+  /* ---- the cable: out of the boot, onto the desk, round a coil, to the plug ---- */
   const radius = 1.85;
-  const rings = [];
-  for (let i = 0; i <= STATIONS; i += 1) {
-    const t = i / STATIONS;
-    const p = cubic(t);
-    const ahead = cubic(Math.min(1, t + 0.01));
-    const behind = cubic(Math.max(0, t - 0.01));
-    const dir = [ahead[0] - behind[0], ahead[1] - behind[1], ahead[2] - behind[2]];
-    const dl = Math.hypot(...dir) || 1;
-    const d = dir.map((v) => v / dl);
-    // The curve stays in the YZ plane, so the ring's first axis is X: that makes
-    // the seam a consistent line down one side, as a moulded cable has.
-    const u = [1, 0, 0];
-    const v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
-    const points = [];
-    for (let s = 0; s < SIDES; s += 1) {
-      const a = (s / SIDES) * Math.PI * 2;
-      const ca = Math.cos(a);
-      const sa = Math.sin(a);
-      points.push({
-        p: [p[0] + u[0] * ca * radius + v[0] * sa * radius,
-            p[1] + u[1] * ca * radius + v[1] * sa * radius,
-            p[2] + u[2] * ca * radius + v[2] * sa * radius],
-        n: [u[0] * ca + v[0] * sa, u[1] * ca + v[1] * sa, u[2] * ca + v[2] * sa],
-      });
-    }
-    rings.push(points);
+  const desk = radius + 0.16;
+  const bridge = desk + 2 * radius + 0.55;
+  // The mice get the same coil the keyboards do: a flat spiral lying on the
+  // desk, entered over the top and left from the rim. It has to fit between the
+  // boot at the mouse's nose and the overmould behind the plug, so the coil is
+  // sized from that run — and the plug itself never has to move for it.
+  const run = bootBox.min[2] - rearZ;
+  const r1 = Math.max(15, Math.min(21, run * 0.21));
+  const pitch = 6.2;
+  const r0 = r1 - 2 * pitch;
+  const turns = 2;
+  const coilZ = bootBox.min[2] - 13 - r1;
+  // The coil sits where its inner end lines up with the cable's exit, so the
+  // lead runs straight in instead of stepping sideways.
+  const coilX = centreX - r0;
+  const points = [
+    [centreX, bootY, bootBox.max[2] - 2],
+    [centreX, bootY, bootBox.min[2] - 3],
+    [centreX, (bootY + bridge) / 2, (bootBox.min[2] + coilZ + r1) / 2],
+    [centreX, bridge, coilZ + r1 + 2],
+  ];
+  points.push(...coilPoints({ centre: [coilX, 0, coilZ], r0, r1, turns, from: bridge, to: desk }));
+  // Off the rim, then one eased bend back onto the plug's axis, straight in.
+  const outX = coilX + r1;
+  const tailStart = coilZ - 8;
+  const tailEnd = rearZ + 10;
+  const tailRun = tailStart - tailEnd;
+  for (const t of [0.18, 0.42, 0.66, 0.87]) {
+    const e = t * t * (3 - 2 * t);
+    points.push([
+      centreX + (outX - centreX) * (1 - e),
+      desk + (plugY - desk) * e,
+      tailStart - tailRun * t,
+    ]);
   }
-  for (let i = 0; i < rings.length - 1; i += 1) {
-    for (let s = 0; s < SIDES; s += 1) {
-      const t = (s + 1) % SIDES;
-      const A = rings[i];
-      const B = rings[i + 1];
-      cableMesh.quad(A[s].p, A[t].p, B[t].p, B[s].p, A[s].n, A[t].n, B[t].n, B[s].n);
-    }
-  }
-  // End discs, so the cable is not a pipe when seen head-on.
-  for (const [ring, nz] of [[rings[0], -1], [rings[rings.length - 1], 1]]) {
-    const centre = [
-      ring.reduce((s, q) => s + q.p[0], 0) / SIDES,
-      ring.reduce((s, q) => s + q.p[1], 0) / SIDES,
-      ring.reduce((s, q) => s + q.p[2], 0) / SIDES,
-    ];
-    for (let s = 0; s < SIDES; s += 1) {
-      const t = (s + 1) % SIDES;
-      cableMesh.tri(centre, ring[s].p, ring[t].p, [0, 0, nz]);
-    }
-  }
-  const cable = cableMesh.done();
+  points.push([centreX, plugY, rearZ + 4]);
+  points.push([centreX, plugY, rearZ - 0.3]);
+  const path = smoothPath(points, 2.2);
+  const cable = sweep(path, radius, 12);
 
   /* ---- the boot at the mouse: a flared sleeve that grips the cable ---- */
   const bootFront = bootBox.min[2];
@@ -318,6 +291,7 @@ export function buildCord({ bootBox, shellBox, overmoldBox, centreX }) {
   return {
     boot,
     cable,
+    path,
     overmold,
     bounds: {
       boot: { y: bootY, z0: bootFront, z1: bootRear },
