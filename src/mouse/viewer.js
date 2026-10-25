@@ -3,6 +3,7 @@
 'use strict';
 import { buildUsbPlug, buildPlugOvermold } from './plug.js';
 import { buildCord } from './cord.js';
+import { buildKeyboardCord } from './keyboard-cord.js';
 import { buildLogitechDetails } from './keyboard-details.js';
 import { buildKeyboardLegends, KEYBOARD_LEGENDS } from './legends.js';
 const VS=`#version 300 es
@@ -124,11 +125,56 @@ class EntigoMouseViewer{
     // itself: if either helper throws, the mouse still has to render with what
     // the scan gave it. Before this guard, one typo in either helper blanked
     // every scanned mouse on the site.
-    for(const fix of [()=>this._upgradePlug(),()=>this._upgradeCord(),()=>this._upgradeLegends()]){
+    // The keyboard cord runs first: it also moves the plug to the end of the new
+    // cable, and `_upgradePlug` then rebuilds the plug where it landed.
+    for(const fix of [()=>this._upgradeKeyboardCord(),()=>this._upgradePlug(),()=>this._upgradeCord(),()=>this._upgradeLegends()]){
       try{fix()}catch(err){console.warn('[entigo] part upgrade skipped',err)}
     }
     this.dist=model.fitDist||260;this.target=model.target||[0,20,0];if(model.view){this.yaw=model.view[0];this.pitch=model.view[1]}this._dirty=true;return this}
   dispose(){const gl=this.gl;for(const p of this.parts){gl.deleteVertexArray(p.vao);if(p.buffers)for(const b of p.buffers)gl.deleteBuffer(b)}this.parts=[]}
+  /**
+   * Rebuild a keyboard's cord as one long cable: out of the case, down to the
+   * desk, around a flat spiral and back out to the plug.
+   *
+   * The scans model a cable that runs almost straight to its plug, which on a
+   * 445 mm board reads as a stub. The new cable is longer than the board is deep
+   * and lies coiled behind it, the way one is stored. It also moves the plug:
+   * the sleeve, tongue and pads shift together to wherever the cable ends, so
+   * `_upgradePlug` rebuilds them on the new mouth instead of in mid-air.
+   */
+  _upgradeKeyboardCord(){
+    const find=n=>this.parts.find(p=>p.name===n);
+    // A mouse cord belongs to cord.js, which knows about its boot and overmould.
+    if(find('Cable strain relief'))return;
+    const cable=find('USB cable')||find('USB-C cable');
+    const shell=find('USB-A connector shell'),tongue=find('USB-A tongue'),contacts=find('USB-A gold contacts');
+    const board=find('Bottom case')||find('Aluminium top plate')||find('Top plate');
+    if(!cable||!cable.box||!shell||!shell.box||!shell.box.min||!board||!board.box)return;
+    // A detachable cable starts at the socket it is plugged into; a captive one
+    // just inside the back wall, at the height the scan's cable leaves at.
+    const socket=find('USB-C socket');
+    const rear=board.box.min[2];
+    const radius=2.2;
+    const cableMidY=(cable.box.min[1]+cable.box.max[1])/2;
+    const exit=socket&&socket.box
+      ?{x:(socket.box.min[0]+socket.box.max[0])/2,y:(socket.box.min[1]+socket.box.max[1])/2,z:socket.box.min[2]}
+      :{x:(cable.box.min[0]+cable.box.max[0])/2,y:Math.min(cableMidY,board.box.max[1]-radius-1),z:rear+4};
+    const cord=buildKeyboardCord({exit,rear,shellBox:shell.box,boardWidth:this.model.sz[0]});
+    // Shift the plug to the end of the cable. Only its placement moves; the
+    // sleeve, tongue and pads are rebuilt from this box a moment later.
+    const oldX=(shell.box.min[0]+shell.box.max[0])/2;
+    const dx=cord.plug.centerX-oldX,dy=cord.plug.bottomY-shell.box.min[1],dz=cord.plug.mouthZ-shell.box.min[2];
+    for(const p of [shell,tongue,contacts]){
+      if(!p)continue;
+      if(p.box)p.box={min:[p.box.min[0]+dx,p.box.min[1]+dy,p.box.min[2]+dz],max:[p.box.max[0]+dx,p.box.max[1]+dy,p.box.max[2]+dz]};
+      if(p.center)p.center=[p.center[0]+dx,p.center[1]+dy,p.center[2]+dz];
+    }
+    this._uploadMesh(cable,cord.cable);
+    cable.box=cord.box;
+    // The label for the cable points at the coil, which is where the part now is.
+    cable.center=[cord.coil.x,cord.coil.y,cord.coil.z];
+    this._dirty=true;
+  }
   /**
    * Replace the baked Type-A plug with the same folded sleeve, tongue and pads the
    * drives use. The baked parts are kept in place — same names, groups, explode
@@ -141,10 +187,11 @@ class EntigoMouseViewer{
     if(!shell||!tongue||!contacts||!shell.box)return;
     const b=shell.box;
     // A mouse's plug is rebuilt on the model's centreline, because its cable
-    // leaves the boot there. A keyboard's cable is modelled in place at its own
-    // offset — the Razer's plug sits 73 mm left of the model centre — so its
-    // plug is rebuilt in the box it already occupies instead. That keeps the
-    // detailed shell, tongue and pads, and keeps it on the end of the cable.
+    // leaves the boot there. A keyboard's cable is modelled at its own offset —
+    // the Razer's plug sits 73 mm left of the model centre — so its plug is
+    // rebuilt in the box it occupies. That box has just been moved by
+    // `_upgradeKeyboardCord` to the end of the new coiled cable, so the detailed
+    // shell, tongue and pads land on the end of the cable rather than mid-air.
     const keyboard=!find('Cable strain relief');
     // On the model's centreline, not on the baked plug's: every scan puts its
     // plug about eleven millimetres to one side, and a mouse's cord does not.
