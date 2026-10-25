@@ -3,7 +3,7 @@
 'use strict';
 import { buildUsbPlug, buildPlugOvermold } from './plug.js';
 import { buildCord } from './cord.js';
-import { buildKeyboardCord } from './keyboard-cord.js';
+import { buildKeyboardCord, KEYBOARD_CORD } from './keyboard-cord.js';
 import { buildLogitechDetails } from './keyboard-details.js';
 import { buildKeyboardLegends, KEYBOARD_LEGENDS } from './legends.js';
 const VS=`#version 300 es
@@ -220,10 +220,12 @@ class EntigoMouseViewer{
     // not in the teardown list and not pickable, and it follows the plug shell
     // so hiding or isolating that part hides the boot with it.
     if(keyboard){
-      const cable=find('USB cable')||find('USB-C cable');
-      const radius=cable&&cable.box?Math.min((cable.box.max[0]-cable.box.min[0])/2,(cable.box.max[1]-cable.box.min[1])/2):2.2;
+      // The neck is the cable's own radius, not the scan's: a keyboard's baked
+      // cable part carries its moulded strain relief, so its bounding box is
+      // 13 mm across on the Razer. Sizing the boot off that put an 8.8 mm knob
+      // on the back of the plug with a 3.8 mm cable coming out of it.
       const cy=(b.min[1]+b.max[1])/2;
-      const over=buildPlugOvermold({backZ:b.max[2],centerX,centerY:cy,cableY:cy-0.08,cableRadius:radius});
+      const over=buildPlugOvermold({backZ:b.max[2],centerX,centerY:cy,cableY:cy,cableRadius:KEYBOARD_CORD.radius});
       const detail={name:'USB-A plug overmold',group:'cable',mat:{c:[0.025,0.025,0.029],m:0,r:0.6,cc:0.14,e:[0,0,0],es:0},off:shell.off,delay:shell.delay,detail:true,follows:'USB-A connector shell',hidden:false,id:this.parts.length,center:[centerX,cy,b.max[2]+9],vao:null,buffers:null};
       this._uploadMesh(detail,over);this.parts.push(detail);
     }

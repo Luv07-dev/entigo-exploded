@@ -424,7 +424,9 @@ export function buildPlugOvermold({
   const body = roundedRect(width, height, Math.min(width, height) * 0.42, 6);
   // Same point count and corner order as the body, so the loft pairs point for
   // point; a finer circle would not blend with a coarser rounded rect.
-  const neck = circle(cableRadius + 0.14, 6);
+  // Just over the cable, not a collar around it: a bigger lip leaves a ring the
+  // cable is visibly threaded through instead of moulded into.
+  const neck = circle(cableRadius + 0.06, 6);
   const z0 = backZ - 0.25;
   const z1 = z0 + bodyLength;
   const z2 = z1 + taperLength;

@@ -127,10 +127,21 @@ const circle = (radius, segments = 6) =>
 /**
  * Loft a list of rings into a closed surface. Each ring is `{ z, cy, ring }` in
  * model millimetres; every ring must have the same number of points.
+ *
+ * `inner` gives, for the first and the last ring, the radius of the hole to
+ * leave around the cable (0 closes the end with a disc). A boot whose taper
+ * stops dead in a flat disc around a thinner cable reads as a washer pushed
+ * onto it; ending the ring at the cable's own radius, with a hairline annulus,
+ * lets the moulding grow out of the cable instead.
  */
-function loft(rings, centreX) {
+function loft(rings, centreX, inner = [0, 0]) {
   const m = mesh();
   const at = (ring, p) => [centreX + p.x, ring.cy + p.y, ring.z];
+  // The same point pulled in to `r` from the ring's centre, for the annulus.
+  const holeAt = (ring, p, r) => {
+    const l = Math.hypot(p.x, p.y) || 1;
+    return [centreX + (p.x / l) * r, ring.cy + (p.y / l) * r, ring.z];
+  };
   for (let s = 0; s < rings.length - 1; s += 1) {
     const A = rings[s];
     const B = rings[s + 1];
@@ -152,20 +163,24 @@ function loft(rings, centreX) {
       );
     }
   }
-  // End caps: a fan from the centre of the first and the last ring.
-  const cap = (ring, nz) => {
+  // End caps: a disc, or an annulus out to the cable when the cable leaves here.
+  const cap = (ring, nz, hole) => {
     for (let i = 0; i < ring.ring.length; i += 1) {
       const j = (i + 1) % ring.ring.length;
-      m.tri(
-        [centreX, ring.cy, ring.z],
-        at(ring, ring.ring[i]),
-        at(ring, ring.ring[j]),
-        [0, 0, nz],
-      );
+      const a = at(ring, ring.ring[i]);
+      const b = at(ring, ring.ring[j]);
+      if (hole > 0) {
+        m.quad(
+          holeAt(ring, ring.ring[i], hole), holeAt(ring, ring.ring[j], hole), b, a,
+          [0, 0, nz], [0, 0, nz], [0, 0, nz], [0, 0, nz],
+        );
+      } else {
+        m.tri([centreX, ring.cy, ring.z], a, b, [0, 0, nz]);
+      }
     }
   };
-  cap(rings[0], -1);
-  cap(rings[rings.length - 1], 1);
+  cap(rings[0], -1, inner[0]);
+  cap(rings[rings.length - 1], 1, inner[1]);
   return m.done();
 }
 
@@ -202,6 +217,7 @@ export function buildCord({ bootBox, shellBox, overmoldBox, centreX }) {
   const plugY = (shellBox.min[1] + shellBox.max[1]) / 2 - 0.1;
   const plugFrontZ = shellBox.min[2];
   const plugBackZ = shellBox.max[2];
+  const radius = 1.85;
 
   /* ---- the overmould: a rounded body, then a cone into the cable ---- */
   const bodyFront = plugBackZ - 0.15;
@@ -209,7 +225,9 @@ export function buildCord({ bootBox, shellBox, overmoldBox, centreX }) {
   const bodyRear = bodyFront + bodyLength;
   const rearZ = Math.min(overmoldBox.max[2], bodyRear + 8.5);
   const body = roundedRect(12.7, 5.7, 2.1, 6);
-  const neck = circle(2.1, 6);
+  // The neck is the cable's own diameter, not 2.1: the boot has to finish on the
+  // cable it is gripping, with nothing left over to read as a collar.
+  const neck = circle(radius + 0.14, 6);
 
   const overmoldRings = [];
   const stations = 9;
@@ -225,10 +243,9 @@ export function buildCord({ bootBox, shellBox, overmoldBox, centreX }) {
       ring: ring.map((p) => ({ ...p, x: p.x * scale, y: p.y * scale })),
     });
   }
-  const overmold = loft(overmoldRings, centreX);
+  const overmold = loft(overmoldRings, centreX, [0, radius - 0.06]);
 
   /* ---- the cable: out of the boot, onto the desk, round a coil, to the plug ---- */
-  const radius = 1.85;
   const desk = radius + 0.16;
   const bridge = desk + 2 * radius + 0.55;
   // The mice get the same coil the keyboards do: a flat spiral lying on the
@@ -279,14 +296,16 @@ export function buildCord({ bootBox, shellBox, overmoldBox, centreX }) {
     // Wide where it meets the shell, round where it meets the cable, with the
     // little flare at the shell end that a moulded strain relief has.
     const flare = Math.exp(-((t - 0.86) ** 2) / 0.012) * 0.55;
-    const r = lerp(2.15, 3.35, smooth(t)) + flare;
+    // It starts on the cable it is moulded onto and swells to the shell, so the
+    // sleeve grows out of the cord rather than being a sleeve pushed over it.
+    const r = lerp(radius + 0.16, 3.35, smooth(t)) + flare;
     bootRings.push({
       z: lerp(bootFront, bootRear, t),
       cy: bootY,
       ring: circle(r, 6),
     });
   }
-  const boot = loft(bootRings, centreX);
+  const boot = loft(bootRings, centreX, [radius - 0.06, 0]);
 
   return {
     boot,
