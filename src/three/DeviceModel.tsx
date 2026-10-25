@@ -188,6 +188,34 @@ export function DeviceModel({
   const cap = useMemo(() => createSpringState(mechanism?.cap ?? 0), []);
   const slideIds = useMemo(() => new Set(mechanism?.slideIds ?? []), [mechanism?.slideIds]);
   const capIds = useMemo(() => new Set(mechanism?.capIds ?? []), [mechanism?.capIds]);
+  /**
+   * The parts soldered to the selected board: the chips, the contacts and the
+   * switch, so an isolated PCB keeps what makes it a board. Dropping everything
+   * else to a ghost is right for a casing — isolating the shell should show the
+   * shell — but the same rule on the PCB faded the controller, the flash and
+   * the silkscreen out of their own board and left a blank green rectangle.
+   */
+  const boardLit = useMemo(() => {
+    const ids = new Set<string>();
+    if (!isolate || !selectedId) return ids;
+    // The selected part is always lit — this set is only about who joins it.
+    ids.add(selectedId);
+    const board = device.parts.find((p) => p.id === selectedId);
+    if (!board || board.shape.kind !== "board") return ids;
+    const halfLength = board.shape.length / 2 + 2;
+    const halfWidth = board.shape.width / 2 + 2;
+    for (const part of device.parts) {
+      if (part.id === board.id) continue;
+      // The shell wraps the board rather than sitting on it.
+      if (/shell|casing|cap|clip|loop|frame/i.test(part.id)) continue;
+      if (Math.abs(part.position[0] - board.position[0]) > halfLength) continue;
+      if (Math.abs(part.position[2] - board.position[2]) > halfWidth) continue;
+      const lift = part.position[1] - board.position[1];
+      if (lift < -1 || lift > 8) continue;
+      ids.add(part.id);
+    }
+    return ids;
+  }, [device, selectedId, isolate]);
   const dragging = useRef<{ id: string; x: number } | null>(null);
 
   /**
@@ -364,7 +392,8 @@ export function DeviceModel({
       const highlight = clamp01(instance.highlight.value);
 
       // ---------- opacity: x-ray and isolate ----------
-      const dimmed = isolate && Boolean(selectedId) && !isSelected;
+      const dimmed =
+        isolate && Boolean(selectedId) && !boardLit.has(part.id);
       let opacityTarget = 1;
       if (xrayAmount > 0.001) {
         opacityTarget = isSelected ? 0.55 : dimmed ? 0.06 : 0.16;

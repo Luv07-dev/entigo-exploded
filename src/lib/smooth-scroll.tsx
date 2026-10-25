@@ -45,6 +45,15 @@ export function SmoothScroll({ enabled }: { enabled: boolean }) {
       wheelMultiplier: 1,
       touchMultiplier: 1.6,
       autoRaf: false,
+      /*
+       * Without this, a wheel event over any panel is swallowed: Lenis
+       * preventDefaults it to smooth-scroll the document, and on a page that
+       * does not scroll (the Explorer, the compare bench) nothing happens at
+       * all — so a parts list or a details sheet could only be moved by
+       * dragging its scrollbar. With it, a wheel over anything that can scroll
+       * is left to the browser, and a wheel over the page still smooth-scrolls.
+       */
+      allowNestedScroll: true,
     });
     instance = lenis;
 

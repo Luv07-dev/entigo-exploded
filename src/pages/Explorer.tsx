@@ -21,6 +21,7 @@ import {
   type DiagnosisResult,
 } from "@/lib/diagnose";
 import { downloadCanvasPng, downloadPartsCsv, downloadSpecCard } from "@/lib/downloads";
+import { buildQuiz } from "@/lib/quiz";
 import { DriveSearchPanelSlot } from "@/components/DriveSearchPanel";
 import { GoogleMark } from "@/components/GoogleMark";
 
@@ -785,6 +786,20 @@ export default function Explorer() {
   const [diagnosisTrail, setDiagnosisTrail] = useState<string[]>([]);
   const [exportOpen, setExportOpen] = useState(false);
   const [exported, setExported] = useState<string | null>(null);
+  /*
+   * The device's own quiz. The questions come from the model — its facts, its
+   * parts, its faults and its spec rows — so they are built once per device and
+   * never change under a half-finished attempt. The session state is only where
+   * you are, what you picked, and the score.
+   */
+  const quizQuestions = useMemo(
+    () => (device && device.status === "live" ? buildQuiz(device) : []),
+    [device],
+  );
+  const [quizOpen, setQuizOpen] = useState(false);
+  const [quizIndex, setQuizIndex] = useState(0);
+  const [quizPick, setQuizPick] = useState<number | null>(null);
+  const [quizScore, setQuizScore] = useState(0);
   /**
    * Where the export menu opens: directly under its own button.
    *
@@ -813,6 +828,10 @@ export default function Explorer() {
     setDiagnosisId(null);
     setDiagnosisTrail([]);
     setExportOpen(false);
+    setQuizOpen(false);
+    setQuizIndex(0);
+    setQuizPick(null);
+    setQuizScore(0);
   }, [device?.id]);
 
   useEffect(() => {
@@ -964,6 +983,24 @@ export default function Explorer() {
   const hiddenCount = hiddenIds.size;
 
   const diagnosis = diagnosisId ? DIAGNOSIS[diagnosisId] ?? null : null;
+
+  /* Where the quiz is, and what it is asking. */
+  const quizQuestion =
+    quizIndex < quizQuestions.length ? (quizQuestions[quizIndex] ?? null) : null;
+  const answerQuiz = (optionIndex: number) => {
+    if (quizPick !== null || !quizQuestion) return;
+    setQuizPick(optionIndex);
+    if (optionIndex === quizQuestion.answer) setQuizScore((score) => score + 1);
+  };
+  const nextQuiz = () => {
+    setQuizPick(null);
+    setQuizIndex((index) => index + 1);
+  };
+  const restartQuiz = () => {
+    setQuizIndex(0);
+    setQuizPick(null);
+    setQuizScore(0);
+  };
   const diagnosisResult: DiagnosisResult | null =
     diagnosis?.kind === "result" ? diagnosis : null;
   const diagnosisPart = diagnosisResult ? diagnosisPartId(diagnosisResult, device) : null;
@@ -1058,13 +1095,23 @@ export default function Explorer() {
           >
             X-ray
           </ToolButton>
+          {/*
+            * Isolate lives in the toolbar beside Solid and X-ray rather than
+            * only at the bottom of the details sheet, where it is below the
+            * fold and easy to miss. It stays live while a part is isolated so
+            * the same button puts everything back.
+            */}
           <ToolButton
             active={isolate}
-            disabled={!selectedId}
+            disabled={!selectedId && !isolate}
             onClick={() => setIsolate((prev) => !prev)}
-            title="Show only the selected part"
+            title={
+              selectedId
+                ? "Show only the selected part"
+                : "Pick a part from the list, then isolate it"
+            }
           >
-            Isolate
+            {isolate ? "Stop isolating" : "Isolate this part"}
           </ToolButton>
           {!device.model && (
             <>
@@ -1117,14 +1164,31 @@ export default function Explorer() {
           {!device.model && (
             <ToolButton
               active={diagnosisId !== null}
-              onClick={() =>
-                setDiagnosisId((prev) => (prev ? null : DIAGNOSIS_START))
-              }
+              onClick={() => {
+                // The two panels share the corner of the stage.
+                setQuizOpen(false);
+                setDiagnosisId((prev) => (prev ? null : DIAGNOSIS_START));
+              }}
               title="Work out which part is at fault"
             >
               Diagnose
             </ToolButton>
           )}
+          {/*
+            * The quiz sits with the other tools rather than in the details
+            * sheet: it is a view of the device like any other, and every live
+            * device has its own set of questions.
+            */}
+          <ToolButton
+            active={quizOpen}
+            onClick={() => {
+              setDiagnosisId(null);
+              setQuizOpen((prev) => !prev);
+            }}
+            title="Test what you know about this device"
+          >
+            Quiz
+          </ToolButton>
           <span ref={exportButtonRef} className="flex shrink-0">
             <ToolButton
               active={exportOpen}
@@ -1565,6 +1629,151 @@ export default function Explorer() {
                     setDiagnosisTrail([]);
                     setDiagnosisId(DIAGNOSIS_START);
                   }}
+                  className="mono text-[10px] uppercase tracking-wider text-white/60 transition-colors hover:text-white"
+                >
+                  Start over
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* The device's own quiz, on the stage beside the model. */}
+          {quizOpen && quizQuestions.length > 0 && (
+            <div
+              className="absolute right-4 top-16 z-30 flex max-h-[min(72%,540px)] w-[330px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl"
+              style={{
+                border: "1px solid var(--hairline)",
+                background: "rgba(8,9,11,0.96)",
+                boxShadow: "0 24px 60px rgba(0,0,0,0.6)",
+                backdropFilter: "blur(12px)",
+              }}
+            >
+              <div
+                className="flex shrink-0 items-center justify-between px-3 py-2"
+                style={{ borderBottom: "1px solid var(--hairline)" }}
+              >
+                <span className="label-mono" style={{ color: "var(--text-secondary)" }}>
+                  Quiz · {quizQuestions.length} questions
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setQuizOpen(false)}
+                  aria-label="Close the quiz"
+                  className="mono px-1 text-[13px] text-white/60 transition-colors hover:text-white"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3.5">
+                {!quizQuestion ? (
+                  <div className="flex flex-col gap-2.5">
+                    <span className="label-mono" style={{ color: "var(--accent-live)" }}>
+                      Score
+                    </span>
+                    <p className="text-[15px] font-medium text-white">
+                      {quizScore} of {quizQuestions.length} correct
+                    </p>
+                    <p
+                      className="text-[12px] leading-relaxed"
+                      style={{ color: "var(--text-secondary)" }}
+                    >
+                      {quizScore === quizQuestions.length
+                        ? "Every one — you know this device."
+                        : quizScore >= Math.ceil(quizQuestions.length * 0.7)
+                          ? "Solid run. The misses are worth another look in the parts list."
+                          : "Worth another pass — open the parts it named and read their panels."}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={restartQuiz}
+                      className="btn btn-primary btn-sm mt-1 self-start"
+                    >
+                      Take it again
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2.5">
+                    <span className="label-mono" style={{ color: "var(--text-tertiary)" }}>
+                      Question {quizIndex + 1} of {quizQuestions.length}
+                    </span>
+                    <p className="text-[13px] leading-snug text-white">{quizQuestion.prompt}</p>
+                    <div className="mt-1 flex flex-col gap-1.5">
+                      {quizQuestion.options.map((option, optionIndex) => {
+                        const chosen = quizPick === optionIndex;
+                        const correct = optionIndex === quizQuestion.answer;
+                        const revealed = quizPick !== null;
+                        const border =
+                          revealed && correct
+                            ? "var(--accent-live)"
+                            : revealed && chosen
+                              ? "#ff7a6b"
+                              : "var(--hairline)";
+                        return (
+                          <button
+                            key={option}
+                            type="button"
+                            disabled={revealed}
+                            onClick={() => answerQuiz(optionIndex)}
+                            className="rounded-md px-2.5 py-2 text-left text-[12px] transition-colors disabled:cursor-default hover:bg-white/10"
+                            style={{
+                              border: `1px solid ${border}`,
+                              background:
+                                revealed && correct
+                                  ? "rgba(91,157,255,0.1)"
+                                  : revealed && chosen
+                                    ? "rgba(255,122,107,0.1)"
+                                    : "transparent",
+                              color:
+                                revealed && !correct && !chosen
+                                  ? "var(--text-tertiary)"
+                                  : "#fff",
+                            }}
+                          >
+                            {option}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {quizPick !== null && (
+                      <>
+                        <p
+                          className="text-[12px] leading-relaxed"
+                          style={{ color: "var(--text-secondary)" }}
+                        >
+                          <span style={{ color: quizPick === quizQuestion.answer ? "var(--accent-live)" : "#ff7a6b" }}>
+                            {quizPick === quizQuestion.answer ? "Right — " : "Not quite — "}
+                          </span>
+                          {quizQuestion.why}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={nextQuiz}
+                          className="btn btn-primary btn-sm mt-1 self-start"
+                        >
+                          {quizIndex + 1 === quizQuestions.length
+                            ? "See the score"
+                            : "Next question"}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div
+                className="flex shrink-0 items-center justify-between gap-2 px-3 py-2"
+                style={{ borderTop: "1px solid var(--hairline)" }}
+              >
+                <span
+                  className="mono text-[10px] uppercase tracking-wider"
+                  style={{ color: "var(--text-tertiary)" }}
+                >
+                  score {quizScore} / {quizQuestions.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={restartQuiz}
                   className="mono text-[10px] uppercase tracking-wider text-white/60 transition-colors hover:text-white"
                 >
                   Start over

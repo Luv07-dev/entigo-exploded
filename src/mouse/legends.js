@@ -136,7 +136,7 @@ function glyph(ch) {
   return GLYPHS[ch] || null;
 }
 
-function textWidth(text, size) {
+export function textWidth(text, size) {
   let w = 0;
   for (const ch of text) {
     const g = glyph(ch);
@@ -203,7 +203,7 @@ function packNormal(x, y, z) {
   return [q(u), q(v)];
 }
 
-function meshBuilder() {
+export function meshBuilder() {
   const positions = [];
   const normals = [];
   const indices = [];
@@ -305,7 +305,7 @@ export function buildKeyboardLegends(layout, family) {
  * is threaded through every stroke: `y` is the printed surface of the cap, and
  * the plate stands a tenth of a millimetre proud of it.
  */
-function drawLine(mesh, text, cx, cz, y, height, maxWidth) {
+export function drawLine(mesh, text, cx, cz, y, height, maxWidth) {
   let size = height;
   const natural = textWidth(text, 1);
   if (natural * size > maxWidth) size = maxWidth / natural;

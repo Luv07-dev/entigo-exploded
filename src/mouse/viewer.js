@@ -6,6 +6,19 @@ import { buildCord } from './cord.js';
 import { buildKeyboardCord, KEYBOARD_CORD } from './keyboard-cord.js';
 import { buildLogitechDetails } from './keyboard-details.js';
 import { buildKeyboardLegends, KEYBOARD_LEGENDS } from './legends.js';
+import { buildBoardMarks } from './board-marks.js';
+/** The part that is the circuit board, by the names the scans give it. */
+const BOARD_RE=/(circuit board|mainboard|logic & charging)/i;
+/** Siblings of the board that are not soldered to it: the cord and its plug. */
+const NOT_ON_BOARD=/cable|strain relief|overmold|usb-a|tongue|connector shell|battery/i;
+const sameOff=(a,b)=>Boolean(a&&b)&&a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<1e-6);
+/**
+ * A part that lives on the board: the same explode layer, an interior or board
+ * group, and not the cable. Those three together pick out the switch bodies,
+ * pads, shields, passives, sensor and controllers on every scan, without
+ * pulling in the cord that merely shares their layer.
+ */
+const onBoard=(p,board)=>p!==board&&sameOff(p.off,board.off)&&(p.group==='interior'||p.group==='board')&&!NOT_ON_BOARD.test(p.name);
 const VS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor;
@@ -127,7 +140,7 @@ class EntigoMouseViewer{
     // every scanned mouse on the site.
     // The keyboard cord runs first: it also moves the plug to the end of the new
     // cable, and `_upgradePlug` then rebuilds the plug where it landed.
-    for(const fix of [()=>this._upgradeKeyboardCord(),()=>this._upgradePlug(),()=>this._upgradeCord(),()=>this._upgradeLegends()]){
+    for(const fix of [()=>this._upgradeKeyboardCord(),()=>this._upgradePlug(),()=>this._upgradeCord(),()=>this._upgradeLegends(),()=>this._addBoardMarks()]){
       try{fix()}catch(err){console.warn('[entigo] part upgrade skipped',err)}
     }
     this.dist=model.fitDist||260;this.target=model.target||[0,20,0];if(model.view){this.yaw=model.view[0];this.pitch=model.view[1]}this._dirty=true;return this}
@@ -279,6 +292,30 @@ class EntigoMouseViewer{
     add('Status indicators',details.lenses,{c:[0.5,0.02,0.01],m:0,r:0.25,cc:0.5,e:[1,0.025,0.015],es:3.2});
   }
   /**
+   * Print the silkscreen on the circuit board: an outline around every part
+   * soldered to it and a short reference beside each, in the stroke font the
+   * key legends use. The scan gives the board as bare green fibreglass, so on
+   * its own it says nothing about what sits where — and once the board is
+   * isolated, nothing at all. It is a printed detail: not in the parts list,
+   * not pickable, and it goes wherever the board goes.
+   */
+  _addBoardMarks(){
+    const board=this.parts.find(p=>BOARD_RE.test(p.name));
+    if(!board||!board.box)return;
+    const items=this.parts.filter(p=>onBoard(p,board)&&p.box).map(p=>({name:p.name,box:p.box}));
+    const id=((this.model&&this.model.id)||'').toUpperCase();
+    const marks=buildBoardMarks({boardBox:board.box,items,code:`${id} · 2L`});
+    if(!marks.mesh.indices.length)return;
+    const b=board.box;
+    const detail={name:'Board silkscreen',group:board.group,
+      mat:{c:[0.84,0.87,0.85],m:0,r:0.6,cc:0.12,e:[0,0,0],es:0},
+      off:board.off,delay:board.delay,detail:true,follows:board.name,hidden:false,
+      id:this.parts.length,center:[(b.min[0]+b.max[0])/2,b.max[1],(b.min[2]+b.max[2])/2],vao:null,buffers:null};
+    this._uploadMesh(detail,marks.mesh);
+    this.parts.push(detail);
+    this._dirty=true;
+  }
+  /**
    * Replace the scan's baked legend decal with generated lettering.
    *
    * Both keyboards carry their letters as photogrammetry mesh: a few hundred
@@ -312,7 +349,31 @@ class EntigoMouseViewer{
     const cx=vp[0]*x+vp[4]*y+vp[8]*z+vp[12],cy=vp[1]*x+vp[5]*y+vp[9]*z+vp[13];
     return {x:(cx/cw*0.5+0.5)*this.canvas.clientWidth,y:(0.5-cy/cw*0.5)*this.canvas.clientHeight}}
   setHiddenById(i,h){if(this.parts[i])this.parts[i].hidden=h;this._dirty=true}
-  isolate(i){for(const p of this.parts)p.hidden=(i!=null&&p.id!==i);this._dirty=true}
+  /**
+   * Isolate one part. A board takes the parts soldered to it with it — an
+   * isolated circuit board with its switch bodies, pads and sensor hidden is a
+   * blank green rectangle — and a printed detail stays with the part it is
+   * printed on, so the silkscreen comes with the board and the badge with the
+   * plate.
+   */
+  isolate(i){
+    const shown=new Set();
+    if(i==null){for(const p of this.parts)shown.add(p.id)}
+    else{
+      const main=this.parts[i];
+      if(main){
+        shown.add(main.id);
+        if(BOARD_RE.test(main.name))for(const p of this.parts)if(onBoard(p,main))shown.add(p.id);
+      }
+    }
+    for(const p of this.parts){
+      if(!p.detail||!p.follows||shown.has(p.id))continue;
+      const host=this.parts.find(q=>q.name===p.follows);
+      if(host&&shown.has(host.id))shown.add(p.id);
+    }
+    for(const p of this.parts)p.hidden=!shown.has(p.id);
+    this._dirty=true;
+  }
   showAll(){for(const p of this.parts)p.hidden=false;this._dirty=true}
   animateView(yaw,pitch,dist,ms=900){const y0=this.yaw,p0=this.pitch,d0=this.dist,t0=performance.now();let dy=yaw==null?0:((yaw-y0+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;const step=()=>{const k=Math.min(1,(performance.now()-t0)/ms),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;if(yaw!=null)this.yaw=y0+dy*e;if(pitch!=null)this.pitch=p0+(pitch-p0)*e;if(dist!=null)this.dist=d0+(dist-d0)*e;this._dirty=true;if(k<1)requestAnimationFrame(step)};step()}
 
