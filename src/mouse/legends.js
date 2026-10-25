@@ -271,10 +271,15 @@ function stroke(mesh, x0, z0, x1, z1, y, lift, half) {
 export function buildKeyboardLegends(layout, family) {
   const mesh = meshBuilder();
   const shifted = family === "razer" ? SHIFTED_US : SHIFTED_DE;
+  // The shifted character belongs on the main block only. The G413 also has a
+  // numpad to the right of x = 140, and its keys share their labels with the
+  // number row ('7' … '.'), so a plain table lookup would print '/', '(' and so
+  // on over the numpad too. The 60 % Mini has no numpad, so nothing is cut.
+  const blockEnd = family === "razer" ? Infinity : 140;
   for (const row of layout) {
     for (const [x, z, capWidth, y, text] of row) {
       if (!text) continue;
-      const sub = x < 80 ? shifted[text] : null;
+      const sub = x < blockEnd ? shifted[text] : null;
       const maxWidth = capWidth - 2.6;
       let height;
       const icon = { '⇧': 4.6, '⇥': 3.8, '↵': 3.1, '⌫': 3.4, '≡': 3.6 }[text];
