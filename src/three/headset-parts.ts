@@ -77,7 +77,7 @@ interface LoftOptions {
   cap?: "both" | "start" | "end" | "none";
 }
 
-const SEGMENTS = 48;
+const SEGMENTS = 64;
 
 /** One ring of a loft, in the space the transform maps into. */
 function ringPoints(
@@ -219,6 +219,31 @@ function taper(
   );
 }
 
+/**
+ * A taper whose two ends are ellipses rather than circles. A bud's nozzle is
+ * wider than it is tall at the shell and nearly round at the mouth; a circular
+ * tube either splits the difference or intersects the head.
+ */
+function taperedOval(
+  a: Vec3,
+  b: Vec3,
+  r0x: number,
+  r0z: number,
+  r1x: number,
+  r1z: number,
+  segments = 36,
+): BufferGeometry {
+  const length = new Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).length();
+  return loft(
+    [
+      { y: 0, rx: r0x, rz: r0z, exp: 2 },
+      { y: length * 0.55, rx: budLerp(r0x, r1x, 0.55), rz: budLerp(r0z, r1z, 0.55), exp: 2 },
+      { y: length, rx: r1x, rz: r1z, exp: 2 },
+    ],
+    { transform: axisFrame(a, b), cap: "none", segments },
+  );
+}
+
 function mesh(
   geometry: BufferGeometry,
   material: MaterialId,
@@ -325,57 +350,58 @@ function budStations(config: HeadsetConfig): Station[] {
   const stem = BUD_GEOMETRY.stem;
   const head = BUD_GEOMETRY.head;
   const stations: Station[] = [];
-  const stemStations = 6;
+  const stemStations = 10;
   for (let i = 0; i <= stemStations; i += 1) {
     const t = i / stemStations;
-    // A stem is not a column: it tapers towards its charging end, and its axis
-    // leans in X on the way down.
-    const bulge = Math.sin(Math.PI * (0.25 + t * 0.6)) * 0.1;
+    // A stem is not a column: it tapers towards its charging end and rounds
+    // over into the bottom. The very first ring is pulled in hard so the cap
+    // closes it as a foot rather than as a cut-off box.
+    const foot = 0.52 + 0.48 * Math.min(1, t / 0.16);
     stations.push({
       y: budLerp(stem.bottom, stem.top, t),
       cx: budLerp(stem.xBottom, stem.xTop, t),
       cz: stem.z,
-      rx: budLerp(stem.halfX[1], stem.halfX[0], t) + bulge,
-      rz: budLerp(stem.halfZ[1], stem.halfZ[0], t) + bulge,
-      exp: 3.2,
+      rx: budLerp(stem.halfX[1], stem.halfX[0], t) * foot,
+      rz: budLerp(stem.halfZ[1], stem.halfZ[0], t) * foot,
+      exp: 3.1,
     });
   }
-  // The head: a bulb that overhangs the stem on every side but the back, which
-  // is most of what makes an AirPod read as one from across a room.
-  stations.push(
-    { y: stem.top + 0.3, cx: 1.2, cz: head.z + 0.4, rx: 3.6, rz: 3.4, exp: 2.8 },
-    { y: stem.top + 1.4, cx: 0.6, cz: head.z + 0.1, rx: 5.4, rz: 5.6, exp: 2.3 },
-    {
-      y: stem.top + 3.4,
-      cx: 0.15,
-      cz: head.z,
-      // The widest station is the lower head, and it has to follow the model:
-      // a Pro 3 head is narrower and deeper than a Pro 2's, and a fixed 6.8 mm
-      // here would push the shell out through the case's wells.
-      rx: Math.min(6.8, config.head.rx - 0.4),
-      rz: Math.min(config.head.rz, Math.max(7.2, config.head.rz * 0.92)),
-      exp: 2.1,
-    },
-    { y: head.y - 2, cx: 0, cz: head.z, rx: config.head.rx, rz: config.head.rz, exp: 2 },
-    { y: head.y + 1.2, cx: -0.15, cz: head.z, rx: config.head.rx, rz: config.head.rz - 0.1, exp: 2 },
-    {
-      y: head.y + 4.2,
-      cx: -0.3,
-      cz: head.z,
-      rx: config.head.rx - 0.7,
-      rz: config.head.rz - 0.8,
+
+  /*
+   * The head, from the stem's shoulder to the crown. These are the fractions of
+   * the head's own semi-axes at each height rather than typed radii: a Pro 3
+   * head is narrower and deeper than a Pro 2's, and the same profile has to
+   * scale to both without pushing the shell out through the wells. The widest
+   * ring sits a third of the way up — an AirPod is bottom-heavy — and the last
+   * 2 mm closes on a small top ring, which is the roundover that keeps the
+   * crown from reading as a dome.
+   */
+  const crown = head.y + config.head.ry;
+  const headProfile: Array<[number, number, number]> = [
+    [stem.top + 0.3, 0.5, 0.52],
+    [2.0, 0.76, 0.78],
+    [4.0, 0.93, 0.94],
+    [6.4, 1, 1],
+    [9.0, 0.99, 0.99],
+    [11.4, 0.88, 0.89],
+    [13.4, 0.7, 0.72],
+    [15.0, 0.44, 0.46],
+    [crown - 0.4, 0.22, 0.24],
+    [crown, 0.08, 0.09],
+  ];
+  for (const [y, fx, fz] of headProfile) {
+    const rise = Math.max(0, (y - head.y) / Math.max(1, config.head.ry));
+    stations.push({
+      y,
+      cx: 0,
+      // The crown leans a touch towards the back, the way the shell does when
+      // it is moulded over the driver.
+      cz: head.z + 0.35 * rise,
+      rx: config.head.rx * fx,
+      rz: config.head.rz * fz,
       exp: 2.05,
-    },
-    {
-      y: head.y + 6.6,
-      cx: -0.45,
-      cz: head.z + 0.05,
-      rx: config.head.rx - 2.2,
-      rz: config.head.rz - 2.6,
-      exp: 2.1,
-    },
-    { y: head.y + config.head.ry, cx: -0.6, cz: head.z + 0.1, rx: 1.9, rz: 2.2, exp: 2.2 },
-  );
+    });
+  }
   return stations;
 }
 
@@ -390,21 +416,20 @@ export function buildBudShell(part: Part, device: Device): Group {
 
   for (const side of SIDES) {
     const draw = (point: Vec3) => onBud(dims, side, point);
-    put(group, new Mesh(loft(stations, { transform: draw, cap: "start" }), material));
+    put(group, new Mesh(loft(stations, { transform: draw, cap: "both" }), material));
     // The inner skin, inset by the wall and closed at both ends: the shell is
     // then a real 0.9 mm skin with an inside, not a solid lump.
     put(group, new Mesh(loft(stations, { transform: draw, inset: BUD_GEOMETRY.wall, cap: "both" }), material));
 
-    // The nozzle: the sound outlet, rising out of the front of the head.
-    const nozzleBase = onNozzle(dims, side, 0, 0, 1.4);
+    // The nozzle: the sound outlet, rising out of the front of the head. It
+    // starts inside the shell and stays wide where it leaves it, so the join is
+    // a shoulder in the moulding rather than a tube stuck onto a ball.
+    const nozzleBase = onNozzle(dims, side, -0.5, 0, 0.8);
     const nozzleTip = onNozzle(dims, side, BUD_GEOMETRY.nozzle.length);
     put(
       group,
       new Mesh(
-        taper(nozzleBase, nozzleTip, BUD_GEOMETRY.nozzle.r[0] + 1.2, BUD_GEOMETRY.nozzle.r[1] + 0.35, {
-          cap: "none",
-          segments: 32,
-        }),
+        taperedOval(nozzleBase, nozzleTip, 5.2, 4.4, 4.2, 3.8, 40),
         material,
       ),
     );
@@ -413,36 +438,82 @@ export function buildBudShell(part: Part, device: Device): Group {
       group,
       new Mesh(
         taper(
-          onNozzle(dims, side, BUD_GEOMETRY.nozzle.length - 0.6),
+          onNozzle(dims, side, BUD_GEOMETRY.nozzle.length - 0.7),
           nozzleTip,
-          BUD_GEOMETRY.nozzle.r[1] + 0.15,
-          BUD_GEOMETRY.nozzle.r[1] + 0.5,
-          { cap: "none", segments: 32 },
+          BUD_GEOMETRY.nozzle.r[1] + 0.2,
+          BUD_GEOMETRY.nozzle.r[1] + 0.55,
+          { cap: "none", segments: 36 },
         ),
         material,
       ),
     );
+    // The acoustic grille across the outlet, and the dark throat behind it. A
+    // tip is a user-removable part, so the mesh has to be there to be seen once
+    // the silicone is off.
+    const mouth = onNozzle(dims, side, BUD_GEOMETRY.nozzle.length - 0.25);
+    const throat = onNozzle(dims, side, BUD_GEOMETRY.nozzle.length - 0.9);
+    put(group, new Mesh(taper(throat, mouth, BUD_GEOMETRY.nozzle.r[1] - 0.3, BUD_GEOMETRY.nozzle.r[1] - 0.25, { cap: "both", segments: 36 }), dark));
 
-    // The mic ports and the pressure vent, drawn as holes in the shell: at this
-    // scale a real opening is a fraction of a millimetre, and a bead of the same
-    // glossy material would read as a lump on a polished surface.
+    // The mic ports, drawn as two flush countersunk spots on the outside of the
+    // head and the stem. They used to be short rods pushed right through the
+    // shell, which is what showed as black specks floating in the casing.
     for (const spot of [
-      [2.4, -4.6, 3.1],
-      [1.0, -13.4, -1.7],
-      [-3.6, 2.2, -8.0],
-    ] as Vec3[]) {
-      const at = onBud(dims, side, spot);
+      { at: [config.head.rx - 0.12, 6.8, 0.2] as Vec3, r: 0.6 },
+      { at: [2.86, -8.4, 0.3] as Vec3, r: 0.42 },
+    ]) {
+      const at = onBud(dims, side, spot.at);
+      const out = onBud(dims, side, [spot.at[0] + 0.14, spot.at[1], spot.at[2]]);
       put(
         group,
-        new Mesh(
-          taper([at[0] - 1.2, at[1], at[2]], [at[0] + 1.2, at[1], at[2]], 0.6, 0.6, {
-            cap: "none",
-            segments: 18,
-          }),
-          dark,
-        ),
+        new Mesh(taper(at, out, spot.r, spot.r * 0.92, { cap: "both", segments: 20 }), dark),
       );
     }
+
+    // The charging contact at the very bottom of the stem, and the dark sensor
+    // window above it: two details that stop a white column reading as a stick.
+    const foot = onBud(dims, side, [0, BUD_GEOMETRY.stem.bottom + 0.42, BUD_GEOMETRY.stem.z]);
+    put(
+      group,
+      mesh(
+        loft(
+          [
+            { y: -0.16, rx: 2.16, rz: 1.74, exp: 3.1 },
+            { y: 0.02, rx: 2.34, rz: 1.9, exp: 3.1 },
+            { y: 0.14, rx: 2.3, rz: 1.86, exp: 3.1 },
+          ],
+          {
+            segments: 40,
+            cap: "both",
+            transform: (point) => [foot[0] + point[0], foot[1] + point[1], foot[2] + point[2]],
+          },
+        ),
+        "metalShell",
+        config.metalTint,
+      ),
+    );
+    const sensorBand = onBud(dims, side, [0, -13.1, BUD_GEOMETRY.stem.z]);
+    put(
+      group,
+      new Mesh(
+        loft(
+          [
+            { y: -0.45, rx: 2.71, rz: 2.18, exp: 3.4 },
+            { y: 0, rx: 2.78, rz: 2.24, exp: 3.4 },
+            { y: 0.45, rx: 2.71, rz: 2.18, exp: 3.4 },
+          ],
+          {
+            segments: 40,
+            cap: "none",
+            transform: (point) => [
+              sensorBand[0] + point[0],
+              sensorBand[1] + point[1],
+              sensorBand[2] + point[2],
+            ],
+          },
+        ),
+        dark,
+      ),
+    );
   }
 
   return settle(group, part);
@@ -984,14 +1055,39 @@ export function buildBudAntenna(part: Part, device: Device): Group {
 /*  The case                                                                  */
 /* -------------------------------------------------------------------------- */
 
-/** A section of the case's plan: a rounded rectangle with very round corners. */
-function caseStation(y: number, scale: number, exp: number, dims: HeadsetDims): Station {
+/**
+ * A section of the case's moulding, offset inwards by a real millimetre
+ * distance.
+ *
+ * The lid and the body are not scaled down towards their crowns: a moulding has
+ * straight walls and a rounded edge of a fixed radius. Scaling both axes by one
+ * factor turns a 60 x 22 mm case into a pillow, because it shrinks the depth far
+ * faster than the width. An offset moves the whole outline in by the same
+ * amount everywhere, which is what a router bit does and what a roundover looks
+ * like.
+ */
+function caseProfileStation(y: number, inset: number, exp: number, dims: HeadsetDims): Station {
   return {
     y,
-    rx: dims.case.halfDepth * scale,
-    rz: dims.case.halfWidth * scale,
+    rx: Math.max(0.5, dims.case.halfDepth - inset),
+    rz: Math.max(0.5, dims.case.halfWidth - inset),
     exp,
   };
+}
+
+/**
+ * How far the surface has moved in, at height `y`, on a roundover of `radius`
+ * that ends at `top`. Zero along the wall, the full radius at the flat top.
+ */
+function roundoverInset(y: number, top: number, radius: number): number {
+  const dy = Math.max(0, Math.min(radius, y - (top - radius)));
+  return radius - Math.sqrt(Math.max(0, radius * radius - dy * dy));
+}
+
+/** The same roundover at the bottom edge, where the wall starts above it. */
+function footInset(y: number, bottom: number, radius: number): number {
+  const dy = Math.max(0, Math.min(radius, y - bottom));
+  return radius - Math.sqrt(Math.max(0, radius * radius - (radius - dy) * (radius - dy)));
 }
 
 /**
@@ -1027,18 +1123,24 @@ export function buildCaseBody(part: Part, device: Device): Group {
   const skip = openingSkip(dims, config);
   const material = shellMaterial(part, `${config.id}-body`, 0.07);
 
+  // The foot's roundover, then a wall with a very slight outward bow. The seam
+  // ring is a hair inside the lid's, so the two mouldings meet on a lip rather
+  // than on a razor edge.
+  const footRadius = 3.4;
   const outer: Station[] = [
-    caseStation(bottom, 0.86, 2.4, dims),
-    caseStation(bottom + height * 0.04, 0.955, 3, dims),
-    caseStation(bottom + height * 0.11, 0.995, 3.6, dims),
-    caseStation(bottom + height * 0.3, 1, 3.6, dims),
-    caseStation(seam - 1.2, 1, 3.6, dims),
-    caseStation(seam, 0.995, 3.6, dims),
+    caseProfileStation(bottom, footInset(bottom, bottom, footRadius), 4.6, dims),
+    caseProfileStation(bottom + 0.6, footInset(bottom + 0.6, bottom, footRadius), 4.8, dims),
+    caseProfileStation(bottom + 1.4, footInset(bottom + 1.4, bottom, footRadius), 5, dims),
+    caseProfileStation(bottom + 2.6, footInset(bottom + 2.6, bottom, footRadius), 5.2, dims),
+    caseProfileStation(bottom + footRadius, 0, 5.3, dims),
+    caseProfileStation(bottom + height * 0.36, -0.35, 5.4, dims),
+    caseProfileStation(seam - 2.2, -0.22, 5.4, dims),
+    caseProfileStation(seam, 0, 5.2, dims),
   ];
   const inner: Station[] = [
-    caseStation(floorY, 0.97, 3.4, dims),
-    caseStation(floorY + 1.4, 1, 3.5, dims),
-    caseStation(seam, 0.99, 3.5, dims),
+    caseProfileStation(floorY, 0, 4.8, dims),
+    caseProfileStation(floorY + 1.6, -0.2, 5, dims),
+    caseProfileStation(seam, 0, 5, dims),
   ];
 
   put(group, new Mesh(loft(outer, { cap: "start", skip }), material));
@@ -1123,28 +1225,46 @@ export function buildCaseLid(part: Part, device: Device): Group {
   const built = new Group();
   if (!config) return built;
   const dims = headsetLayout(config);
-  const { seam, top } = dims.case;
+  const { seam: bodySeam, top } = dims.case;
+  // A hair of clearance on the seam: two mouldings shut on each other need it,
+  // and it also stops the lid's cut edge and the body's from being coplanar.
+  const seam = bodySeam + 0.12;
   const lidWall = HEADSET_GAPS.wall + 0.1;
   const material = shellMaterial(part, `${config.id}-lid`, 0.07);
 
+  /*
+   * The lid is a box with one radiused edge, not a dome. Its walls stand almost
+   * straight out of the seam, then a 5 mm roundover turns them over into a
+   * broad, flat crown. The old profile scaled both plan axes down towards the
+   * top, which turned a 60 x 22 mm lid into a pillow and left the body looking
+   * like a crate underneath it.
+   */
+  const crownRadius = 5;
+  const rimTop = top - crownRadius;
   const outer: Station[] = [
-    caseStation(seam, 0.995, 3.6, dims),
-    caseStation(seam + 1.6, 1, 3.6, dims),
-    caseStation(seam + 5.6, 0.99, 3.5, dims),
-    caseStation(seam + 9.4, 0.96, 3.3, dims),
-    caseStation(seam + 13.4, 0.9, 3.1, dims),
-    caseStation(seam + 16.8, 0.79, 2.8, dims),
-    caseStation(seam + 19.2, 0.6, 2.5, dims),
-    caseStation(top - 0.5, 0.34, 2.2, dims),
-    caseStation(top, 0.12, 2, dims),
+    caseProfileStation(seam, 0, 5.2, dims),
+    caseProfileStation(seam + 1.6, -0.25, 5.4, dims),
+    caseProfileStation(seam + 5.4, -0.25, 5.4, dims),
+    caseProfileStation(seam + 9.6, -0.12, 5.4, dims),
+    caseProfileStation(seam + 12.6, 0, 5.3, dims),
+    caseProfileStation(rimTop - 1.6, 0.06, 5.2, dims),
+    caseProfileStation(rimTop, 0, 5.2, dims),
+    caseProfileStation(rimTop + 1.0, roundoverInset(rimTop + 1.0, top, crownRadius), 5, dims),
+    caseProfileStation(rimTop + 2.0, roundoverInset(rimTop + 2.0, top, crownRadius), 4.9, dims),
+    caseProfileStation(rimTop + 3.0, roundoverInset(rimTop + 3.0, top, crownRadius), 4.8, dims),
+    caseProfileStation(rimTop + 3.8, roundoverInset(rimTop + 3.8, top, crownRadius), 4.7, dims),
+    caseProfileStation(rimTop + 4.4, roundoverInset(rimTop + 4.4, top, crownRadius), 4.6, dims),
+    caseProfileStation(rimTop + 4.8, roundoverInset(rimTop + 4.8, top, crownRadius), 4.5, dims),
+    caseProfileStation(top, crownRadius, 4.4, dims),
   ];
+  const innerTop = top - lidWall - 0.35;
   const inner: Station[] = [
-    caseStation(seam, 0.99, 3.5, dims),
-    caseStation(seam + 2.4, 1, 3.5, dims),
-    caseStation(seam + 10, 0.95, 3.2, dims),
-    caseStation(seam + 14.6, 0.86, 3, dims),
-    caseStation(seam + 17.4, 0.72, 2.7, dims),
-    caseStation(top - 1.6, 0.42, 2.4, dims),
+    caseProfileStation(seam, lidWall, 5, dims),
+    caseProfileStation(seam + 2.4, lidWall - 0.15, 5.2, dims),
+    caseProfileStation(seam + 10, lidWall, 5.2, dims),
+    caseProfileStation(innerTop - 3.4, lidWall + 0.1, 5.1, dims),
+    caseProfileStation(innerTop - 1.6, lidWall + 0.7, 4.9, dims),
+    caseProfileStation(innerTop, lidWall + 1.6, 4.7, dims),
   ];
 
   put(built, new Mesh(loft(outer, { cap: "end" }), material));
@@ -1168,28 +1288,14 @@ export function buildCaseLid(part: Part, device: Device): Group {
   }
   put(built, stamp);
 
-  // The lid's half of the magnet pair, and its hinge knuckles.
+  // The lid's half of the magnet pair. The hinge barrels themselves belong to
+  // the hinge part: drawing them here as well gave the shut case two concentric
+  // barrels in the same place, which is what sparkled along the back edge.
   const magnet = put(built, mesh(roundedBoxGeometry([5, 2.4, 4.2], 0.4, 2), "metalShell", "#828a93"));
   magnet.position.set(-dims.case.halfDepth + 3.2, seam + 2.4, 0);
-  for (const side of [-1, 1]) {
-    put(
-      built,
-      mesh(
-        taper(
-          [dims.hinge.x, dims.hinge.y, side * dims.case.halfWidth * 0.24],
-          [dims.hinge.x, dims.hinge.y, side * dims.case.halfWidth * 0.5],
-          dims.hinge.radius,
-          dims.hinge.radius,
-          { cap: "both", segments: 24 },
-        ),
-        "metalShell",
-        config.metalTint,
-      ),
-    );
-  }
 
-  // Authored open: the moulding is swung about its hinge, so the lid's two
-  // states — shut and open — are one geometry and one rotation.
+  // The moulding is swung about its hinge, so the lid's two states — shut and
+  // open — are one geometry and one rotation.
   const pivot = new Group();
   pivot.position.set(dims.lid.pivot[0], dims.lid.pivot[1], 0);
   pivot.rotation.z = dims.lid.angle;
@@ -1437,25 +1543,47 @@ export function buildWirelessCoil(part: Part, device: Device): Group {
   const y = dims.layers.coil;
 
   // An oval winding: the case is a third as deep as it is wide, and a round
-  // coil simply does not fit in it.
-  const turns = 12;
-  const steps = turns * 16;
+  // coil simply does not fit in it. The turns are spaced by a hair more than
+  // the wire is thick, so the windings read as separate turns instead of one
+  // solid copper plate.
+  const turns = 10;
+  const steps = turns * 24;
   const points: Vector3[] = [];
   for (let i = 0; i <= steps; i += 1) {
     const t = i / steps;
     const angle = t * turns * Math.PI * 2;
     points.push(
       new Vector3(
-        Math.cos(angle) * budLerp(2.4, 7.2, t),
-        y + 0.3,
-        Math.sin(angle) * budLerp(4.4, 14.6, t),
+        Math.cos(angle) * budLerp(3.0, 8.0, t),
+        y + 0.28,
+        Math.sin(angle) * budLerp(5.6, 15.6, t),
       ),
     );
   }
-  put(group, mesh(new TubeGeometry(new CatmullRomCurve3(points), steps, 0.32, 8, false), part.material));
+  put(
+    group,
+    mesh(new TubeGeometry(new CatmullRomCurve3(points), steps, 0.22, 8, false), part.material),
+  );
   // The ferrite plate behind the winding, and the receiver board beside it.
-  put(group, plate(15, 0.7, 30, [0, y - 0.3, 0], "ceramic", "#4c4a46", 4));
-  put(group, plate(6, 0.8, 11, [0, y + 0.2, 19], "solderMask", config.pcbTint, 1.2));
+  const ferrite = put(
+    group,
+    mesh(roundedBoxGeometry([16.4, 0.7, 32], 2.4, 4), "ceramic", "#4c4a46"),
+  );
+  ferrite.position.set(0, y - 0.28, 0);
+  put(group, plate(6, 0.8, 11, [0, y + 0.2, 19.6], "solderMask", config.pcbTint, 1.2));
+  // The two tails that leave the winding for the receiver.
+  for (const x of [-8.1, 8.1]) {
+    put(
+      group,
+      mesh(
+        taper([x, y + 0.28, 0], [x * 0.3, y + 0.1, 19.4], 0.22, 0.22, {
+          cap: "none",
+          segments: 10,
+        }),
+        part.material,
+      ),
+    );
+  }
   return settle(group, part);
 }
 

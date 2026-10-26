@@ -115,7 +115,7 @@ export const HEADSET_VARIANTS: HeadsetConfig[] = [
     tips: true,
     chip: { name: "H2", mark: { maker: "APPLE", part: "H2", date: "2240", extra: "SiP" } },
     driver: "Ø 11 mm dynamic, neodymium motor (teardown)",
-    head: { rx: 7.2, ry: 8.2, rz: 8.6 },
+    head: { rx: 8.6, ry: 8.2, rz: 8.6 },
     weight: { bud: "5.3 g", case: "50.8 g" },
     uwb: "u1",
     heartRate: false,
@@ -125,7 +125,7 @@ export const HEADSET_VARIANTS: HeadsetConfig[] = [
       height: 45.2,
       depth: 21.7,
       seam: 2,
-      lidOpen: 105,
+      lidOpen: 0,
       wellPitch: 14,
       cells: 2,
       capacity: "523 mAh, 1.997 Wh",
@@ -155,7 +155,7 @@ export const HEADSET_VARIANTS: HeadsetConfig[] = [
     tips: false,
     chip: { name: "H1", mark: { maker: "APPLE", part: "H1", date: "2110", extra: "SoC" } },
     driver: "custom high-excursion dynamic",
-    head: { rx: 6.8, ry: 7.9, rz: 8.1 },
+    head: { rx: 8.0, ry: 7.9, rz: 8.1 },
     weight: { bud: "4.28 g", case: "37.91 g" },
     uwb: null,
     heartRate: false,
@@ -165,7 +165,7 @@ export const HEADSET_VARIANTS: HeadsetConfig[] = [
       height: 46.4,
       depth: 21.38,
       seam: 2,
-      lidOpen: 100,
+      lidOpen: 0,
       wellPitch: 12.6,
       cells: 1,
       capacity: "345 mAh, 1.327 Wh",
@@ -195,7 +195,7 @@ export const HEADSET_VARIANTS: HeadsetConfig[] = [
     tips: true,
     chip: { name: "H2", mark: { maker: "APPLE", part: "H2", date: "2530", extra: "SiP" } },
     driver: "custom high-excursion dynamic (HDR amplifier)",
-    head: { rx: 6.2, ry: 8.2, rz: 9.4 },
+    head: { rx: 7.8, ry: 8.2, rz: 9.4 },
     weight: { bud: "5.55 g", case: "43.99 g" },
     uwb: "u2",
     heartRate: true,
@@ -205,7 +205,7 @@ export const HEADSET_VARIANTS: HeadsetConfig[] = [
       height: 47.2,
       depth: 21.8,
       seam: 2,
-      lidOpen: 105,
+      lidOpen: 0,
       wellPitch: 13,
       cells: 1,
       capacity: "1.334 Wh (teardown)",
@@ -244,24 +244,26 @@ export function headsetConfigFor(deviceId: string): HeadsetConfig | undefined {
  */
 export const BUD_GEOMETRY = {
   /** The head: an egg with a flatter back, carrying the driver and the cell. */
-  head: { y: 7.4, z: -1.6 },
-  /** The stem: a flat-sided column, tapering towards the charging end. */
+  head: { y: 7.6, z: -0.6 },
+  /**
+   * The stem: a flat-sided column under the middle of the head, tapering to a
+   * rounded charging end. It hangs straight down — the slight lean the old
+   * model carried was not in the product, and it made the two buds read as
+   * different shapes once one was mirrored.
+   */
   stem: {
-    /** Where it leaves the head, and where its charging end is. */
-    top: -0.8,
-    bottom: -15.45,
-    /** Centre line: it leans in X as it descends. */
-    xTop: 2.4,
-    xBottom: 0.9,
-    /** Centre in Z, and the section it is drawn from, top half then bottom. */
-    z: 0.6,
-    halfX: [3.2, 2.6],
-    halfZ: [2.9, 2.3],
+    top: -0.6,
+    bottom: -16.2,
+    xTop: 0,
+    xBottom: 0,
+    z: 0.4,
+    halfX: [3.0, 2.5],
+    halfZ: [2.25, 2.0],
   },
   /** The nozzle: the sound outlet, tilted up so the tip stands clear of it. */
-  nozzle: { y: 1.8, z: -5.0, tilt: 20, length: 4.4, r: [4.8, 4.2] },
+  nozzle: { y: 2.0, z: -5.2, tilt: 18, length: 4.2, r: [4.6, 4.0] },
   /** The silicone tip, on the in-ear model only. */
-  tip: { length: 2.8, r: [4.2, 5.7] },
+  tip: { length: 3.0, r: [4.0, 5.6] },
   /** Wall of the shell, which is what the cavity inside it is inset by. */
   wall: 0.9,
 } as const;
@@ -330,7 +332,11 @@ export interface HeadsetLayout {
     /** The floor of the wells: the top layer of everything stacked below. */
     wellFloor: number;
   };
-  /** The lid, authored open on its hinge. */
+  /**
+   * The lid, shut on its hinge. The mounting angle stays in the layout so a
+   * future teardown step can swing it open; at rest the case is the object you
+   * would pick up, not a lid standing behind an empty body.
+   */
   lid: {
     angle: number;
     pivot: [number, number];
