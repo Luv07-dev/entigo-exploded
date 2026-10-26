@@ -323,7 +323,8 @@ export default function Library() {
                 The flash drives are drawn procedurally from real component dimensions; the four
                 mice and two keyboards are detailed models loaded when you open them; the earbud
                 sets are built from their own measured geometry. Thirteen flash drives, four mice,
-                two keyboards and two earphone sets are finished; the rest are queued.
+                two keyboards and three earphone sets — including the current AirPods Pro — are
+                finished; the rest are queued.
               </p>
               <Link to="/compare" className="btn btn-ghost btn-sm mt-5">
                 Put two on the compare bench

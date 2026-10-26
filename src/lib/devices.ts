@@ -589,7 +589,7 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
     label: "Headset",
     blurb:
       "A pair of buds and the case they charge in: a driver, three mics and a chip in each ear, and a coil in the case's floor.",
-    partCount: "23–30 parts",
+    partCount: "23–32 parts",
   },
   {
     id: "webcam",

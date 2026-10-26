@@ -50,8 +50,8 @@ const ROADMAP = [
   },
   {
     status: "shipped" as const,
-    title: "Earbuds and case",
-    body: "Two buds and the case they charge in: an 11 mm driver, three mics and a chip per ear, and a coil in the case's floor.",
+    title: "AirPods and case",
+    body: "Three sets, from the open-fit AirPods to the current Pro: two buds and the case they charge in, with an 11 mm driver, three mics and a chip per ear, plus the Pro 3's heart-rate sensor and a coil in the case's floor.",
   },
   {
     status: "later" as const,

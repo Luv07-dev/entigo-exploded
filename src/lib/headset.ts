@@ -42,10 +42,30 @@ export interface HeadsetConfig {
 
   chip: { name: string; mark: ChipMark };
 
+  /** How the driver is described, without inventing a diameter Apple omits. */
+  driver: string;
+
   /** The head of the earbud, in millimetres: semi-axes. */
   head: { rx: number; ry: number; rz: number };
 
-  battery: { capacity: string; voltage: string };
+  /** Apple's published mass for one bud and for the case. */
+  weight: { bud: string; case: string };
+
+  /**
+   * The ultra-wideband chip on the case's board. The Pro cases carry one so a
+   * phone can point at them; the open-fit case does not, and saying otherwise
+   * would put a part in the model that the product does not have.
+   */
+  uwb: "u1" | "u2" | null;
+
+  /**
+   * An infrared photoplethysmography sensor in each nozzle, added with the
+   * third-generation Pro. It reads blood flow through the skin of the ear
+   * canal and is a separate part from the skin-detect sensor.
+   */
+  heartRate: boolean;
+
+  battery: { capacity: string; voltage: string; cell?: string };
 
   case: {
     /** External, in mm — the case as sold. */
@@ -94,8 +114,12 @@ export const HEADSET_VARIANTS: HeadsetConfig[] = [
     form: "sealed",
     tips: true,
     chip: { name: "H2", mark: { maker: "APPLE", part: "H2", date: "2240", extra: "SiP" } },
+    driver: "Ø 11 mm dynamic, neodymium motor (teardown)",
     head: { rx: 7.2, ry: 8.2, rz: 8.6 },
-    battery: { capacity: "49.7 mAh", voltage: "3.66 V" },
+    weight: { bud: "5.3 g", case: "50.8 g" },
+    uwb: "u1",
+    heartRate: false,
+    battery: { capacity: "49.7 mAh", voltage: "3.66 V", cell: "Ø 10.5 × 3.6 mm" },
     case: {
       width: 60.6,
       height: 45.2,
@@ -111,7 +135,7 @@ export const HEADSET_VARIANTS: HeadsetConfig[] = [
       lanyard: true,
     },
     micCount: 3,
-    marks: { word: "APPLE", code: "A2698" },
+    marks: { word: "APPLE", code: "A2968" },
     usbIds: [],
   },
   {
@@ -119,7 +143,7 @@ export const HEADSET_VARIANTS: HeadsetConfig[] = [
     maker: "Apple",
     label: "AirPods (3rd gen)",
     tagline:
-      "The open-fit bud: no silicone tip, the same 11 mm driver in a shorter nozzle, and the H1 in the head of a case a little smaller than the Pro's.",
+      "The open-fit bud: no silicone tip, a shorter nozzle, and the H1 in the head of a case a little smaller than the Pro's.",
     description:
       "The open-fit bud, taken apart: there is nothing to unclip first, so the shell is the first thing to come off, and the tip the in-ear model carries is simply absent. Inside sit the driver, a button cell in its holder, the H1 the whole wireless side runs on, and the mics that make up the beam-forming array, with the antenna and the charging contacts down the stem. Apple lists the earbud at 30.8 × 18.3 × 19.2 mm and the charging case at 46.4 × 54.4 × 21.5 mm; the model here is rebuilt to those proportions, and it is a typical example of that design rather than a scan of one unit.",
     colour: "gloss white",
@@ -130,12 +154,16 @@ export const HEADSET_VARIANTS: HeadsetConfig[] = [
     form: "open",
     tips: false,
     chip: { name: "H1", mark: { maker: "APPLE", part: "H1", date: "2110", extra: "SoC" } },
+    driver: "custom high-excursion dynamic",
     head: { rx: 6.8, ry: 7.9, rz: 8.1 },
-    battery: { capacity: "133 mWh", voltage: "3.8 V" },
+    weight: { bud: "4.28 g", case: "37.91 g" },
+    uwb: null,
+    heartRate: false,
+    battery: { capacity: "133 mWh", voltage: "3.67 V" },
     case: {
       width: 54.4,
       height: 46.4,
-      depth: 21.5,
+      depth: 21.38,
       seam: 2,
       lidOpen: 100,
       wellPitch: 12.6,
@@ -147,7 +175,47 @@ export const HEADSET_VARIANTS: HeadsetConfig[] = [
       lanyard: false,
     },
     micCount: 3,
-    marks: { word: "APPLE", code: "A2564" },
+    marks: { word: "APPLE", code: "A2566" },
+    usbIds: [],
+  },
+  {
+    id: "airpods-pro-3",
+    maker: "Apple",
+    label: "AirPods Pro (3rd gen)",
+    tagline:
+      "The current in-ear bud: a deeper body, the H2, and a heart-rate sensor sharing the nozzle with the driver.",
+    description:
+      "The third-generation Pro, taken apart: the silicone tip comes off first, then the glued shell, and inside the deeper head sit the driver, a button cell, the H2 system in package and an infrared heart-rate sensor looking down the nozzle beside the acoustic path. Apple lists each earbud at 30.9 × 19.2 × 27.0 mm and 5.55 g, and the case at 47.2 × 62.2 × 21.8 mm and 43.99 g. The case moves from the Pro 2's two cells to one, adds a second-generation ultra-wideband chip, and keeps the speaker and lanyard loop. Teardown reporting puts the buds at 0.221 Wh each and the case at 1.334 Wh; the model here is rebuilt to the published proportions and is a typical example of that design rather than a scan of one unit.",
+    colour: "gloss white",
+    shellTint: "#f0f1f3",
+    softTint: "#e4e5e7",
+    metalTint: "#9aa1a8",
+    pcbTint: "#1d3a2c",
+    form: "sealed",
+    tips: true,
+    chip: { name: "H2", mark: { maker: "APPLE", part: "H2", date: "2530", extra: "SiP" } },
+    driver: "custom high-excursion dynamic (HDR amplifier)",
+    head: { rx: 6.2, ry: 8.2, rz: 9.4 },
+    weight: { bud: "5.55 g", case: "43.99 g" },
+    uwb: "u2",
+    heartRate: true,
+    battery: { capacity: "0.221 Wh (teardown)", voltage: "" },
+    case: {
+      width: 62.2,
+      height: 47.2,
+      depth: 21.8,
+      seam: 2,
+      lidOpen: 105,
+      wellPitch: 13,
+      cells: 1,
+      capacity: "1.334 Wh (teardown)",
+      port: "usb-c",
+      coil: true,
+      speaker: true,
+      lanyard: true,
+    },
+    micCount: 3,
+    marks: { word: "APPLE", code: "A3122" },
     usbIds: [],
   },
 ];
@@ -449,14 +517,41 @@ const box = (size: [number, number, number]): PartShape => ({ kind: "box", size 
  * pads and silkscreen the board is drawn with, so the chips this part names are
  * the chips the board was laid out for.
  */
-export function caseBoardPlacements(): PcbPlacement[] {
-  const placements: PcbPlacement[] = [
-    { id: "u1", role: "mcu", x: 0, z: 17, length: 5.2, width: 5.2, side: "front", pins: 32, designator: "U1" },
+export function caseBoardPlacements(config: HeadsetConfig): PcbPlacement[] {
+  const placements: PcbPlacement[] = [];
+  // The open-fit case has no UWB radio and no speaker, so its board is laid out
+  // without those two packages rather than carrying pads for parts it lacks.
+  if (config.uwb) {
+    placements.push({
+      id: "u1",
+      role: "mcu",
+      x: 0,
+      z: 17,
+      length: 5.2,
+      width: 5.2,
+      side: "front",
+      pins: 32,
+      designator: "U1",
+    });
+  }
+  placements.push(
     { id: "charger", role: "mcu", x: -1.6, z: 4, length: 4, width: 4, side: "front", pins: 24, designator: "U2" },
-    { id: "amp", role: "mcu", x: 0.6, z: -12, length: 3.2, width: 3.2, side: "front", pins: 16, designator: "U3" },
     { id: "coil-driver", role: "mcu", x: -1.2, z: -18.4, length: 3, width: 3, side: "front", pins: 12, designator: "U4" },
     { id: "hall", role: "mcu", x: 3.4, z: 20.4, length: 1.6, width: 1.6, side: "front", designator: "U5" },
-  ];
+  );
+  if (config.case.speaker) {
+    placements.push({
+      id: "amp",
+      role: "mcu",
+      x: 0.6,
+      z: -12,
+      length: 3.2,
+      width: 3.2,
+      side: "front",
+      pins: 16,
+      designator: "U3",
+    });
+  }
   for (let i = 0; i < 6; i += 1) {
     placements.push({
       id: `cap-${i}`,
@@ -521,7 +616,9 @@ export function buildHeadsetParts(config: HeadsetConfig): Part[] {
   roles.push({
     id: "case-lid",
     name: "Lid",
-    spec: `PC · gloss white · ${(dims.case.halfWidth * 2).toFixed(1)} × 20.6 × ${(dims.case.halfDepth * 2).toFixed(1)} mm shell`,
+    spec: `PC · gloss white · ${(dims.case.halfWidth * 2).toFixed(1)} × ${(
+      dims.case.top - dims.case.seam
+    ).toFixed(1)} × ${(dims.case.halfDepth * 2).toFixed(1)} mm shell`,
     material: "glossyShell",
     tint: config.shellTint,
     materialUse: "Injection-moulded polycarbonate, polished tool",
@@ -602,9 +699,9 @@ export function buildHeadsetParts(config: HeadsetConfig): Part[] {
   roles.push({
     id: "case-body",
     name: "Case body",
-    spec: `PC · gloss white · ${(dims.case.halfWidth * 2).toFixed(1)} × 24.6 × ${(
-      dims.case.halfDepth * 2
-    ).toFixed(1)} mm`,
+    spec: `PC · gloss white · ${(dims.case.halfWidth * 2).toFixed(1)} × ${(
+      dims.case.seam - dims.case.bottom
+    ).toFixed(1)} × ${(dims.case.halfDepth * 2).toFixed(1)} mm`,
     material: "glossyShell",
     tint: config.shellTint,
     materialUse: "Injection-moulded polycarbonate, polished tool",
@@ -651,6 +748,25 @@ export function buildHeadsetParts(config: HeadsetConfig): Part[] {
     shape: box([4, 4.4, dims.case.halfWidth * 1.1]),
   });
 
+  roles.push({
+    id: "case-pairing-button",
+    name: "Pairing button",
+    spec: "PC button over a tactile switch · Ø 6 mm, 0.35 mm travel",
+    material: "glossyShell",
+    tint: config.shellTint,
+    materialUse: "Moulded polycarbonate button over a metal-dome tactile switch",
+    summary: "The flush button on the back of the case that pairs it, or resets it.",
+    detail:
+      "A moulded cap sitting almost flush with the back wall, over a metal dome on a small switch. It is deliberately hard to press by accident: one press puts the case into pairing, and a long hold resets it. The dome is what gives it the click, and the switch behind it is the only user-operated part on the outside of the case.",
+    connectsTo:
+      "Clips into the back wall and presses a tactile switch on the case's board through a short flex.",
+    features: ["flush moulded cap", "metal dome", "tactile switch", "pair and reset"],
+    position: [dims.case.halfDepth - 0.3, dims.case.seam - 6, 0],
+    explode: [36, -10, 0],
+    teardownOrder: 28,
+    shape: box([7, 6, 6]),
+  });
+
   /* ---- the buds' outsides ----------------------------------------------- */
 
   const budCentreY = (extent.minY + extent.maxY) / 2;
@@ -659,18 +775,20 @@ export function buildHeadsetParts(config: HeadsetConfig): Part[] {
   roles.push({
     id: "bud-shell",
     name: "Earbud shell",
-    spec: `PC · gloss white · ${(extent.maxY - extent.minY).toFixed(1)} × ${
+    spec: `PC · gloss white · ${(extent.maxY - extent.minY).toFixed(1)} × ${(
       extent.maxZ - extent.minZ
-    } × ${extent.maxX - extent.minX} mm, ${BUD_GEOMETRY.wall} mm wall`,
+    ).toFixed(1)} × ${(extent.maxX - extent.minX).toFixed(1)} mm, ${
+      BUD_GEOMETRY.wall
+    } mm wall`,
     material: "glossyShell",
     tint: config.shellTint,
-    materialUse: "Injection-moulded polycarbonate, polished tool, ultrasonically welded",
+    materialUse: "Injection-moulded polycarbonate, polished tool, bonded with adhesive",
     summary: "The sealed outer moulding of each bud: head, nozzle and stem in one glossy piece.",
     detail:
-      "Two shells welded along a hidden seam and then finished so the joint cannot be seen or felt. There is no screw and no clip anywhere in it: the shell is glued and welded shut, which is the single fact that decides everything about repairing one. Look at the flat faces of the stem — those are not styling. They are the surfaces the touch control and the pressure sensor read through.",
+      "Two shells joined along a hidden seam with adhesive and then finished so the joint cannot be seen or felt. There is no screw and no clip anywhere in it: the shell is glued shut, which is the single fact that decides everything about repairing one. Look at the flat faces of the stem — those are not styling. They are the surfaces the touch control and the pressure sensor read through.",
     connectsTo:
-      "Welded shut around the acoustic frame. The nozzle carries the tip, and the charging end at the bottom of the stem is what lands on the case's contacts.",
-    features: ["welded seam", "flat stem faces", "nozzle", "mic ports", "pressure vent"],
+      "Bonded shut around the acoustic frame. The nozzle carries the tip, and the charging end at the bottom of the stem is what lands on the case's contacts.",
+    features: ["glued seam", "flat stem faces", "nozzle", "mic ports", "pressure vent"],
     position: pairPoint(dims, budCentreY, budCentreZ),
     explode: [0, 42, 0],
     teardownOrder: 3,
@@ -684,7 +802,6 @@ export function buildHeadsetParts(config: HeadsetConfig): Part[] {
   const nozzleMid = nozzlePoint(BUD_GEOMETRY.nozzle.length / 2);
   const nozzleEnd = nozzlePoint(BUD_GEOMETRY.nozzle.length);
   const tipMid = nozzlePoint(BUD_GEOMETRY.nozzle.length + BUD_GEOMETRY.tip.length / 2);
-  const tipMouth = nozzlePoint(nozzleReach(config));
 
   /**
    * A part that exists once per bud, at a mirror image of the other. The two are
@@ -796,7 +913,7 @@ export function buildHeadsetParts(config: HeadsetConfig): Part[] {
       left ? "Left speaker driver" : "Right speaker driver",
       side,
       {
-        spec: "Dynamic · Ø 11 mm diaphragm, neodymium motor, 0.9 mm excursion",
+        spec: config.driver,
         material: "metalShell",
         tint: config.metalTint,
         materialUse:
@@ -830,7 +947,7 @@ export function buildHeadsetParts(config: HeadsetConfig): Part[] {
     detail:
       "Not a bracket: this is the bud's real chassis, and the shell around it is mostly a skin. The driver sits in the front chamber it forms, the cell behind that, and the wall between them is a sealed rib, because the space in front of a driver must not connect to the space behind it or the bass cancels itself out. The channel moulded down the side is the vent that lets pressure out of your ear as the seal moves.",
     connectsTo:
-      "The shell is welded over it. The driver, the battery and the board all mount to it, and the stem's flex runs down inside it.",
+      "The shell is bonded over it. The driver, the battery and the board all mount to it, and the stem's flex runs down inside it.",
     features: ["sealed front chamber", "driver mount", "cell cradle", "pressure vent channel"],
     position: pairPoint(dims, BUD_GEOMETRY.head.y - 1.4, BUD_GEOMETRY.head.z + 1.6),
     explode: [-14, 26, 0],
@@ -846,7 +963,7 @@ export function buildHeadsetParts(config: HeadsetConfig): Part[] {
     materialUse: "Polyimide ribbon with gold-plated pads, folded to fit the stem",
     summary: "The folded ribbon that wires the stem's sensors and contacts to the board in the head.",
     detail:
-      "A flex printed circuit, not a bundle of wires: conductors etched on a ribbon and folded to fit down a stem 5 mm across. Everything in the stem hangs off it — the microphones, the touch surface, the antenna feed and the charging contacts — and each of those joins is a place a drop can end the bud. There is no connector at the far end; the ribbon is soldered where it lands, because a connector would not fit.",
+      "A flex printed circuit, not a bundle of wires: conductors etched on a ribbon and folded to fit down a stem 5 mm across. Everything in the stem hangs off it — the microphones, the touch surface, the antenna feed and the charging contacts — and each of those joins is a place a drop can end the bud. A fine ZIF connector joins the head's board to the ribbon where it crosses into the stem; the far end is soldered where it lands, because a connector would not fit down there.",
     connectsTo:
       "Starts at the board in the head, folds down the stem, and solders to the contacts, the mics and the touch surface on the way.",
     features: ["etched conductors", "folded to fit", "soldered lands", "shielding layer"],
@@ -916,6 +1033,29 @@ export function buildHeadsetParts(config: HeadsetConfig): Part[] {
     shape: box([5, 4, dims.wells.pitch * 2 + 8]),
   });
 
+  if (config.heartRate) {
+    roles.push({
+      id: "bud-heart-rate",
+      name: "Heart-rate sensor",
+      spec: "PPG · infrared LED and photodetector, 256 samples per second",
+      material: "ledLens",
+      tint: "#2a2320",
+      materialUse: "Infrared emitter and photodetector behind a moulded window",
+      summary: "The optical sensor that reads blood flow through the skin of your ear canal.",
+      detail:
+        "Two dies behind one window: an infrared LED and a photodetector that counts what comes back. The LED pulses 256 times a second, and because blood moving through the skin changes how much light returns, the chip can plot a pulse from the difference. It is a separate part from the skin-detect sensor beside it — that one only asks whether a bud is in an ear, while this one has to resolve a heartbeat.",
+      connectsTo:
+        "Sits in the front chamber beside the driver, looking through a window in the nozzle, wired to the stem flex and read by the chip.",
+      features: ["infrared LED", "photodetector", "256 Hz sampling", "nozzle window"],
+      failure: HEADSET_FAULTS["heart-rate"].failure,
+      check: HEADSET_FAULTS["heart-rate"].check,
+      position: pairPoint(dims, 2.0, -5.8),
+      explode: [-26, -4, 0],
+      teardownOrder: 11,
+      shape: box([5, 5, dims.wells.pitch * 2 + 18]),
+    });
+  }
+
   roles.push({
     id: "bud-accelerometers",
     name: "Motion and speech accelerometers",
@@ -960,7 +1100,9 @@ export function buildHeadsetParts(config: HeadsetConfig): Part[] {
   roles.push({
     id: "bud-battery",
     name: "Earbud battery",
-    spec: `Button cell · Ø 10.5 × 3.6 mm, ${config.battery.capacity} ${config.battery.voltage}`,
+    spec: `Button cell · ${config.battery.cell ? `${config.battery.cell}, ` : ""}${
+      config.battery.capacity
+    }${config.battery.voltage ? ` ${config.battery.voltage}` : ""}`,
     material: "metalShell",
     tint: "#b8bcc2",
     materialUse: "Steel-cased lithium-ion button cell with soldered leads",
@@ -1091,12 +1233,14 @@ export function buildHeadsetParts(config: HeadsetConfig): Part[] {
     materialUse: "FR-4 with solder mask, four copper layers",
     summary: "The case's brain: charging, the Find My radio, and the amplifier for the speaker.",
     detail:
-      "A narrow board shaped around the supports under the wells. The charging IC lives here, so the coil and the port both land on it; so do the U1 that lets a phone point at the case, the amplifier for the speaker, and the Hall sensor that notices the lid. What it does not have is any audio path to the buds: the case charges them and talks to the phone, and does nothing else.",
+      config.uwb
+        ? `A narrow board shaped around the supports under the wells. The charging IC lives here, so the coil and the port both land on it; so do the ${config.uwb.toUpperCase()} that lets a phone point at the case, the amplifier for the speaker, and the Hall sensor that notices the lid. What it does not have is any audio path to the buds: the case charges them and talks to the phone, and does nothing else.`
+        : "A narrow board shaped around the supports under the wells. The charging IC lives here, so the coil and the port both land on it; so do the Bluetooth radio, the amplifier that drives the speaker where the case has one, and the Hall sensor that notices the lid. What it does not have is any audio path to the buds: the case charges them and talks to the phone, and does nothing else.",
     connectsTo:
       "Screwed to the chassis. The coil, the port flex, the LED, the speaker and both pogo flexes all land on it.",
     features: [
       "charging IC",
-      "U1 ultra-wideband",
+      ...(config.uwb ? [`${config.uwb.toUpperCase()} ultra-wideband`] : []),
       "Hall sensor",
       "board antenna",
       "pogo flex pads",
@@ -1116,23 +1260,31 @@ export function buildHeadsetParts(config: HeadsetConfig): Part[] {
       variant: `${config.id}-case`,
       mask: config.pcbTint,
       layers: 4,
-      placements: caseBoardPlacements(),
+      placements: caseBoardPlacements(config),
     },
   });
 
   roles.push({
     id: "case-battery",
     name: "Case battery",
-    spec: `Li-ion pouch · ${config.case.cells === 2 ? "2 cells, " : ""}${config.case.capacity}`,
+    spec: `Li-ion pouch · ${config.case.cells === 2 ? "2 cells, " : "1 cell, "}${config.case.capacity}`,
     material: "pouchCell",
     tint: "#9aa3ad",
     materialUse: "Deep-drawn aluminium-laminate pouch cells with a protection board",
-    summary: "The cells that give the case its charge count, and the buds their top-ups.",
+    summary:
+      config.case.cells === 2
+        ? "The two cells that give the case its charge count, and the buds their top-ups."
+        : "The single cell that gives the case its charge count, and the buds their top-ups.",
     detail:
-      "Pouch cells: a stack of electrodes in a foil wrapper, which is the lightest way to package a given capacity and the least forgiving of being flexed. They sit to either side of the board under the wells, and the swelling that ends a worn cell's life starts in the middle of the pouch, where nothing can be seen until the case stops closing cleanly.",
+      config.case.cells === 2
+        ? "Pouch cells: a stack of electrodes in a foil wrapper, which is the lightest way to package a given capacity and the least forgiving of being flexed. Two of them sit to either side of the board under the wells, and the swelling that ends a worn cell's life starts in the middle of the pouch, where nothing can be seen until the case stops closing cleanly."
+        : "One pouch cell: a stack of electrodes in a foil wrapper, which is the lightest way to package a given capacity and the least forgiving of being flexed. It fills the floor of the case under the board, and the swelling that ends a worn cell's life starts in the middle of the pouch, where nothing can be seen until the case stops closing cleanly.",
     connectsTo:
       "Cradled in the chassis, wired to the charging IC, with a thermistor taped to one of them.",
-    features: ["laminate pouch", "protection board", "balance leads", "thermistor"],
+    features:
+      config.case.cells === 2
+        ? ["laminate pouch", "protection board", "balance leads", "thermistor"]
+        : ["laminate pouch", "protection board", "thermistor"],
     failure: HEADSET_FAULTS["case-battery"].failure,
     check: HEADSET_FAULTS["case-battery"].check,
     position: [0, dims.layers.cell, 0],
@@ -1238,9 +1390,18 @@ export function buildHeadset(config: HeadsetConfig): Device {
     description: config.description,
     specs: [
       { label: "chip", value: `${config.chip.name}, one per bud (typical)` },
-      { label: "drivers", value: "1 × 11 mm per bud" },
+      { label: "drivers", value: `1 × ${config.driver} per bud` },
       { label: "mics", value: `${config.micCount} per bud` },
-      { label: "bud power", value: `${config.battery.capacity}, ${config.battery.voltage}` },
+      {
+        label: "sensors",
+        value: config.heartRate ? "skin detect + heart rate (PPG)" : "skin detect + motion",
+      },
+      {
+        label: "bud power",
+        value: config.battery.voltage
+          ? `${config.battery.capacity}, ${config.battery.voltage}`
+          : config.battery.capacity,
+      },
       {
         label: "case",
         value: `${config.case.capacity}, ${config.case.port === "usb-c" ? "USB-C" : "Lightning"}${
@@ -1252,6 +1413,7 @@ export function buildHeadset(config: HeadsetConfig): Device {
         value: `${config.case.width} × ${config.case.height} × ${config.case.depth} mm`,
       },
       { label: "fit", value: config.tips ? "silicone tips, replaceable" : "open fit, no tips" },
+      { label: "weight", value: `${config.weight.bud} bud · ${config.weight.case} case` },
       { label: "parts", value: String(parts.length) },
     ],
     envelope: envelopeFor(parts),
@@ -1260,7 +1422,14 @@ export function buildHeadset(config: HeadsetConfig): Device {
   };
 }
 
-export const HEADSET_DEVICES: Device[] = HEADSET_VARIANTS.map((config) => buildHeadset(config));
+/**
+ * Newest first, so the model the library features is the one still on sale.
+ * The configs stay in release order; only the shelf is ordered.
+ */
+export const HEADSET_DEVICES: Device[] = [
+  ...HEADSET_VARIANTS.filter((config) => config.id === "airpods-pro-3"),
+  ...HEADSET_VARIANTS.filter((config) => config.id !== "airpods-pro-3"),
+].map((config) => buildHeadset(config));
 
 export function getHeadsetDevice(id: string): Device | undefined {
   return HEADSET_DEVICES.find((device) => device.id === id);

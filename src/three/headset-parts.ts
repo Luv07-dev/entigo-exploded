@@ -345,7 +345,17 @@ function budStations(config: HeadsetConfig): Station[] {
   stations.push(
     { y: stem.top + 0.3, cx: 1.2, cz: head.z + 0.4, rx: 3.6, rz: 3.4, exp: 2.8 },
     { y: stem.top + 1.4, cx: 0.6, cz: head.z + 0.1, rx: 5.4, rz: 5.6, exp: 2.3 },
-    { y: stem.top + 3.4, cx: 0.15, cz: head.z, rx: 6.8, rz: 7.8, exp: 2.1 },
+    {
+      y: stem.top + 3.4,
+      cx: 0.15,
+      cz: head.z,
+      // The widest station is the lower head, and it has to follow the model:
+      // a Pro 3 head is narrower and deeper than a Pro 2's, and a fixed 6.8 mm
+      // here would push the shell out through the case's wells.
+      rx: Math.min(6.8, config.head.rx - 0.4),
+      rz: Math.min(config.head.rz, Math.max(7.2, config.head.rz * 0.92)),
+      exp: 2.1,
+    },
     { y: head.y - 2, cx: 0, cz: head.z, rx: config.head.rx, rz: config.head.rz, exp: 2 },
     { y: head.y + 1.2, cx: -0.15, cz: head.z, rx: config.head.rx, rz: config.head.rz - 0.1, exp: 2 },
     {
@@ -806,6 +816,64 @@ export function buildBudSkinSensor(part: Part, device: Device): Group {
   return settle(group, part);
 }
 
+export function buildBudHeartRate(part: Part, device: Device): Group {
+  const config = configFor(device);
+  const group = new Group();
+  if (!config) return group;
+  const dims = headsetLayout(config);
+
+  for (const side of SIDES) {
+    // The package sits on the nozzle axis, behind the window the light leaves
+    // through. Two dies side by side: one emits, one listens.
+    const base = onBud(dims, side, [0.3, BUD_GEOMETRY.nozzle.y + 0.2, -4.2]);
+    const face = onBud(dims, side, [0.3, BUD_GEOMETRY.nozzle.y + 0.2, -6.6]);
+    put(
+      group,
+      mesh(
+        taper(base, face, 2.1, 2.0, { cap: "both", segments: 28 }),
+        "epoxy",
+      ),
+    );
+    for (const dx of [-0.8, 0.8]) {
+      put(
+        group,
+        mesh(
+          taper(
+            onBud(dims, side, [0.3 + dx, BUD_GEOMETRY.nozzle.y + 0.2, -6.1]),
+            onBud(dims, side, [0.3 + dx, BUD_GEOMETRY.nozzle.y + 0.2, -6.9]),
+            0.72,
+            0.55,
+            { cap: "both", segments: 18 },
+          ),
+          part.material,
+          part.tint,
+        ),
+      );
+    }
+    // The clear window over both dies, and the flex that carries them back to
+    // the stem.
+    put(
+      group,
+      mesh(
+        taper(
+          onBud(dims, side, [0.3, BUD_GEOMETRY.nozzle.y + 0.2, -6.75]),
+          onBud(dims, side, [0.3, BUD_GEOMETRY.nozzle.y + 0.2, -7.0]),
+          2.0,
+          1.95,
+          { cap: "both", segments: 28 },
+        ),
+        "plasticClear",
+        "#6d7c86",
+      ),
+    );
+    put(
+      group,
+      plate(1.4, 0.22, 3.4, onBud(dims, side, [2.0, BUD_GEOMETRY.nozzle.y - 0.4, -4.6]), "polyimide", undefined, 0.5),
+    );
+  }
+  return settle(group, part);
+}
+
 export function buildBudAccelerometers(part: Part, device: Device): Group {
   const config = configFor(device);
   const group = new Group();
@@ -1130,6 +1198,41 @@ export function buildCaseLid(part: Part, device: Device): Group {
   offset.add(built);
   pivot.add(offset);
   return settle(pivot, part);
+}
+
+export function buildCasePairingButton(part: Part, device: Device): Group {
+  const config = configFor(device);
+  const group = new Group();
+  if (!config) return group;
+  const dims = headsetLayout(config);
+  const y = dims.case.seam - 6;
+  const back = dims.case.halfDepth;
+
+  // The cap: a shallow disc set almost flush with the back wall.
+  put(
+    group,
+    mesh(
+      taper([back - 0.4, y, 0], [back + 0.25, y, 0], 3, 3, {
+        cap: "both",
+        segments: 36,
+      }),
+      part.material,
+      part.tint,
+    ),
+  );
+  // The metal dome that gives it its click, and the switch body behind it.
+  put(
+    group,
+    mesh(taper([back - 1.1, y, 0], [back - 0.3, y, 0], 2.2, 2.2, { cap: "both", segments: 28 }), "steelBrushed"),
+  );
+  put(
+    group,
+    mesh(roundedBoxGeometry([2.2, 2.4, 2.4], 0.35, 2), "plasticShell", "#17191c"),
+    [back - 2.0, y, 0],
+  );
+  // The short flex that carries the switch to the case's board.
+  put(group, plate(0.25, 3.4, 2.2, [back - 2.2, y - 1.2, 0], "polyimide", undefined, 0.5));
+  return settle(group, part);
 }
 
 export function buildCaseHinge(part: Part, device: Device): Group {
@@ -1505,6 +1608,7 @@ export const HEADSET_BUILDERS: Record<string, (part: Part, device: Device) => Gr
   "bud-mics": buildBudMics,
   "bud-touch-sensor": buildBudTouchSensor,
   "bud-skin-sensor": buildBudSkinSensor,
+  "bud-heart-rate": buildBudHeartRate,
   "bud-accelerometers": buildBudAccelerometers,
   "bud-sip": buildBudSip,
   "bud-battery": buildBudBattery,
@@ -1518,6 +1622,7 @@ export const HEADSET_BUILDERS: Record<string, (part: Part, device: Device) => Gr
   "case-lid": buildCaseLid,
   "case-body": buildCaseBody,
   "case-hinge": buildCaseHinge,
+  "case-pairing-button": buildCasePairingButton,
   "case-chassis": buildCaseChassis,
   "case-pcb": buildCasePcb,
   "case-battery": buildCaseBattery,

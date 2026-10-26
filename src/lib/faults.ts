@@ -440,6 +440,12 @@ export const HEADSET_FAULTS: Record<string, Fault> = {
     check:
       "Press and release the stem while the bud plays: sound that cuts in and out with the pressure is a cracked flex, not the driver.",
   },
+  "heart-rate": {
+    failure:
+      "The window over the sensor clouds with wax, or the infrared LED dims with age. Workout heart rate then drops out, reads low, or only appears when the bud is pushed deeper into the ear.",
+    check:
+      "Clean the nozzle window, then take a resting reading on each bud in turn: a side that is consistently lower or slower is the sensor, not the workout.",
+  },
   "bud-battery": {
     failure:
       "Capacity falls with every cycle until a bud lasts a fraction of what it did, and it is welded and glued in behind the driver, so the realistic end of a bud is its cell.",
