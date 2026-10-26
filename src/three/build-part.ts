@@ -1482,10 +1482,22 @@ function sliderButtonPieces(shape: Extract<PartShape, { kind: "sliderButton" }>)
    */
   if (shape.base) {
     const base = shape.base;
+    /*
+     * The flange does not have to be the same length either side of the neck:
+     * the slot is behind the button's rest position, so the button needs a lot
+     * of flange in front of it (to keep the track shut when it is pushed back)
+     * and only a little behind it. A flange cut symmetrically to the longer of
+     * the two reaches out through the tail of the casing on a 44 mm body — the
+     * white tab that used to stand out of the back of the retractable.
+     */
+    const front = base.front ?? base.length / 2;
+    const back = base.back ?? base.length / 2;
     pieces.push(
       piece(
-        [base.length, base.thickness, Math.min(base.width, width * 1.4)],
-        [0, -neckHeight - base.thickness / 2, 0],
+        [front + back, base.thickness, Math.min(base.width, width * 1.4)],
+        // The piece is drawn from its own centre, so the offset is what makes it
+        // hang further forward than back instead of centred on the neck.
+        [(back - front) / 2, -neckHeight - base.thickness / 2, 0],
         undefined, 0.08,
       ),
     );

@@ -293,8 +293,13 @@ export type PartShape =
       /**
        * The flange under the casing roof: wider than the slot the button rides
        * in, so the button is captive and can never be pulled out of the drive.
+       *
+       * `front` and `back` are its reach either side of the neck, in millimetres
+       * along X (front being towards the nose). Left out, both are half of
+       * `length`; a button whose slot sits behind its rest position needs a
+       * longer front than back, or the flange reaches through the tail.
        */
-      base?: { length: number; width: number; thickness: number };
+      base?: { length: number; width: number; thickness: number; front?: number; back?: number };
     }
   /**
    * The sled the board rides on inside a sliding or tubular body: a floor, two
@@ -770,7 +775,16 @@ const PENDRIVE_PARTS: Part[] = [
       kind: "board",
       length: 46,
       width: 13.5,
-      tongue: 11.5,
+      /*
+       * 2 mm longer than the nose is from the front of the board, so the step
+       * out to the wide part of the board happens 2 mm *inside* the moulding.
+       * At 11.5 it landed exactly on the nose plane, where the casing's 3.6 mm
+       * corner radius has already curved away: the two front corners of the
+       * board stood a quarter of a millimetre proud of the rounded corner and
+       * that sliver of green solder mask was visible beside the plug as soon as
+       * the cap came off.
+       */
+      tongue: 13.5,
       // Thickness and tongue width come from the plug the board runs into.
       ...usbAPlugTongue(),
       variant: "kingston-dt",
