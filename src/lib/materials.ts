@@ -39,6 +39,9 @@ export type MaterialId =
   | "plasticBody"
   | "plasticShell"
   | "plasticClear"
+  | "glossyShell"
+  | "silicone"
+  | "pouchCell"
   | "rubber"
   | "nylonBraid";
 
@@ -201,6 +204,40 @@ export const MATERIALS: Record<MaterialId, MaterialSpec> = {
     ior: 1.48,
     clearcoat: 0.5,
     clearcoatRoughness: 0.25,
+  },
+  glossyShell: {
+    label: "High-gloss polycarbonate",
+    note: "moulded white, polished",
+    color: "#f0f1f3",
+    metalness: 0,
+    roughness: 0.15,
+    // The one surface on the model that is meant to look like polished plastic:
+    // a full clearcoat over a very smooth base is what gives it the wet, even
+    // highlight an earphone shell has, and what tells it apart from the matte
+    // shells of every other device in the library.
+    clearcoat: 1,
+    clearcoatRoughness: 0.05,
+    envMapIntensity: 1.3,
+  },
+  silicone: {
+    label: "Silicone rubber",
+    note: "liquid silicone, 40 Shore A",
+    color: "#e4e5e7",
+    metalness: 0,
+    roughness: 0.74,
+    // Soft and slightly greasy to the light: the sheen is what stops a white
+    // tip reading as the same material as the white shell it sits on.
+    sheen: 0.45,
+    sheenRoughness: 0.5,
+  },
+  pouchCell: {
+    label: "Aluminium-laminate pouch",
+    note: "deep-drawn foil cell",
+    color: "#8d949e",
+    metalness: 0.5,
+    roughness: 0.45,
+    clearcoat: 0.3,
+    clearcoatRoughness: 0.35,
   },
   rubber: {
     label: "TPE soft touch",

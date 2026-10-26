@@ -39,19 +39,24 @@ const ROADMAP = [
     body: "Fourteen parts, procedurally built, fully explorable with explode, isolate, x-ray and a guided teardown.",
   },
   {
-    status: "next" as const,
+    status: "shipped" as const,
     title: "Keyboard",
     body: "Switch, plate, matrix and controller. The interesting part is how a key press becomes a scancode.",
   },
   {
-    status: "next" as const,
+    status: "shipped" as const,
     title: "Mouse",
-    body: "An optical sensor, two switches and a scroll encoder on one small board.",
+    body: "An optical sensor, two switches and a scroll encoder on one small board — wired, wireless, upright or perforated.",
+  },
+  {
+    status: "shipped" as const,
+    title: "Earbuds and case",
+    body: "Two buds and the case they charge in: an 11 mm driver, three mics and a chip per ear, and a coil in the case's floor.",
   },
   {
     status: "later" as const,
-    title: "Headset, webcam, controller",
-    body: "Drivers and a microphone capsule; a lens stack and an image sensor; two analog sticks and rumble motors.",
+    title: "Webcam, controller",
+    body: "A lens stack and an image sensor; two analog sticks and rumble motors.",
   },
   {
     status: "later" as const,
@@ -246,7 +251,12 @@ export default function AboutPage() {
           </div>
 
           <div className="grid gap-px md:col-span-6 md:col-start-7 md:grid-cols-2" style={{ background: "var(--hairline)" }}>
-            {CATEGORIES.filter((category) => category.id !== "pendrive").map((category) => (
+            {CATEGORIES.filter(
+              (category) =>
+                !DEVICE_LIBRARY.devices.some(
+                  (device) => device.category === category.id && device.status === "live",
+                ),
+            ).map((category) => (
               <div key={category.id} className="flex flex-col bg-black p-5">
                 <div className="flex h-20 items-center">
                   <DeviceGlyph category={category.id} className="h-full w-full opacity-70" />

@@ -917,6 +917,28 @@ const KIND_FACTS: Partial<Record<Device["category"], Fact[]>> = {
       why: "The PTFE feet scrape along the desk all day — once they go, the mouse drags instead of sliding.",
     },
   ],
+  headset: [
+    {
+      prompt: "Which part of a wireless earbud is the only one you are expected to replace?",
+      options: [
+        "The silicone ear tip",
+        "The battery",
+        "The driver",
+        "The antenna",
+      ],
+      why: "The tip pulls off the nozzle with a fingernail. Everything else in a bud is welded, glued or soldered in place.",
+    },
+    {
+      prompt: "A bud has gone quiet on one side. What is the commonest cause that costs nothing?",
+      options: [
+        "Earwax sitting on the nozzle mesh",
+        "A dead battery",
+        "A broken antenna",
+        "The wireless coil in the case",
+      ],
+      why: "The steel mesh over the nozzle clogs with wax, and high frequencies are what it blocks first, so the bud fades rather than fails.",
+    },
+  ],
   keyboard: [
     {
       prompt: "What reads which key you pressed, a few hundred times a second?",

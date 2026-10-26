@@ -1,6 +1,7 @@
 import { PENDRIVE_DEVICES } from "./pendrive";
 import { DRIVE_FAULTS } from "./faults";
 import { MOUSE_MODEL_DEVICES } from "./mouse-models";
+import { HEADSET_DEVICES } from "./headset";
 import { USB_A_PLUG, USB_A_PLUG_TONGUE_DROP, usbAPlugContacts, usbAPlugShell, usbAPlugTongue } from "./usb-a-plug";
 import type { MaterialId } from "./materials";
 import type { ChipMark, PcbPlacement } from "./variant";
@@ -587,8 +588,8 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
     id: "headset",
     label: "Headset",
     blurb:
-      "Drivers, a microphone capsule and the amplifier that drives both.",
-    partCount: "16 parts",
+      "A pair of buds and the case they charge in: a driver, three mics and a chip in each ear, and a coil in the case's floor.",
+    partCount: "23–30 parts",
   },
   {
     id: "webcam",
@@ -1008,16 +1009,6 @@ function comingSoon(
 
 const COMING_SOON: Device[] = [
   comingSoon(
-    "headset",
-    "Headset",
-    "headset",
-    "Drivers, microphone capsule, amplifier.",
-    [
-      { label: "parts", value: "16 planned" },
-      { label: "focus", value: "driver + mic" },
-    ],
-  ),
-  comingSoon(
     "webcam",
     "Webcam",
     "webcam",
@@ -1044,9 +1035,16 @@ export const DEVICE_LIBRARY: DeviceLibrary = {
   updated: "2026-10-06",
   categories: CATEGORIES,
   // The Kingston DataTraveler is the hand-authored model; the pendrives are
-  // generated from their configs in pendrive.ts, and the mice from theirs in
-  // mouse.ts. Another mouse is another config and nothing else.
-  devices: [PENDRIVE, ...PENDRIVE_DEVICES, ...MOUSE_MODEL_DEVICES, ...COMING_SOON],
+  // generated from their configs in pendrive.ts, the mice from theirs in
+  // mouse.ts, and the headsets from theirs in headset.ts. Another headset is
+  // another config and nothing else.
+  devices: [
+    PENDRIVE,
+    ...PENDRIVE_DEVICES,
+    ...MOUSE_MODEL_DEVICES,
+    ...HEADSET_DEVICES,
+    ...COMING_SOON,
+  ],
 };
 
 /* -------------------------------------------------------------------------- */

@@ -15,9 +15,9 @@ import { SPRING, clamp01, useReducedMotion } from "@/lib/motion";
 import { CAP_MECHANISM, SLIDE_MECHANISM } from "@/lib/pendrive";
 import type { MechanismState } from "@/three/DeviceModel";
 import {
-  DIAGNOSIS,
-  DIAGNOSIS_START,
   diagnosisPartId,
+  diagnosisStartFor,
+  diagnosisTreeFor,
   type DiagnosisResult,
 } from "@/lib/diagnose";
 import { downloadCanvasPng, downloadPartsCsv, downloadSpecCard } from "@/lib/downloads";
@@ -782,6 +782,12 @@ export default function Explorer() {
     () => (device && device.status === "live" ? buildQuiz(device) : []),
     [device],
   );
+  /*
+   * The fault-finding tree is the category's own: a set of earbuds is diagnosed
+   * by symptoms the flash drive's tree has no question for, and asking about a
+   * cap that a headset does not have would be worse than not offering the panel.
+   */
+  const diagnosisTree = useMemo(() => diagnosisTreeFor(device), [device]);
   const [quizOpen, setQuizOpen] = useState(false);
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizPick, setQuizPick] = useState<number | null>(null);
@@ -804,6 +810,12 @@ export default function Explorer() {
   const [quizAnchor, setQuizAnchor] = useState<{ left: number; top: number } | null>(null);
   const quizButtonRef = useRef<HTMLSpanElement | null>(null);
   const stageHostRef = useRef<HTMLDivElement | null>(null);
+  /**
+   * The two tools that only mean anything for a drive with a plug and a body:
+   * the 1:1 view is a top-down draught of a flash drive's footprint, so a
+   * headset has no version of it to show.
+   */
+  const driveLike = !device?.model && device?.category === "pendrive";
   const hasSlide = useMemo(
     () => Boolean(device?.parts.some((part) => part.id === "slider-button")),
     [device],
@@ -997,7 +1009,8 @@ export default function Explorer() {
 
   const hiddenCount = hiddenIds.size;
 
-  const diagnosis = diagnosisId ? DIAGNOSIS[diagnosisId] ?? null : null;
+  const diagnosis = diagnosisId && diagnosisTree ? diagnosisTree[diagnosisId] ?? null : null;
+  const diagnosisStart = diagnosisStartFor(device);
 
   /* Where the quiz is, and what it is asking. */
   const quizQuestion =
@@ -1165,7 +1178,7 @@ export default function Explorer() {
         <span className="hidden h-4 w-px shrink-0 md:block" style={{ background: "var(--hairline)" }} />
 
         <div className="flex shrink-0 items-center gap-1.5">
-          {!device.model && (
+          {driveLike && (
             <ToolButton
               active={realSize}
               onClick={() => setRealSize((prev) => !prev)}
@@ -1174,13 +1187,13 @@ export default function Explorer() {
               1:1
             </ToolButton>
           )}
-          {!device.model && (
+          {diagnosisTree && (
             <ToolButton
               active={diagnosisId !== null}
               onClick={() => {
                 // The two panels share the corner of the stage.
                 setQuizOpen(false);
-                setDiagnosisId((prev) => (prev ? null : DIAGNOSIS_START));
+                setDiagnosisId((prev) => (prev ? null : diagnosisStart));
               }}
               title="Work out which part is at fault"
             >
@@ -1338,7 +1351,7 @@ export default function Explorer() {
       {/* Body */}
       <div className="relative flex min-h-0 flex-1">
         <div ref={stageHostRef} className="relative min-w-0 flex-1">
-          {realSize && !device.model ? (
+          {realSize && driveLike ? (
             <RealSizeStage device={device} scale={calibration} />
           ) : device.model ? (
             <MouseStage
@@ -1465,7 +1478,7 @@ export default function Explorer() {
 
           {/* 1:1 calibration. The model is already at 96 dpi; this corrects a
               screen that reports CSS pixels at some other physical size. */}
-          {realSize && !device.model && (
+          {realSize && driveLike && (
             <div className="absolute inset-x-0 bottom-4 z-20 flex justify-center px-4">
               <div
                 className="flex w-full max-w-lg flex-col gap-2 rounded-lg px-3 py-2.5"
@@ -1505,7 +1518,7 @@ export default function Explorer() {
           )}
 
           {/* Fault-finding: a short tree of the questions a support desk asks,
-              ending on a part of this drive that the camera can fly to. */}
+              ending on a part of this device that the camera can fly to. */}
           {diagnosis && (
             <div
               className="absolute right-4 top-16 z-30 flex max-h-[min(70%,520px)] w-[310px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl"
@@ -1547,7 +1560,7 @@ export default function Explorer() {
                           key={option.next}
                           type="button"
                           onClick={() => {
-                            setDiagnosisTrail((trail) => [...trail, diagnosisId ?? DIAGNOSIS_START]);
+                            setDiagnosisTrail((trail) => [...trail, diagnosisId ?? diagnosisStart]);
                             setDiagnosisId(option.next);
                           }}
                           className="rounded-md px-2.5 py-2 text-left text-[12px] text-white/90 transition-colors hover:bg-white/10"
@@ -1629,7 +1642,7 @@ export default function Explorer() {
                     const trail = [...diagnosisTrail];
                     const previous = trail.pop();
                     setDiagnosisTrail(trail);
-                    setDiagnosisId(previous ?? DIAGNOSIS_START);
+                    setDiagnosisId(previous ?? diagnosisStart);
                   }}
                   className="mono text-[10px] uppercase tracking-wider text-white/60 transition-colors hover:text-white disabled:opacity-30"
                 >
@@ -1639,7 +1652,7 @@ export default function Explorer() {
                   type="button"
                   onClick={() => {
                     setDiagnosisTrail([]);
-                    setDiagnosisId(DIAGNOSIS_START);
+                    setDiagnosisId(diagnosisStart);
                   }}
                   className="mono text-[10px] uppercase tracking-wider text-white/60 transition-colors hover:text-white"
                 >

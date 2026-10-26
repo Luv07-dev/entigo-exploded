@@ -2,6 +2,7 @@ import { BoxGeometry, BufferGeometry, BufferAttribute, CatmullRomCurve3, Cylinde
 export { Shape } from "three";
 import { createMaterial, type MaterialId, type MaterialMaps } from "@/lib/materials";
 import { MOUSE_BUILDERS } from "./mouse-parts";
+import { HEADSET_BUILDERS } from "./headset-parts";
 import type { Device, Part, PartShape } from "@/lib/devices";
 import {
   PCB_FACE_HEIGHT,
@@ -2185,6 +2186,10 @@ export function buildPart(part: Part, device: Device): Group {
    */
   if (device.category === "mouse") {
     const builder = MOUSE_BUILDERS[part.id];
+    if (builder) return builder(part, device);
+  }
+  if (device.category === "headset") {
+    const builder = HEADSET_BUILDERS[part.id];
     if (builder) return builder(part, device);
   }
   return buildPartShape(part.shape, part.material, part.tint);

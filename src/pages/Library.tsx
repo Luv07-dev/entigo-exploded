@@ -321,8 +321,9 @@ export default function Library() {
             <div className="md:col-span-5 md:pt-2">
               <p className="lead">
                 The flash drives are drawn procedurally from real component dimensions; the four
-                mice and two keyboards are detailed models loaded when you open them. Thirteen
-                flash drives, four mice and two keyboards are finished; the rest are queued.
+                mice and two keyboards are detailed models loaded when you open them; the earbud
+                sets are built from their own measured geometry. Thirteen flash drives, four mice,
+                two keyboards and two earphone sets are finished; the rest are queued.
               </p>
               <Link to="/compare" className="btn btn-ghost btn-sm mt-5">
                 Put two on the compare bench
