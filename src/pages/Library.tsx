@@ -320,11 +320,10 @@ export default function Library() {
             </div>
             <div className="md:col-span-5 md:pt-2">
               <p className="lead">
-                The flash drives are drawn procedurally from real component dimensions; the four
-                mice and two keyboards are detailed models loaded when you open them; the earbuds
-                and headphones are built from scans or their own measured geometry. Thirteen flash
-                drives, four mice, two keyboards and six earbud and headphone sets, including the
-                current AirPods Pro, are finished; the rest are queued.
+                The flash drives are drawn procedurally from real component dimensions; the mice,
+                keyboards, earbuds and headset are detailed models loaded when you open them.
+                Thirteen flash drives, four mice, two keyboards, two earbud sets and one headset
+                are finished; the rest are queued.
               </p>
               <Link to="/compare" className="btn btn-ghost btn-sm mt-5">
                 Put two on the compare bench
