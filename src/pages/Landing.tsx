@@ -1,10 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { HeroStage } from "@/three/HeroStage";
 import { PanelStill } from "@/three/StillStage";
 import { Section, SectionHeader } from "@/components/Section";
 import { Reveal } from "@/components/Reveal";
+import { RoamingDevices } from "@/components/RoamingDevices";
 import { DeviceGlyph } from "@/components/DeviceGlyph";
 import { useSpotlight } from "@/components/Spotlight";
 import {
@@ -104,8 +105,28 @@ function Hero({
   const storyRef = useRef<HTMLDivElement | null>(null);
   const explode = useRef(0);
 
+  // The caption under the label names whichever part the model is lifting right
+  // now, so the sentence above the headline and the object below it are driven
+  // by one number and can never disagree about what you are looking at.
+  const ordered = useMemo(() => getPartsInTeardownOrder(device), [device]);
+  const [step, setStep] = useState(-1);
+  const stepRef = useRef(-1);
+
+  const mark = (value: number) => {
+    const next =
+      value < 0.01 || ordered.length === 0
+        ? -1
+        : Math.min(ordered.length - 1, Math.floor(value * ordered.length));
+    // One setState per part, not per frame: thirty changes across the whole
+    // scroll, which reads as the model answering you rather than as noise.
+    if (next === stepRef.current) return;
+    stepRef.current = next;
+    setStep(next);
+  };
+
   const apply = (progress: number) => {
     explode.current = shapeExplode(progress);
+    mark(explode.current);
   };
 
   useEffect(() => {
@@ -113,6 +134,7 @@ function Hero({
       // Reduced motion reads the story as four static steps: the drive is left
       // part-way open, where every part is still legible, and nothing moves.
       explode.current = 0.5;
+      mark(0.5);
       return;
     }
 
@@ -175,6 +197,14 @@ function Hero({
                 {device.name} · {device.parts.length} parts
               </span>
             </div>
+
+            {/* Fixed height, so a changing part name can never nudge the
+                headline below it. */}
+            <p className="mono mt-2 h-4 overflow-hidden text-[11px] text-muted-foreground">
+              {step < 0
+                ? "Assembled — scroll to open"
+                : `Part ${step + 1} of ${ordered.length} · ${ordered[step]?.name ?? ""}`}
+            </p>
 
             {/* 20px above the headline, not 24. */}
             <h1 className="hero-headline mt-5">
@@ -533,8 +563,15 @@ function CategoriesSection() {
         }
       />
 
-      {/* One wide strip you scroll along, rather than three equal cards in a
-          grid: the shelf reads as a library and the outlines get the room. */}
+      {/* One full-detail device at a time, drawn live, for as long as you are
+          looking at it. It sits here because this is the section that asks you
+          to choose a device — so the choosing gets something to look at. */}
+      <Reveal>
+        <RoamingDevices />
+      </Reveal>
+
+      {/* One wide strip you scroll along, rather than equal cards in a grid:
+          the shelf reads as a library and the outlines get the room. */}
       <Reveal>
         <div className="-mx-5 mt-12 flex snap-x gap-4 overflow-x-auto px-5 pb-3 md:mx-0 md:mt-16 md:gap-5 md:px-0">
           {CATEGORIES.map((category) => (

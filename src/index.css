@@ -874,6 +874,20 @@
 }
 
 /*
+ * The roaming panel on the home page is a window, not a control.
+ *
+ * The viewer sets `touch-action: none` on its canvas so it can own the drag,
+ * which is right in the hero and the explorer and wrong here: on a phone it
+ * would swallow the swipe that is trying to scroll past the panel, and the
+ * page would feel stuck for the length of it. With the canvas out of the way
+ * the panel scrolls normally, and the link inside it stays clickable.
+ */
+.roaming-canvas canvas {
+  pointer-events: none;
+  touch-action: auto;
+}
+
+/*
  * The light pool under a model. A painted radial gradient, not a plane: it has
  * no corners and fades to nothing well inside its own box, so it can sit behind
  * a canvas without ever reading as a panel. The old rectangle was the 3D studio
