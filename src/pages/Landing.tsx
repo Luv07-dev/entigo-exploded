@@ -4,6 +4,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { HeroStage } from "@/three/HeroStage";
 import { PanelStill } from "@/three/StillStage";
 import { Section, SectionHeader } from "@/components/Section";
+import { Reveal } from "@/components/Reveal";
 import { DeviceGlyph } from "@/components/DeviceGlyph";
 import { useSpotlight } from "@/components/Spotlight";
 import {
@@ -281,37 +282,42 @@ function InsideSection({ device }: { device: Device }) {
       />
 
       <div className="mt-14 md:mt-20" style={{ borderTop: "1px solid var(--hairline)" }}>
+        {/* Row by row, each arriving on its own as it enters. Deliberately no
+            index-based delay: a list this long is read one entry at a time, so
+            a stagger derived from position would leave the last row sitting
+            and waiting for a queue that is already off screen. */}
         {parts.map((part) => (
-          <Link
-            key={part.id}
-            to={`/explorer/${device.id}?part=${part.id}`}
-            className="group grid grid-cols-[2.5rem_1fr] gap-x-4 gap-y-2 py-5 md:grid-cols-[3.5rem_16rem_1fr_1.5rem] md:items-baseline"
-            style={{ borderBottom: "1px solid var(--hairline)" }}
-          >
-            <span className="mono tnum text-xs" style={{ color: "var(--text-tertiary)" }}>
-              {String(part.teardownOrder).padStart(2, "0")}
-            </span>
-            <span className="flex flex-col gap-1">
-              <span className="text-[0.9375rem] font-medium tracking-tight text-white">
-                {part.name}
-              </span>
-              <span className="mono text-[11px]" style={{ color: "var(--text-tertiary)" }}>
-                {part.spec}
-              </span>
-            </span>
-            <span
-              className="col-span-2 text-sm leading-relaxed md:col-span-1"
-              style={{ color: "var(--text-secondary)" }}
+          <Reveal key={part.id} distance={8}>
+            <Link
+              to={`/explorer/${device.id}?part=${part.id}`}
+              className="group grid grid-cols-[2.5rem_1fr] gap-x-4 gap-y-2 py-5 md:grid-cols-[3.5rem_16rem_1fr_1.5rem] md:items-baseline"
+              style={{ borderBottom: "1px solid var(--hairline)" }}
             >
-              {part.summary}
-            </span>
-            <span
-              className="mono col-span-2 text-xs transition-transform duration-200 group-hover:translate-x-1 md:col-span-1 md:justify-self-end"
-              style={{ color: "var(--text-tertiary)" }}
-            >
-              →
-            </span>
-          </Link>
+              <span className="mono tnum text-xs" style={{ color: "var(--text-tertiary)" }}>
+                {String(part.teardownOrder).padStart(2, "0")}
+              </span>
+              <span className="flex flex-col gap-1">
+                <span className="text-[0.9375rem] font-medium tracking-tight text-white">
+                  {part.name}
+                </span>
+                <span className="mono text-[11px]" style={{ color: "var(--text-tertiary)" }}>
+                  {part.spec}
+                </span>
+              </span>
+              <span
+                className="col-span-2 text-sm leading-relaxed md:col-span-1"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                {part.summary}
+              </span>
+              <span
+                className="mono col-span-2 text-xs transition-transform duration-200 group-hover:translate-x-1 md:col-span-1 md:justify-self-end"
+                style={{ color: "var(--text-tertiary)" }}
+              >
+                →
+              </span>
+            </Link>
+          </Reveal>
         ))}
       </div>
     </Section>
@@ -410,7 +416,7 @@ function HowItWorks({ device }: { device: Device }) {
   return (
     <Section id="how">
       <div className="grid gap-10 md:grid-cols-12 md:gap-12">
-        <div className="md:col-span-6">
+        <Reveal className="md:col-span-6">
           <h2 className="display-2 headline-fade">Real dimensions.</h2>
           <p className="lead mt-6 max-w-lg">
             A USB-A plug is 12.0 × 4.5 × 12.0 mm by specification; the one on this
@@ -433,9 +439,9 @@ function HowItWorks({ device }: { device: Device }) {
             <span>TSOP-48 15 × 11 mm</span>
             <span>tolerance ±0.2 mm</span>
           </div>
-        </div>
+        </Reveal>
 
-        <div className="md:col-span-6 md:col-start-7">
+        <Reveal className="md:col-span-6 md:col-start-7" delay={0.06}>
           <figure className="md:sticky md:top-[calc(var(--nav-height)+40px)]">
             {/* One live scene on the whole page, at the top of it. This panel
                 is the same model in the same studio, photographed once — it
@@ -451,7 +457,7 @@ function HowItWorks({ device }: { device: Device }) {
             </div>
             <figcaption className="label-mono mt-4 text-center">Exploded</figcaption>
           </figure>
-        </div>
+        </Reveal>
       </div>
     </Section>
   );
@@ -529,11 +535,13 @@ function CategoriesSection() {
 
       {/* One wide strip you scroll along, rather than three equal cards in a
           grid: the shelf reads as a library and the outlines get the room. */}
-      <div className="-mx-5 mt-12 flex snap-x gap-4 overflow-x-auto px-5 pb-3 md:mx-0 md:mt-16 md:gap-5 md:px-0">
-        {CATEGORIES.map((category) => (
-          <CategoryTile key={category.id} category={category} />
-        ))}
-      </div>
+      <Reveal>
+        <div className="-mx-5 mt-12 flex snap-x gap-4 overflow-x-auto px-5 pb-3 md:mx-0 md:mt-16 md:gap-5 md:px-0">
+          {CATEGORIES.map((category) => (
+            <CategoryTile key={category.id} category={category} />
+          ))}
+        </div>
+      </Reveal>
     </Section>
   );
 }
@@ -545,7 +553,7 @@ function DeviceSection() {
     // Glow 2 of three: a light leak along this section's top edge.
     <Section id="devices" leak>
       <div className="grid gap-10 md:grid-cols-12 md:gap-10">
-        <div className="md:col-span-6">
+        <Reveal className="md:col-span-6">
           <h2 className="display-2 headline-fade">Scan your device.</h2>
           <p className="lead mt-6 max-w-lg">
             Entigo asks the browser for the device you plug in, matches the vendor
@@ -557,9 +565,9 @@ function DeviceSection() {
               Scan my device
             </Link>
           </div>
-        </div>
+        </Reveal>
 
-        <div className="md:col-span-5 md:col-start-8">
+        <Reveal className="md:col-span-5 md:col-start-8" delay={0.06}>
           <div
             ref={spotlight.ref}
             onPointerMove={spotlight.onPointerMove}
@@ -589,7 +597,7 @@ function DeviceSection() {
               </div>
             ))}
           </div>
-        </div>
+        </Reveal>
       </div>
     </Section>
   );
@@ -604,14 +612,14 @@ function FinalCTA() {
         aria-hidden
         className="glow glow-soft inset-0 -z-10 m-auto h-[280px] w-[320px] sm:w-[620px]"
       />
-      <div className="relative flex flex-col items-center text-center">
+      <Reveal className="relative flex flex-col items-center text-center">
         <h2 className="display-2 headline-fade">Pick a peripheral. Pull it apart.</h2>
         <div className="mt-10">
           <Link to={`/explorer/${HERO_ID}`} className="btn btn-primary">
             Open the buds
           </Link>
         </div>
-      </div>
+      </Reveal>
     </Section>
   );
 }

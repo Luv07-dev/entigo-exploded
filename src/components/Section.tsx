@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Reveal } from "./Reveal";
 
 // `leak` and the `.light-leak` rule are declared here rather than in the page so
 // the section's top padding and the leak's height stay in step.
@@ -61,10 +62,18 @@ export function SectionHeader({
   return (
     <div className="grid gap-8 md:grid-cols-12 md:gap-10">
       <div className="md:col-span-7">
-        <h2 className="display-2 headline-fade">{title}</h2>
-        {body && <p className="lead mt-5 max-w-xl">{body}</p>}
+        <Reveal>
+          <h2 className="display-2 headline-fade">{title}</h2>
+          {body && <p className="lead mt-5 max-w-xl">{body}</p>}
+        </Reveal>
       </div>
-      {aside && <div className="md:col-span-5">{aside}</div>}
+      {/* A beat behind the title, so the header assembles rather than landing
+          as one slab. 60ms is short enough that it still reads as together. */}
+      {aside && (
+        <div className="md:col-span-5">
+          <Reveal delay={0.06}>{aside}</Reveal>
+        </div>
+      )}
     </div>
   );
 }
