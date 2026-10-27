@@ -155,34 +155,28 @@ export function shapeFromPoints(points: Array<[number, number]>, reverse = false
  * Extrude an outline drawn in the plan (x, y → world x, −z) into a flat plate
  * of the given thickness along Y, centred on the part's own origin.
  *
- * The rim is filleted rather than left square. A 90° edge has exactly one
- * normal, so it either catches the key light or it does not — there is no
- * gradient across it, and that is the tell people read as "untextured CAD".
- * A real stamped, moulded or milled edge always has a small radius, and it is
- * that thin travelling highlight which makes a part look manufactured.
+ * The rim is deliberately left square. It is tempting to fillet it — a real
+ * moulded edge has a radius, and a 90° edge has exactly one normal, so it
+ * either catches the key light or it does not. But the radius has to land
+ * somewhere visible to do any good: at 0.09 mm on a 47 mm body the band is
+ * under a pixel wide, so instead of reading as a round it reads as a hairline
+ * groove, and it does not stay a single line either. A moulded half is built
+ * as a ring plus a roof slab that abut exactly, so each contributes its own
+ * tangent line at the join and the two stack into a line right across the
+ * body. That is what the casings were showing.
  *
- * `bevelSize` grows the outline, so `bevelOffset` cancels it exactly: the
- * plate keeps precisely the footprint and precisely the `thickness` it had
- * before, it just arrives with a rounded lip instead of a knife. The caps pull
- * in by the bevel (and holes open out by it, which is what a deburred hole
- * looks like), and the extrusion is shortened by twice the bevel thickness so
- * the two fillets plus the straight wall still add up to `thickness`.
+ * So the outline is extruded flat, at exactly the footprint and exactly the
+ * `thickness` asked for, and the rounding that does matter lives in
+ * `roundedBoxGeometry`, where a radius big enough to resolve is always used
+ * and the face patches share their normals so they meet without a seam.
  */
 export function extrudeFlat(shape: Shape, thickness: number, segments = 8): BufferGeometry {
-  const bevel = Math.min(0.09, thickness * 0.25);
-  const lip = bevel >= 0.012;
   const geo = new ExtrudeGeometry(shape, {
-    depth: lip ? thickness - 2 * bevel : thickness,
-    bevelEnabled: lip,
-    bevelThickness: bevel,
-    bevelSize: bevel,
-    bevelOffset: -bevel,
-    bevelSegments: 2,
+    depth: thickness,
+    bevelEnabled: false,
     curveSegments: segments,
   });
-  // The bevelled solid runs from −bevel to depth + bevel, so its centre sits
-  // `bevel` short of the middle the unbevelled extrusion would have had.
-  geo.translate(0, 0, lip ? -thickness / 2 + bevel : -thickness / 2);
+  geo.translate(0, 0, -thickness / 2);
   geo.rotateX(-Math.PI / 2);
   return geo;
 }

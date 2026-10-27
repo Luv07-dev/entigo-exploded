@@ -781,7 +781,13 @@ function buildDevice(info: MouseInfo): Device {
   };
 }
 
-export const MOUSE_MODEL_DEVICES: Device[] = MOUSE_INFO.map(buildDevice);
+export const MOUSE_MODEL_DEVICES: Device[] = MOUSE_INFO.filter(
+  // The audio models are retired from the library: earbuds and headsets are no
+  // longer offered, so they never reach the device list. Their meta, copy and
+  // model files stay in place — dropping a device is a one-line decision, not a
+  // reason to throw away the data behind it.
+  (info) => info.category !== "earbuds" && info.category !== "headset",
+).map(buildDevice);
 
 /** Loads a model's data on demand: each file is a few hundred kilobytes. */
 export async function loadMouseModelData(file: MouseFile): Promise<void> {

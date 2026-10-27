@@ -199,9 +199,22 @@ export const MATERIALS: Record<MaterialId, MaterialSpec> = {
     color: "#cfd6dd",
     metalness: 0,
     roughness: 0.22,
-    transmission: 0.62,
-    thickness: 1.2,
-    ior: 1.48,
+    /*
+     * Plain alpha, never `transmission`. A transmissive material is left out
+     * of the renderer's own transmission buffer, so a clear wall cannot see
+     * what is behind it if that thing is clear too — one casing half could
+     * not see the other, or its own ribs, and every one of them came back as a
+     * hard black patch with the background showing through. Alpha sorts
+     * against the opaque interior instead, which keeps the point of a clear
+     * shell (you can see the board) without the artefact.
+     *
+     * 0.55 rather than lower: the shell has to read as smoke-grey plastic
+     * against a black stage, not as a ghost. It also sits just under the
+     * point where DeviceModel starts writing depth, so the interior stays
+     * visible through the wall.
+     */
+    transparent: true,
+    opacity: 0.55,
     clearcoat: 0.5,
     clearcoatRoughness: 0.25,
   },
