@@ -208,13 +208,13 @@ export const MATERIALS: Record<MaterialId, MaterialSpec> = {
      * against the opaque interior instead, which keeps the point of a clear
      * shell (you can see the board) without the artefact.
      *
-     * 0.55 rather than lower: the shell has to read as smoke-grey plastic
-     * against a black stage, not as a ghost. It also sits just under the
-     * point where DeviceModel starts writing depth, so the interior stays
-     * visible through the wall.
+     * 0.8 and not a hair: the shell has to read as smoke-grey plastic, not as
+     * glass. It is translucent in the way the moulding actually is — you can
+     * just make out the board and the flash package through the wall — rather
+     * than clear enough to read the part numbers off them.
      */
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.8,
     clearcoat: 0.5,
     clearcoatRoughness: 0.25,
   },
