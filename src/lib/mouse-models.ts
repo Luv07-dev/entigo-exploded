@@ -768,7 +768,7 @@ function buildDevice(info: MouseInfo): Device {
   return {
     id: info.id,
     name: info.name,
-    category: info.category ?? "mouse",
+    category: info.category === "earbuds" ? "headset" : (info.category ?? "mouse"),
     status: "live",
     tagline: info.tagline,
     description: info.description,

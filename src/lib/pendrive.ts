@@ -3178,9 +3178,16 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
         // top of the drive with a button on it.
         size: [11.2, 2.9, 4.9],
         ribs: 5,
-        // Longer than the slot by more than the button travels, so the track is
-        // shut behind it wherever it is pushed.
-        base: { length: 32, width: 6.4, thickness: 0.9 },
+        /*
+         * Longer than the slot by more than the button travels, so the track is
+         * shut above the flange wherever the button is pushed — but not evenly:
+         * the button rests ahead of the slot, so it needs 16 mm of flange in
+         * front of it to keep the nose end of the track shut when it is pushed
+         * back, and only 12 mm behind it, which is what keeps the rear end of
+         * the flange 1.5 mm inside the tail instead of standing out of the back
+         * of the drive when the plug is shut away.
+         */
+        base: { length: 28, width: 6.4, thickness: 0.9, front: 16, back: 12 },
       },
       "plasticShell",
     );

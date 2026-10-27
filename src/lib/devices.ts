@@ -1,6 +1,7 @@
 import { PENDRIVE_DEVICES } from "./pendrive";
 import { DRIVE_FAULTS } from "./faults";
 import { MOUSE_MODEL_DEVICES } from "./mouse-models";
+import { HEADSET_DEVICES } from "./headset";
 import { USB_A_PLUG, USB_A_PLUG_TONGUE_DROP, usbAPlugContacts, usbAPlugShell, usbAPlugTongue } from "./usb-a-plug";
 import type { MaterialId } from "./materials";
 import type { ChipMark, PcbPlacement } from "./variant";
@@ -14,7 +15,6 @@ export type DeviceCategory =
   | "keyboard"
   | "mouse"
   | "headset"
-  | "earbuds"
   | "webcam"
   | "controller";
 
@@ -294,8 +294,13 @@ export type PartShape =
       /**
        * The flange under the casing roof: wider than the slot the button rides
        * in, so the button is captive and can never be pulled out of the drive.
+       *
+       * `front` and `back` are its reach either side of the neck, in millimetres
+       * along X (front being towards the nose). Left out, both are half of
+       * `length`; a button whose slot sits behind its rest position needs a
+       * longer front than back, or the flange reaches through the tail.
        */
-      base?: { length: number; width: number; thickness: number };
+      base?: { length: number; width: number; thickness: number; front?: number; back?: number };
     }
   /**
    * The sled the board rides on inside a sliding or tubular body: a floor, two
@@ -581,17 +586,10 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
   },
   {
     id: "headset",
-    label: "Headset",
+    label: "Headphones & earbuds",
     blurb:
-      "Two drivers, a battery and a small board, joined by a wire through the headband.",
-    partCount: "45 parts",
-  },
-  {
-    id: "earbuds",
-    label: "Earbuds",
-    blurb:
-      "A tiny speaker, cell and radio in each bud, and a case that charges them.",
-    partCount: "30 parts",
+      "Earbuds and headphones: a driver, a cell and a small board in each, and the case or wire that joins them.",
+    partCount: "23–45 parts",
   },
   {
     id: "webcam",
@@ -778,7 +776,16 @@ const PENDRIVE_PARTS: Part[] = [
       kind: "board",
       length: 46,
       width: 13.5,
-      tongue: 11.5,
+      /*
+       * 2 mm longer than the nose is from the front of the board, so the step
+       * out to the wide part of the board happens 2 mm *inside* the moulding.
+       * At 11.5 it landed exactly on the nose plane, where the casing's 3.6 mm
+       * corner radius has already curved away: the two front corners of the
+       * board stood a quarter of a millimetre proud of the rounded corner and
+       * that sliver of green solder mask was visible beside the plug as soon as
+       * the cap came off.
+       */
+      tongue: 13.5,
       // Thickness and tongue width come from the plug the board runs into.
       ...usbAPlugTongue(),
       variant: "kingston-dt",
@@ -1028,9 +1035,16 @@ export const DEVICE_LIBRARY: DeviceLibrary = {
   updated: "2026-10-06",
   categories: CATEGORIES,
   // The Kingston DataTraveler is the hand-authored model; the pendrives are
-  // generated from their configs in pendrive.ts, and the mice from theirs in
-  // mouse.ts. Another mouse is another config and nothing else.
-  devices: [PENDRIVE, ...PENDRIVE_DEVICES, ...MOUSE_MODEL_DEVICES, ...COMING_SOON],
+  // generated from their configs in pendrive.ts, the mice from theirs in
+  // mouse.ts, and the headsets from theirs in headset.ts. Another headset is
+  // another config and nothing else.
+  devices: [
+    PENDRIVE,
+    ...PENDRIVE_DEVICES,
+    ...MOUSE_MODEL_DEVICES,
+    ...HEADSET_DEVICES,
+    ...COMING_SOON,
+  ],
 };
 
 /* -------------------------------------------------------------------------- */

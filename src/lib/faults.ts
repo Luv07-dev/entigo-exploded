@@ -402,3 +402,78 @@ export const MOUSE_FAULTS: Record<string, Fault> = {
     check: "Feel the board after power-up: a hot ceramic is a shorted one.",
   },
 };
+
+/**
+ * The headset family's own roles. Keyed by role rather than by model, because a
+ * driver fails the same way in an open-fit bud as in a sealed one — and the two
+ * meals a set of earbuds actually has are the battery and the one part the user
+ * is expected to change.
+ */
+export const HEADSET_FAULTS: Record<string, Fault> = {
+  "ear-tip": {
+    failure:
+      "The silicone goes hard and stops sealing, or the tip rolls off in a pocket. That side then sounds thin rather than broken, because an unsealed tip leaks the bass away instead of blocking it.",
+    check:
+      "Swap the two tips over: if the quiet side changes sides with the tip, nothing is wrong with the bud.",
+  },
+  "nozzle-mesh": {
+    failure:
+      "Wax and skin oil close the mesh up. High frequencies go first, so one bud sounds dull and, as it gets worse, quieter than the other.",
+    check:
+      "Take the tip off and hold the nozzle up to a bright light: a mesh you cannot see daylight through is blocked.",
+  },
+  driver: {
+    failure:
+      "The voice coil or its lead corrodes after water gets in, or the diaphragm creases. That bud buzzes at low notes and eventually stops producing sound altogether.",
+    check:
+      "Play a low sweep and listen to each bud alone: a rattle that follows the frequency is the driver, and one that follows the volume is not.",
+  },
+  mics: {
+    failure:
+      "One capsule's port blocks or its membrane fails. Calls get thin on your side, noise cancellation half-works, or the bud reports a fit test it cannot pass.",
+    check:
+      "Record a voice memo on each bud and compare: a muffled or quiet recording on one side points at that bud's voice mic.",
+  },
+  flex: {
+    failure:
+      "A conductor in the folded ribbon cracks at a fold. It usually shows up as one bud that charges in the case but will not connect, or that dies when the stem is squeezed.",
+    check:
+      "Press and release the stem while the bud plays: sound that cuts in and out with the pressure is a cracked flex, not the driver.",
+  },
+  "heart-rate": {
+    failure:
+      "The window over the sensor clouds with wax, or the infrared LED dims with age. Workout heart rate then drops out, reads low, or only appears when the bud is pushed deeper into the ear.",
+    check:
+      "Clean the nozzle window, then take a resting reading on each bud in turn: a side that is consistently lower or slower is the sensor, not the workout.",
+  },
+  "bud-battery": {
+    failure:
+      "Capacity falls with every cycle until a bud lasts a fraction of what it did, and it is welded and glued in behind the driver, so the realistic end of a bud is its cell.",
+    check:
+      "Read each bud's battery level over a full run: one that drains much faster than the other is a cell, not the chip.",
+  },
+  contacts: {
+    failure:
+      "The springs lose travel, or the gold wears through and the plating corrodes. A bud then charges only when you press it down, or refuses to charge at all in one well.",
+    check:
+      "Swap the buds between the wells: if the fault follows the well, it is the pins, and if it follows the bud, it is the bud's own contact pad.",
+  },
+  "case-battery": {
+    failure:
+      "The pouch swells as it ages, which lifts the board and eventually stops the lid closing flush. Capacity falls long before that, so a case that needs charging every day is the early warning.",
+    check:
+      "Lay the case on a flat surface and look along it: a rock or a bulge in the middle is a swelling cell.",
+  },
+  "wireless-coil": {
+    failure:
+      "A turn of the winding breaks where the case has been flexed, or the ferrite cracks. The case then charges on a cable and not on a mat, which is the clearest symptom there is.",
+    check:
+      "Set the case on a charger you know works, and watch the light for a full ten seconds before deciding.",
+  },
+  "case-pcb": {
+    failure:
+      "The charging IC fails first, usually after a bad charger or a shorted port. Nothing charges, the light does nothing, and the case is silent on a cable and a mat alike.",
+    check:
+      "Try a known-good cable and brick on the case alone, with no buds in it: no light at all is the board, not the port.",
+  },
+};

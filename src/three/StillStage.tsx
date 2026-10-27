@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LogoLoader } from "@/components/LogoLoader";
 import { useThree } from "@react-three/fiber";
 import type { PerspectiveCamera } from "three";
@@ -32,14 +32,15 @@ const STILLS = new Map<string, string>();
 const STILL_ORDER: string[] = [];
 
 /**
- * Room for every device the library can put on a shelf, and a little more: the
- * shelf is thirteen drives and four mice, so a bound below that re-photographed
+ * Room for every device the library can put on a shelf, and then some: the
+ * shelf is thirteen drives, four mice, two keyboards and three earbud sets, plus
+ * a pair of panel keys for the home page, so a bound below that re-photographed
  * the first card the moment the last one was captured, and every scroll back up
  * the page paid for a canvas, a scene build and a board's worth of texture work
  * all over again. The pictures are compressed object URLs, so holding the whole
  * shelf costs a few megabytes and saves seconds of stutter.
  */
-const MAX_STILLS = 24;
+const MAX_STILLS = 32;
 
 function recallStill(key: string): string | null {
   return STILLS.get(key) ?? null;

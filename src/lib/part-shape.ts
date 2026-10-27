@@ -114,7 +114,9 @@ export function shapeHalfExtent(shape: PartShape): [number, number, number] {
        * (neck and flange).
        */
       const base = shape.base;
-      const alongX = base ? Math.max(shape.size[0] / 2, base.length / 2) : shape.size[0] / 2;
+      const alongX = base
+        ? Math.max(shape.size[0] / 2, base.front ?? base.length / 2, base.back ?? base.length / 2)
+        : shape.size[0] / 2;
       const acrossZ = base ? Math.max(shape.size[2] / 2, base.width / 2) : shape.size[2] / 2;
       const padHeight = shape.size[1] * 0.62;
       const below = shape.size[1] - padHeight + (base?.thickness ?? 0) + 0.1;

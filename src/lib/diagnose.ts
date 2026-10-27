@@ -326,6 +326,250 @@ export const DIAGNOSIS: Record<string, DiagnosisNode> = {
   },
 };
 
+/**
+ * The headset's own tree: what a pair of earbuds actually does when it goes
+ * wrong. It ends on parts the buds and the case really have, including the two
+ * things a user can do something about — a tip that no longer seals, and a mesh
+ * that has closed up.
+ */
+export const HEADSET_DIAGNOSIS: Record<string, DiagnosisNode> = {
+  start: {
+    kind: "question",
+    question: "What is the set doing?",
+    hint: "Pick the closest symptom. Every answer ends on a part you can look at.",
+    options: [
+      { label: "One bud is quiet or sounds dull", next: "quiet" },
+      { label: "A bud will not charge in the case", next: "charging" },
+      { label: "The case will not charge at all", next: "case-power" },
+      { label: "A bud drops out or will not connect", next: "link" },
+      { label: "People cannot hear me clearly", next: "voice" },
+      { label: "Both buds die much faster than they used to", next: "side" },
+      { label: "The case will not close flush", next: "bulge" },
+    ],
+  },
+
+  quiet: {
+    kind: "question",
+    question: "Does swapping the two ear tips move the fault to the other bud?",
+    hint: "Pull both tips off, swap them over, and listen again.",
+    options: [
+      { label: "Yes, the quiet side follows the tip", next: "quiet-tip" },
+      { label: "No, it stays on the same bud", next: "quiet-mesh" },
+    ],
+  },
+  "quiet-tip": {
+    kind: "result",
+    title: "The tip, not the bud",
+    body:
+      "A tip that has gone hard or rolled off does not seal the ear canal, and an unsealed tip leaks the low end away. That is heard as thin, not as broken, which is why it is so often mistaken for a driver going.",
+    partIds: ["left-ear-tip", "right-ear-tip"],
+    checks: [
+      "Look for a tip that has stretched, hardened or taken a set where it was pressed.",
+      "Try the next size up in one ear: the seal matters more than the size on the box.",
+      "A tip that comes off with no resistance has lost its grip lip and is finished.",
+    ],
+  },
+  "quiet-mesh": {
+    kind: "result",
+    title: "The nozzle mesh, or the driver behind it",
+    body:
+      "If the fault stays on the same bud, the mesh in the nozzle is the first suspect and the driver the last. The mesh closes up with wax and skin oil, and high frequencies are what it takes out first — the bud does not fail, it fades.",
+    partIds: ["left-nozzle-mesh", "right-nozzle-mesh", "left-driver", "right-driver"],
+    checks: [
+      "Take the tip off and hold the nozzle up to a light: no daylight means the mesh is blocked.",
+      "Chew a low sweep through one bud at a time — a rattle that tracks the frequency is the driver.",
+      "Hold the bud under a warm tap and let it dry: anything pushed further in will stay there.",
+    ],
+  },
+
+  charging: {
+    kind: "question",
+    question: "Does the bud charge if you press it down into its well?",
+    hint: "Watch the light: amber on a bud that is charging, nothing on one that is not.",
+    options: [
+      { label: "Yes, pressure makes it charge", next: "charging-pins" },
+      { label: "No, and it is one well only", next: "charging-pins" },
+      { label: "It is the same bud in either well", next: "charging-bud" },
+    ],
+  },
+  "charging-pins": {
+    kind: "result",
+    title: "The pogo pins in that well",
+    body:
+      "Pressure making a connection is the signature of a worn pin: the spring has lost travel, or the gold has worn through to the plating under it. Swap the buds between the wells — if the fault follows the well, it is the pins.",
+    partIds: ["case-contacts", "case-body"],
+    checks: [
+      "Swap the buds over: a fault that follows the well is the pins, not the bud.",
+      "Clean the pins with a dry cotton bud; a pin that will not spring back is worn.",
+      "Look for a green tint on the plating: that is corrosion, not dust.",
+    ],
+  },
+  "charging-bud": {
+    kind: "result",
+    title: "The bud's own contact, or the flex behind it",
+    body:
+      "If the fault follows the bud into the other well, the case is doing its job. The contact at the end of the stem is wiped by the pins every time it is dropped in, and the flex that carries it up the stem cracks at its fold.",
+    partIds: ["bud-flex", "bud-shell"],
+    checks: [
+      "Clean the bud's charging end with a dry brush: a film of pocket lint is enough.",
+      "Press the stem while it is in the well: a light that flickers means a cracked flex.",
+      "A bud that charges in no well, on any case, has lost its contact.",
+    ],
+  },
+
+  "case-power": {
+    kind: "question",
+    question: "Does the case charge on a cable?",
+    hint: "Give the light a full ten seconds before deciding.",
+    options: [
+      { label: "Yes, on a cable but not on a mat", next: "case-coil" },
+      { label: "No light on a cable or a mat", next: "case-board" },
+    ],
+  },
+  "case-coil": {
+    kind: "result",
+    title: "The wireless coil, or its alignment",
+    body:
+      "A case that charges on a cable and not on a mat has lost the one path that is not a wire. The winding is thin and bonded to a ferrite plate inside the bottom of the case, and the alignment magnets are what make a mat work without aiming it.",
+    partIds: ["wireless-coil", "coil-magnets"],
+    checks: [
+      "Take the case out of any cover and set it directly on the charger.",
+      "Try a different charger: the case wants a MagSafe or Watch puck, not any mat.",
+      "Move it until the magnets pull it into line — if they do not pull at all, the ring is damaged.",
+    ],
+  },
+  "case-board": {
+    kind: "result",
+    title: "The board or the port",
+    body:
+      "No light on either source means the charge is not reaching the board. The port is the part that takes the abuse and the charging IC is the part that dies after a bad charger or a shorted port, and the two look identical from the outside.",
+    partIds: ["case-pcb", "usb-c-port", "lightning-port"],
+    checks: [
+      "Try a known-good cable and brick on the case alone, with no buds in it.",
+      "Look into the port with a light: bent pins or a blackened tongue end the diagnosis.",
+      "Feel the case for warmth after ten minutes on a charger; a chip that is warm and doing nothing has failed short.",
+    ],
+  },
+
+  link: {
+    kind: "question",
+    question: "Does it drop out when you cup your hand over the stem?",
+    hint: "The radio's aerial runs down that stem, and a hand detunes it.",
+    options: [
+      { label: "Yes, covering the stem kills it", next: "link-aerial" },
+      { label: "No, it drops when the stem is pressed", next: "link-flex" },
+      { label: "It drops at random, either side", next: "link-flex" },
+    ],
+  },
+  "link-aerial": {
+    kind: "result",
+    title: "The antenna",
+    body:
+      "Losing the link when a hand covers the stem is not a fault in the bud — it is the aerial working as designed and being detuned. The trace runs down the stem's carrier, and a bud in a metal case, under a hand, or in a pocket with a phone has a much smaller range.",
+    partIds: ["bud-antenna", "bud-sip"],
+    checks: [
+      "Try the other bud on its own: if it holds range, one aerial is damaged and not the radio.",
+      "Keep a phone out of the same pocket: proximity is most of these complaints.",
+      "Range that halves and stays halved points at the carrier, not at the chip.",
+    ],
+  },
+  "link-flex": {
+    kind: "result",
+    title: "The stem flex, or the chip in the head",
+    body:
+      "A bud that drops when the stem is pressed has a cracked conductor in the ribbon folded inside it. A bud that drops at random, on both sides, is more often the chip's radio front end or a battery that can no longer hold its voltage under load.",
+    partIds: ["bud-flex", "bud-sip", "bud-battery"],
+    checks: [
+      "Squeeze the stem while it plays: sound that cuts with pressure is the ribbon.",
+      "Watch the battery levels: a cell near the end of its life causes dropouts long before it stops.",
+      "Try the pair on a second phone before believing either — pairing faults look like hardware.",
+    ],
+  },
+
+  voice: {
+    kind: "question",
+    question: "Is it one side that sounds muffled, or only outdoors?",
+    hint: "Record a voice memo on each bud on its own and compare them.",
+    options: [
+      { label: "One bud is clearly muffled", next: "voice-mic" },
+      { label: "Only in wind or traffic", next: "voice-beam" },
+    ],
+  },
+  "voice-mic": {
+    kind: "result",
+    title: "That bud's microphone port",
+    body:
+      "The voice microphone sits at the very end of the stem, behind a port that faces whatever pocket the bud has been in. A blocked port does not silence the mic, it muffles it, which is why it reads as a call-quality problem rather than a dead part.",
+    partIds: ["bud-mics", "bud-shell"],
+    checks: [
+      "Clean the port with a soft dry brush, never a pin.",
+      "Record on each bud separately: a difference in level and brightness is a port, not the network.",
+      "Check that the port lines up with the opening in the shell after any repair.",
+    ],
+  },
+  "voice-beam": {
+    kind: "result",
+    title: "The beam-forming pair",
+    body:
+      "Outdoors, the pair of mics is being asked to do the hardest job it has: separate a voice from wind moving across the bud. When one capsule of the pair is blocked or failing, the array loses its sense of direction and every other sound arrives with the voice.",
+    partIds: ["bud-mics"],
+    checks: [
+      "Compare the two buds in the same place at the same time.",
+      "A capsule that fails gradually is the most common cause of a voice that slowly stops cutting through.",
+      "The speech accelerometer has no port to clean: if your voice is the only thing that still cuts through, it is fine.",
+    ],
+  },
+
+  side: {
+    kind: "result",
+    title: "The cells in the buds",
+    body:
+      "A cell that has lost a third of its capacity still charges to full and still shows a full level for a while, and the set then dies sooner than it says. The cells are welded and glued in behind the drivers, which is what makes this the end of a bud rather than a repair.",
+    partIds: ["bud-battery", "bud-sip"],
+    checks: [
+      "Read each bud's level over a full run: one that drains much faster has the worn cell.",
+      "Compare against the case: a case that still takes a full charge is not the problem.",
+      "Cold weather makes a tired cell obvious: a bud that dies in the cold is on its way out.",
+    ],
+  },
+
+  bulge: {
+    kind: "result",
+    title: "A swelling cell in the case",
+    body:
+      "A lithium cell that is failing gets thicker, and in a case this tight there is nowhere for that to go except into the board above it. A lid that no longer sits flush, or a case that rocks on a flat surface, is the symptom you can see.",
+    partIds: ["case-battery", "case-chassis"],
+    checks: [
+      "Lay the case on something flat and look along it: a rock in the middle is a bulged cell.",
+      "Stop charging it. A swollen cell is a fire risk, not a battery-life problem.",
+      "Compare the lid's gap on both sides: an even gap is the moulding, an uneven one is the pack.",
+    ],
+  },
+};
+
+/**
+ * The tree a device's own category is diagnosed with, or null when the library
+ * has not written one yet — the panel is then not offered at all rather than
+ * asked about a part the device does not have.
+ */
+export function diagnosisTreeFor(device: Device | null | undefined): Record<string, DiagnosisNode> | null {
+  // The scanned models carry their own parts, not the ids these trees ask about.
+  if (!device || device.model) return null;
+  switch (device.category) {
+    case "headset":
+      return HEADSET_DIAGNOSIS;
+    case "pendrive":
+      return DIAGNOSIS;
+    default:
+      return null;
+  }
+}
+
+/** Where a device's tree starts. */
+export function diagnosisStartFor(device: Device | null | undefined): string {
+  return device?.category === "headset" ? "start" : DIAGNOSIS_START;
+}
+
 /** The first part of a result this device actually has, or null. */
 export function diagnosisPartId(result: DiagnosisResult, device: Device): string | null {
   for (const id of result.partIds) {

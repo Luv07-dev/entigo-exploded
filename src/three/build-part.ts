@@ -2,6 +2,7 @@ import { BoxGeometry, BufferGeometry, BufferAttribute, CatmullRomCurve3, Cylinde
 export { Shape } from "three";
 import { createMaterial, type MaterialId, type MaterialMaps } from "@/lib/materials";
 import { MOUSE_BUILDERS } from "./mouse-parts";
+import { HEADSET_BUILDERS } from "./headset-parts";
 import type { Device, Part, PartShape } from "@/lib/devices";
 import {
   PCB_FACE_HEIGHT,
@@ -153,14 +154,35 @@ export function shapeFromPoints(points: Array<[number, number]>, reverse = false
 /**
  * Extrude an outline drawn in the plan (x, y → world x, −z) into a flat plate
  * of the given thickness along Y, centred on the part's own origin.
+ *
+ * The rim is filleted rather than left square. A 90° edge has exactly one
+ * normal, so it either catches the key light or it does not — there is no
+ * gradient across it, and that is the tell people read as "untextured CAD".
+ * A real stamped, moulded or milled edge always has a small radius, and it is
+ * that thin travelling highlight which makes a part look manufactured.
+ *
+ * `bevelSize` grows the outline, so `bevelOffset` cancels it exactly: the
+ * plate keeps precisely the footprint and precisely the `thickness` it had
+ * before, it just arrives with a rounded lip instead of a knife. The caps pull
+ * in by the bevel (and holes open out by it, which is what a deburred hole
+ * looks like), and the extrusion is shortened by twice the bevel thickness so
+ * the two fillets plus the straight wall still add up to `thickness`.
  */
 export function extrudeFlat(shape: Shape, thickness: number, segments = 8): BufferGeometry {
+  const bevel = Math.min(0.09, thickness * 0.25);
+  const lip = bevel >= 0.012;
   const geo = new ExtrudeGeometry(shape, {
-    depth: thickness,
-    bevelEnabled: false,
+    depth: lip ? thickness - 2 * bevel : thickness,
+    bevelEnabled: lip,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelOffset: -bevel,
+    bevelSegments: 2,
     curveSegments: segments,
   });
-  geo.translate(0, 0, -thickness / 2);
+  // The bevelled solid runs from −bevel to depth + bevel, so its centre sits
+  // `bevel` short of the middle the unbevelled extrusion would have had.
+  geo.translate(0, 0, lip ? -thickness / 2 + bevel : -thickness / 2);
   geo.rotateX(-Math.PI / 2);
   return geo;
 }
@@ -185,6 +207,23 @@ function polygonPlate(points: Array<[number, number]>, thickness: number): Buffe
  * A box with rounded edges, built so its bounding box is exactly `size`. The
  * corners are pulled in from the surface rather than added to it, which is what
  * lets a 0.4 mm shell wall keep being 0.4 mm.
+ *
+ * The obvious build — subdivide a cube uniformly, then project every vertex
+ * outside the inner box onto a sphere — has correct maths and looks wrong. A
+ * uniform grid puts almost none of its samples inside the `radius`-wide band
+ * where the rounding actually happens: on a 9 mm body with a 0.2 mm radius,
+ * exactly one column of vertices lies in the band, so the 90° edge is drawn as
+ * a single flat ramp running several millimetres across the part. A huge soft
+ * chamfer where a tight round should be — and that one artifact is most of why
+ * a procedural hard-surface model reads as CAD rather than as a product.
+ *
+ * So the grid is laid out non-uniformly instead: samples are packed into the
+ * two radius-wide bands at the ends of each axis, and the flat span between
+ * them is left as one segment because it *is* flat. Projection only ever pulls
+ * inward, so the bounding box is unchanged; and the normal is the offset
+ * direction itself rather than an average of neighbouring face normals, so the
+ * six faces — separate patches, meeting at the fillet's tangent lines — shade
+ * as one continuous surface with no seam.
  */
 export function roundedBoxGeometry(
   size: [number, number, number],
@@ -194,28 +233,83 @@ export function roundedBoxGeometry(
   const r = Math.max(0, Math.min(radius, Math.min(size[0], size[1], size[2]) * 0.45));
   if (r <= 0.004) return new BoxGeometry(size[0], size[1], size[2]);
 
-  const geometry = new BoxGeometry(size[0], size[1], size[2], segments, segments, segments);
-  const position = geometry.attributes.position;
-  const innerX = size[0] / 2 - r;
-  const innerY = size[1] / 2 - r;
-  const innerZ = size[2] / 2 - r;
-  const point = new Vector3();
-  const offset = new Vector3();
+  /*
+   * Steps across the quarter turn. Below 0.35 mm the chord error is a few
+   * hundredths of a millimetre — smaller than a pixel at any distance the
+   * viewer pulls back to — so a second step buys nothing but vertices, and
+   * everything still gets at least one, because a single step is a chamfer
+   * rather than the flat that zero steps would give.
+   */
+  let arc = Math.max(2, Math.min(5, Math.round(segments)));
+  if (r < 0.03) arc = 1;
+  else if (r < 0.35) arc = 2;
 
-  for (let i = 0; i < position.count; i += 1) {
-    point.fromBufferAttribute(position, i);
-    const cx = Math.max(-innerX, Math.min(innerX, point.x));
-    const cy = Math.max(-innerY, Math.min(innerY, point.y));
-    const cz = Math.max(-innerZ, Math.min(innerZ, point.z));
-    offset.set(point.x - cx, point.y - cy, point.z - cz);
-    const reach = offset.length();
-    if (reach < 1e-6) continue;
-    offset.multiplyScalar(r / reach);
-    position.setXYZ(i, cx + offset.x, cy + offset.y, cz + offset.z);
+  const half: [number, number, number] = [size[0] / 2, size[1] / 2, size[2] / 2];
+  const inner: [number, number, number] = [half[0] - r, half[1] - r, half[2] - r];
+
+  const samples: number[][] = [];
+  for (let axis = 0; axis < 3; axis += 1) {
+    const h = half[axis];
+    const i = inner[axis];
+    const axisSamples: number[] = [];
+    for (let k = 0; k <= arc; k += 1) axisSamples.push(-h + (r * k) / arc);
+    for (let k = 0; k <= arc; k += 1) axisSamples.push(i + (r * k) / arc);
+    samples.push(axisSamples);
   }
 
-  position.needsUpdate = true;
-  geometry.computeVertexNormals();
+  const count = 2 * (arc + 1);
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const index: number[] = [];
+  const point: [number, number, number] = [0, 0, 0];
+  const corner: [number, number, number] = [0, 0, 0];
+  const offset: [number, number, number] = [0, 0, 0];
+
+  for (let axis = 0; axis < 3; axis += 1) {
+    // The other two axes in cyclic order, so that u × v points along `axis`.
+    const u = axis === 0 ? 1 : axis === 1 ? 2 : 0;
+    const v = axis === 0 ? 2 : axis === 1 ? 0 : 1;
+
+    for (const sign of [1, -1]) {
+      const start = positions.length / 3;
+      for (let j = 0; j < count; j += 1) {
+        for (let i = 0; i < count; i += 1) {
+          point[axis] = sign * half[axis];
+          point[u] = samples[u][i];
+          point[v] = samples[v][j];
+
+          let reach = 0;
+          for (let a = 0; a < 3; a += 1) {
+            corner[a] = Math.max(-inner[a], Math.min(inner[a], point[a]));
+            offset[a] = point[a] - corner[a];
+            reach += offset[a] * offset[a];
+          }
+          // Never zero: one coordinate is pinned to a face, so it contributes r.
+          reach = Math.sqrt(reach);
+          for (let a = 0; a < 3; a += 1) {
+            positions.push(corner[a] + (offset[a] / reach) * r);
+            normals.push(offset[a] / reach);
+          }
+        }
+      }
+
+      for (let j = 0; j < count - 1; j += 1) {
+        for (let i = 0; i < count - 1; i += 1) {
+          const a0 = start + j * count + i;
+          const a1 = a0 + 1;
+          const a2 = a0 + count + 1;
+          const a3 = a0 + count;
+          if (sign > 0) index.push(a0, a1, a2, a0, a2, a3);
+          else index.push(a0, a2, a1, a0, a3, a2);
+        }
+      }
+    }
+  }
+
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
+  geometry.setAttribute("normal", new BufferAttribute(new Float32Array(normals), 3));
+  geometry.setIndex(index);
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   return geometry;
@@ -1482,10 +1576,22 @@ function sliderButtonPieces(shape: Extract<PartShape, { kind: "sliderButton" }>)
    */
   if (shape.base) {
     const base = shape.base;
+    /*
+     * The flange does not have to be the same length either side of the neck:
+     * the slot is behind the button's rest position, so the button needs a lot
+     * of flange in front of it (to keep the track shut when it is pushed back)
+     * and only a little behind it. A flange cut symmetrically to the longer of
+     * the two reaches out through the tail of the casing on a 44 mm body — the
+     * white tab that used to stand out of the back of the retractable.
+     */
+    const front = base.front ?? base.length / 2;
+    const back = base.back ?? base.length / 2;
     pieces.push(
       piece(
-        [base.length, base.thickness, Math.min(base.width, width * 1.4)],
-        [0, -neckHeight - base.thickness / 2, 0],
+        [front + back, base.thickness, Math.min(base.width, width * 1.4)],
+        // The piece is drawn from its own centre, so the offset is what makes it
+        // hang further forward than back instead of centred on the neck.
+        [(back - front) / 2, -neckHeight - base.thickness / 2, 0],
         undefined, 0.08,
       ),
     );
@@ -2173,6 +2279,10 @@ export function buildPart(part: Part, device: Device): Group {
    */
   if (device.category === "mouse") {
     const builder = MOUSE_BUILDERS[part.id];
+    if (builder) return builder(part, device);
+  }
+  if (device.category === "headset") {
+    const builder = HEADSET_BUILDERS[part.id];
     if (builder) return builder(part, device);
   }
   return buildPartShape(part.shape, part.material, part.tint);
