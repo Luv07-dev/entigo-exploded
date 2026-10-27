@@ -553,7 +553,8 @@ export const HEADSET_DIAGNOSIS: Record<string, DiagnosisNode> = {
  * asked about a part the device does not have.
  */
 export function diagnosisTreeFor(device: Device | null | undefined): Record<string, DiagnosisNode> | null {
-  if (!device) return null;
+  // The scanned models carry their own parts, not the ids these trees ask about.
+  if (!device || device.model) return null;
   switch (device.category) {
     case "headset":
       return HEADSET_DIAGNOSIS;

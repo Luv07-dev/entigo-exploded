@@ -540,7 +540,7 @@ export interface Device {
    * Set for devices drawn from a real model file by the standalone viewer in
    * src/mouse, rather than from the procedural part builders.
    */
-  model?: { file: "g502" | "g203" | "magic" | "mxv" | "razer" | "g413" };
+  model?: { file: "g502" | "g203" | "magic" | "mxv" | "razer" | "g413" | "buds" | "airpods" | "jbl" };
 }
 
 export interface DeviceCategoryInfo {
@@ -586,10 +586,10 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
   },
   {
     id: "headset",
-    label: "Headset",
+    label: "Headphones & earbuds",
     blurb:
-      "A pair of buds and the case they charge in: a driver, three mics and a chip in each ear, and a coil in the case's floor.",
-    partCount: "23–32 parts",
+      "Earbuds and headphones: a driver, a cell and a small board in each, and the case or wire that joins them.",
+    partCount: "23–45 parts",
   },
   {
     id: "webcam",

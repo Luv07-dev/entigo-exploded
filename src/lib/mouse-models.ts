@@ -16,7 +16,7 @@ export type MouseFile = MouseModelMeta["file"];
 
 interface MouseInfo {
   id: string;
-  category?: "mouse" | "keyboard";
+  category?: "mouse" | "keyboard" | "headset" | "earbuds";
   file: MouseFile;
   name: string;
   tagline: string;
@@ -112,6 +112,53 @@ const MOUSE_INFO: MouseInfo[] = [
       { label: "connection", value: "wired USB" },
       { label: "keys", value: "105" },
       { label: "switches", value: "Romer-G" },
+    ],
+  },
+  {
+    id: "earbuds-live",
+    category: "earbuds",
+    file: "buds",
+    name: "Samsung Galaxy Buds Live",
+    tagline: "Two bean-shaped buds in a wireless-charging case.",
+    description:
+      "True wireless earbuds shaped like beans, with a 12 mm driver in each and a case that charges by cable or by pad. Pull it apart to see the case battery, charging coil and contacts, then each earbud's housing, driver, cell and board.",
+    specs: [
+      { label: "connection", value: "Bluetooth 5.0" },
+      { label: "driver", value: "12 mm" },
+      { label: "earbud cell", value: "60 mAh" },
+      { label: "case cell", value: "472 mAh" },
+      { label: "charging", value: "USB-C + Qi" },
+    ],
+  },
+  {
+    id: "earbuds-airpods",
+    category: "earbuds",
+    file: "airpods",
+    name: "Apple AirPods with Charging Case",
+    tagline: "Two stems, two magnets, one Lightning case.",
+    description:
+      "True wireless earbuds with a stem each and a flip-top case that charges them by Lightning. Pull it apart to see the lid and hinge, the magnets and contacts in the cradle, the case battery and board, then each earbud's shells, driver, cell and chips.",
+    specs: [
+      { label: "connection", value: "Bluetooth" },
+      { label: "earbud cell", value: "93 mWh" },
+      { label: "case cell", value: "1.54 Wh" },
+      { label: "charging", value: "Lightning" },
+    ],
+  },
+  {
+    id: "headset-tune720",
+    category: "headset",
+    file: "jbl",
+    name: "JBL Tune 720BT",
+    tagline: "Foldable cups, a thin wire, one small board.",
+    description:
+      "A wireless over-ear headset with a sliding headband and cups that swivel flat. Pull it apart to see the wiring through the band, each cup's cushion, speaker cover, driver and frame, and the battery on one side with the board, buttons and charging socket on the other.",
+    specs: [
+      { label: "connection", value: "Bluetooth 5.3" },
+      { label: "driver", value: "40 mm" },
+      { label: "battery", value: "500 mAh" },
+      { label: "charging", value: "USB-C" },
+      { label: "wired input", value: "3.5 mm" },
     ],
   },
 ];
@@ -522,6 +569,92 @@ const COPY: Array<[RegExp, Copy]> = [
   ],
 ];
 
+/* -------------------------------------------------------------------------- */
+/*  Audio devices: earbuds and headset                                        */
+/* -------------------------------------------------------------------------- */
+
+const AUDIO_COPY: Array<[RegExp, Copy]> = [
+  [/wordmark|logo plate/i, { material: "plasticShell", use: "Printed or inlaid trim.", summary: "The brand mark on the outside.",
+    detail: "A thin inlay or print that carries the logo. It does no work, so it is the first thing to wear off.", connects: "Sits flush in a recess of the shell." }],
+  [/wireless charging ferrite/i, { material: "ceramic", use: "Sintered ferrite sheet.", summary: "A thin magnetic sheet behind the charging coil.",
+    detail: "It steers the coil's magnetic field up toward the charger and shields the battery and board from it. Without it the coil would heat the metal around it.", connects: "Glued between the coil and the battery." }],
+  [/wireless charging coil/i, { material: "copper", use: "Flat copper coil.", summary: "Picks up power from a Qi charging pad.",
+    detail: "A flat spiral of copper wire. A pad's alternating field induces a current in it, and the case's charger chip turns that into battery charge.", connects: "Soldered to the case board, on top of the ferrite sheet." }],
+  [/earbud holder magnet|lid magnet/i, { material: "steelBrushed", use: "Small neodymium magnets.", summary: "Pull the earbuds into place and hold the lid shut.",
+    detail: "Magnets in the cradle seat each earbud in the right orientation so its contacts meet the pins. Magnets in the lid and the body hold the lid closed, and a Hall sensor on the board reads the lid's field to know when it opens.", connects: "Pressed into pockets in the holder and the lid." }],
+  [/charging pins|holder charging contacts|charging contacts/i, { material: "gold", use: "Gold-plated spring contacts.", summary: "Carry charge between the case and each earbud.",
+    detail: "Two small gold pads or pogo pins touch matching pads on the earbud when it seats. They carry charging current, and on some models a data line used to report battery level.", connects: "Soldered to the case board and the earbud board." }],
+  [/earbud holder$/i, { material: "plasticBody", use: "Moulded plastic cradle.", summary: "The two pockets the earbuds rest in.",
+    detail: "Shaped to the earbud so it seats the same way every time. It also carries the magnets and the contact pins and keeps the earbuds from rattling.", connects: "Fits inside the case base under the lid." }],
+  [/case base|^lid$/i, { material: "plasticShell", use: "Moulded plastic.", summary: "The charging case body and its lid.",
+    detail: "The base holds the battery, the board and the cradle. The lid folds on a hinge and closes with magnets. Everything the case does happens inside these two shells.", connects: "The lid is hinged to the base; the cradle sits inside." }],
+  [/hinge (pin|brackets|knuckles|barrel)/i, { material: "steelBrushed", use: "Steel pin and moulded knuckles.", summary: "The pivot the lid swings on.",
+    detail: "A thin steel pin runs through knuckles on the lid and the base. It is the only moving part of the case and the one that wears with thousands of openings.", connects: "Links the lid to the case base." }],
+  [/case battery|^battery,? .*mah|battery, .*wh/i, { material: "metalShell", use: "Lithium-polymer pouch cell.", summary: "Stores charge for the earbuds.",
+    detail: "A flat pouch cell holds enough charge to refill the earbuds several times. The case's charger chip regulates both the charge coming in and what goes out to the earbuds.", connects: "Wired to the case board; held in the base." }],
+  [/earbud battery|airpod battery/i, { material: "metalShell", use: "Tiny lithium-ion cell.", summary: "A very small cell that runs one earbud.",
+    detail: "A coin- or button-sized cell. It sets how long one earbud plays on a charge, and it is why the case matters: it recharges the earbud between listening sessions.", connects: "Wired to the earbud board; charged through the contacts." }],
+  [/driver diaphragm/i, { material: "plasticClear", use: "Thin polymer film.", summary: "The membrane that moves air to make sound.",
+    detail: "A thin dome or cone of polymer film. The voice coil glued to it moves it back and forth, and the air it pushes is the sound you hear.", connects: "Glued to the voice coil and held at its edge by the basket." }],
+  [/voice coil/i, { material: "copper", use: "Fine copper wire coil.", summary: "The coil that makes the diaphragm move.",
+    detail: "A few turns of very thin copper wire sit in the gap of a magnet. Audio current through it creates a changing field that pushes against the magnet and drives the diaphragm.", connects: "Fixed to the diaphragm, inside the magnet gap." }],
+  [/driver magnet/i, { material: "steelBrushed", use: "Neodymium magnet and steel plate.", summary: "The fixed magnet the voice coil pushes against.",
+    detail: "A strong ring or disc magnet with a steel back plate, which shapes its field into a narrow gap. A stronger magnet gives more output from the same current.", connects: "Seated in the back of the driver basket." }],
+  [/driver basket/i, { material: "plasticBody", use: "Moulded or pressed frame.", summary: "The frame that holds the driver together.",
+    detail: "It holds the diaphragm at its edge and the magnet at the back, keeping the coil in the gap. Small vents in it set how the driver sounds in the bass.", connects: "Mounted in the earcup or earbud behind the speaker cover." }],
+  [/(12 mm|dynamic) driver/i, { material: "steelBrushed", use: "Dynamic speaker unit.", summary: "The small speaker inside the earbud.",
+    detail: "A complete tiny speaker: a diaphragm, a voice coil and a magnet in one package. It turns the earbud's audio signal into sound pointed down the ear tip.", connects: "Fitted in the ear-side housing; wired to the earbud board." }],
+  [/speaker cover/i, { material: "nylonBraid", use: "Acoustic mesh.", summary: "A fabric screen over the speaker.",
+    detail: "A fine mesh that keeps dust and skin oil off the diaphragm while letting the sound through. It also damps the sound slightly.", connects: "Glued over the driver, under the cushion." }],
+  [/ear cushion|headband padding/i, { material: "rubber", use: "Foam covered in soft leatherette.", summary: "The soft pad that rests on your ear or head.",
+    detail: "Memory foam under a synthetic skin. It spreads pressure, seals around the ear for bass, and is the part that wears out first.", connects: "Clips onto the cup or the headband." }],
+  [/headband wire/i, { material: "copper", use: "Thin insulated wire.", summary: "Carries the signal and power across the headband.",
+    detail: "A pair of wires runs from the right cup, where the board lives, through the headband to the left cup's speaker and battery.", connects: "Soldered at each end to the cups' boards." }],
+  [/headband slider/i, { material: "steelBrushed", use: "Steel strip in plastic.", summary: "The arm that slides to adjust the size.",
+    detail: "A stiff strip slides inside the headband and clicks in steps. The wiring passes through the same channel.", connects: "Slides in the headband and joins the hinge." }],
+  [/^headband$/i, { material: "plasticBody", use: "Moulded plastic with a steel core.", summary: "The arch that holds the two cups.",
+    detail: "A flexible arch that gives clamping force, so the pads stay on your ears. The wires run inside it.", connects: "Slides into the cup hinges at both ends." }],
+  [/hinge housing|hinge fork|hinge pin/i, { material: "plasticBody", use: "Moulded plastic with a metal pin.", summary: "Lets each cup swivel to sit flat on the ear.",
+    detail: "A fork holds the cup, and a pin lets it rotate and fold flat. It takes all the stress when the headset is handled.", connects: "Joins the headband slider to the cup." }],
+  [/cup shell|cup back cap/i, { material: "plasticShell", use: "Moulded plastic.", summary: "The outside of each ear cup.",
+    detail: "The cup houses the driver, the battery and the board. The back cap is the outer face that carries the logo.", connects: "Clips to the yoke and holds the driver." }],
+  [/cup yoke|cup clips/i, { material: "plasticBody", use: "Moulded plastic.", summary: "The frame inside the cup that holds parts in place.",
+    detail: "Clips and posts locate the driver, the board and the cushion so the cup stays rigid and airtight.", connects: "Fixed inside the cup shell." }],
+  [/main pcb/i, { material: "solderMask", use: "Glass-fibre circuit board.", summary: "The board that runs the audio, radio and controls.",
+    detail: "A small board carries the Bluetooth chip, the audio amplifier and the charging chip, and links the battery, driver, microphone and buttons.", connects: "Wired to the battery, driver and microphone." }],
+  [/chips|microphones?$|bluetooth antenna/i, { material: "epoxy", use: "Silicon chips in plastic packages.", summary: "The Bluetooth SoC, audio amplifier, sensors and microphones.",
+    detail: "The Bluetooth chip decodes audio and handles the radio link. Microphones pick up your voice and ambient noise for calls and noise cancelling, and sensors detect whether the earbud is in your ear.", connects: "Soldered to the main board." }],
+  [/hall sensor|case chips/i, { material: "epoxy", use: "Silicon chips in plastic packages.", summary: "Charger chip and sensors in the case.",
+    detail: "A charger chip manages the battery and wireless coil, and a Hall sensor reads the lid magnet to tell when the lid opens.", connects: "Soldered to the case board." }],
+  [/lightning|usb-c (receptacle|tongue|contacts|charging)/i, { material: "steelBrushed", use: "Steel shell with gold contacts.", summary: "The charging port.",
+    detail: "A socket with a row of gold contacts. Cable power flows through it to the battery, and the board chip negotiates the charge current.", connects: "Soldered to the board and set into the shell wall." }],
+  [/setup button|button switches|power button|volume and play|button bezels/i, { material: "plasticBody", use: "Plastic cap over a tactile switch.", summary: "A button you press.",
+    detail: "A rubber or plastic cap presses a small metal-dome switch on the board. The chip reads the press and acts on it, such as power, pairing or volume.", connects: "Sits in the shell above a switch on the board." }],
+  [/case main pcb|interface board/i, { material: "solderMask", use: "Glass-fibre circuit board.", summary: "The case's board: charge control and connections.",
+    detail: "It joins the port, battery, charging coil, Hall sensor and contacts, and manages how charge flows to the earbuds.", connects: "Wired to the battery, port and contact pins." }],
+  [/audio jack/i, { material: "steelBrushed", use: "Metal socket.", summary: "A 3.5 mm wired audio input.",
+    detail: "A standard stereo socket for a cable. Plugging in bypasses the wireless link, so the headset works with a flat battery.", connects: "Soldered to the board." }],
+  [/status led|power led/i, { material: "ledLens", use: "LED under a light pipe.", summary: "A small light that shows state.",
+    detail: "It lights when charging or pairing, and its colour tells the charge level or Bluetooth state.", connects: "Soldered to the board, aimed through the shell." }],
+  [/microphone/i, { material: "epoxy", use: "MEMS microphone.", summary: "Picks up your voice.",
+    detail: "A tiny silicon microphone behind a small hole. It feeds your voice to the chip for calls.", connects: "Soldered to the board, under a hole in the shell." }],
+  [/shell|housing|cover/i, { material: "plasticShell", use: "Moulded plastic.", summary: "The outside of the earbud.",
+    detail: "The two halves hold the driver, battery and board and form the shape that sits in your ear.", connects: "Snaps and glues to its other half." }],
+];
+
+const AUDIO_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
+  [/earbud battery|airpod battery|case battery|^battery/i, { failure: "The cell loses capacity after hundreds of cycles, so playtime shrinks.", check: "Fully charge it and time how long it plays; a big drop means a worn cell." }],
+  [/charging pins|charging contacts/i, { failure: "The pads get dirty or oxidised, so the earbud does not charge in the case.", check: "Wipe the pads with a dry cotton swab and look for a dull film." }],
+  [/ear cushion|headband padding/i, { failure: "The foam goes flat and the skin peels, so the seal and comfort are lost.", check: "Press the cushion: it should spring back, not stay flat or flake." }],
+  [/driver|voice coil|speaker cover/i, { failure: "Dust or moisture blocks the mesh or the coil rubs, causing muffled or crackly sound.", check: "Play a test tone: crackle or one weak side means the driver or its mesh." }],
+  [/hinge/i, { failure: "The pin or the plastic around it wears, so the lid or cup becomes loose or cracks.", check: "Open and close it slowly and watch for wobble or a split near the pin." }],
+  [/lightning|usb-c|audio jack/i, { failure: "Lint packs the socket or the contacts bend, so the cable stops charging reliably.", check: "Shine a light into the port and look for lint or a bent contact." }],
+  [/headband(?! pad)|slider/i, { failure: "The arch loses its spring or the slider cracks, so the fit loosens.", check: "Flex the band: it should spring back evenly on both sides." }],
+  [/main pcb|chips/i, { failure: "Moisture or a drop breaks a joint, so a side goes silent or drops the link.", check: "Re-pair it: a side that still will not connect points to the board." }],
+];
+
+type DeviceKind = "mouse" | "keyboard" | "headset" | "earbuds";
+
 const FALLBACK: Copy = {
   material: "plasticBody",
   use: "Moulded plastic.",
@@ -530,7 +663,14 @@ const FALLBACK: Copy = {
   connects: "Fits against the parts around it.",
 };
 
-function copyFor(name: string, keyboard = false): Copy {
+function copyFor(name: string, kind: DeviceKind = "mouse"): Copy {
+  if (kind === "headset" || kind === "earbuds") {
+    for (const [pattern, copy] of AUDIO_COPY) {
+      if (pattern.test(name)) return copy;
+    }
+    return FALLBACK;
+  }
+  const keyboard = kind === "keyboard";
   if (keyboard) {
     for (const [pattern, copy] of KEYBOARD_COPY) {
       if (pattern.test(name)) return copy;
@@ -572,7 +712,16 @@ const FAULT_ROLE: Array<[RegExp, string]> = [
   [/circuit board|switch|solder pads|metal shields|plunger|logic & charging/i, "pcb"],
 ];
 
-function faultForPart(name: string): { failure: string; check: string } | undefined {
+function faultForPart(
+  name: string,
+  kind: DeviceKind = "mouse",
+): { failure: string; check: string } | undefined {
+  if (kind === "headset" || kind === "earbuds") {
+    for (const [pattern, fault] of AUDIO_FAULTS) {
+      if (pattern.test(name)) return fault;
+    }
+    return undefined;
+  }
   for (const [pattern, role] of FAULT_ROLE) {
     if (pattern.test(name)) return MOUSE_FAULTS[role];
   }
@@ -583,7 +732,7 @@ function faultForPart(name: string): { failure: string; check: string } | undefi
 /*  Device objects                                                            */
 /* -------------------------------------------------------------------------- */
 
-function buildParts(meta: MouseModelMeta, keyboard = false): Part[] {
+function buildParts(meta: MouseModelMeta, kind: DeviceKind = "mouse"): Part[] {
   // Teardown works from the top down: whatever travels highest when exploded
   // is the first thing you would lift off.
   const order = meta.parts
@@ -593,7 +742,7 @@ function buildParts(meta: MouseModelMeta, keyboard = false): Part[] {
   const rank = new Map(order.map((index, step) => [index, step + 1]));
 
   return meta.parts.map((part, index) => {
-    const copy = copyFor(part.name, keyboard);
+    const copy = copyFor(part.name, kind);
     return {
       id: `p${index}`,
       name: part.name,
@@ -603,7 +752,7 @@ function buildParts(meta: MouseModelMeta, keyboard = false): Part[] {
       summary: copy.summary,
       detail: copy.detail,
       connectsTo: copy.connects,
-      ...faultForPart(part.name),
+      ...faultForPart(part.name, kind),
       features: copy.features,
       position: [0, 0, 0],
       explode: [part.off[0], part.off[1], part.off[2]],
@@ -615,11 +764,11 @@ function buildParts(meta: MouseModelMeta, keyboard = false): Part[] {
 
 function buildDevice(info: MouseInfo): Device {
   const meta = MOUSE_MODEL_META[info.file];
-  const parts = buildParts(meta, info.category === "keyboard");
+  const parts = buildParts(meta, info.category ?? "mouse");
   return {
     id: info.id,
     name: info.name,
-    category: info.category ?? "mouse",
+    category: info.category === "earbuds" ? "headset" : (info.category ?? "mouse"),
     status: "live",
     tagline: info.tagline,
     description: info.description,
@@ -654,6 +803,15 @@ export async function loadMouseModelData(file: MouseFile): Promise<void> {
       break;
     case "g413":
       await import("@/mouse/models/g413.js");
+      break;
+    case "buds":
+      await import("@/mouse/models/buds.js");
+      break;
+    case "airpods":
+      await import("@/mouse/models/airpods.js");
+      break;
+    case "jbl":
+      await import("@/mouse/models/jbl.js");
       break;
   }
 }
