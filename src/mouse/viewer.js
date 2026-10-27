@@ -140,7 +140,7 @@ class EntigoMouseViewer{
     // every scanned mouse on the site.
     // The keyboard cord runs first: it also moves the plug to the end of the new
     // cable, and `_upgradePlug` then rebuilds the plug where it landed.
-    for(const fix of [()=>this._upgradeKeyboardCord(),()=>this._upgradePlug(),()=>this._upgradeCord(),()=>this._upgradeLegends(),()=>this._addBoardMarks()]){
+    for(const fix of [()=>this._upgradeKeyboardCord(),()=>this._upgradePlug(),()=>this._upgradeCord(),()=>this._upgradeLegends(),()=>this._addBoardMarks(),()=>this._alignMarkings()]){
       try{fix()}catch(err){console.warn('[entigo] part upgrade skipped',err)}
     }
     // `fitDist` is baked into the scan and was tuned for the explorer's wide
@@ -336,6 +336,34 @@ class EntigoMouseViewer{
     if(!mesh.indices.length)return;
     this._uploadMesh(part,mesh);
     this._dirty=true;
+  }
+  /**
+   * Keep a printed marking travelling with the surface it is printed on.
+   *
+   * The Buds scan carries its wordmark as a part of its own — correctly, it is
+   * a layer that lifts off the lid in the teardown — but it hands that part a
+   * *later* delay than the lid while its explode vector is only five
+   * millimetres longer. The lid therefore outruns it for the first half of the
+   * scrub, the wordmark sinks through the lid and disappears, and it only
+   * resurfaces once it overtakes. Taking the nearer part's delay costs nothing
+   * at full explode, where the two vectors still separate by their own five
+   * millimetres, and closes that window for good.
+   */
+  _alignMarkings(){
+    const MARKING=/wordmark|badge|logo|decal|print/i;
+    for(const part of this.parts){
+      if(!part.off||!MARKING.test(part.name))continue;
+      // Only a marking's immediate neighbour counts as its host, so an
+      // unrelated part that merely happens to travel early cannot claim it.
+      const reach=Math.hypot(part.off[0],part.off[1],part.off[2])*0.15;
+      let host=null,best=Infinity;
+      for(const other of this.parts){
+        if(other===part||!other.off)continue;
+        const d=Math.hypot(part.off[0]-other.off[0],part.off[1]-other.off[1],part.off[2]-other.off[2]);
+        if(d<best){best=d;host=other}
+      }
+      if(host&&best<=reach&&host.delay<part.delay)part.delay=host.delay;
+    }
   }
   setExplode(t){this.explode=Math.max(0,Math.min(1,t));this._dirty=true}
   /** Slower, eased explode for a one-off jump (a button, a deep link). */
