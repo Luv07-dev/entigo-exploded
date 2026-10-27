@@ -911,34 +911,42 @@
  * Square, and centred with a transform, rather than sized by percentage insets.
  * Percentage insets make a *rectangle* — on the hero that box is far taller
  * than it is wide, and `closest-side` then measures its circle from the width
- * alone, so the light is not symmetric and the box's own long edges are sitting
- * there waiting to show the moment anything clips them. A square has one radius
- * in both axes and no corner to cut.
+ * alone, so the light is not symmetric. A square has one radius in both axes
+ * and no corner to cut.
  *
- * 112% is the widest it can be and still fade out *before* the column ends:
- * the falloff reaches zero at 86% of the closest side, i.e. 0.86 × 112/2 = 0.48
- * of the column, so the last 2% of the radius is already invisible and nothing
- * is ever clipped — at any viewport, in any column. The mask is a second
- * guarantee on top of that.
+ * The size is the whole point of this rule. The centre of the light sits
+ * *behind the model*, so at the old 112% the bright core was hidden and the
+ * falloff had already reached nothing by the time it cleared the case, which is
+ * why it could not be seen. At 210% the radius is roughly twice the model's
+ * own, so the gradient is still at about 7% white where it leaves the
+ * silhouette and stays readable for a few hundred pixels past it — a lamp in
+ * the room rather than a disc pinned to the case.
+ *
+ * No edge can show, whatever shape the box ends up: `circle closest-side` in a
+ * square is the inscribed circle, and the gradient reaches zero at 96% of that
+ * radius, i.e. strictly inside it. The mask is a second guarantee on top, and
+ * deliberately starts late so it only shaves the last sliver of the tail.
  */
 .stage-glow-hero {
   inset: auto;
   left: 50%;
   top: 50%;
-  width: min(112%, 820px);
+  width: min(210%, 1400px);
   aspect-ratio: 1 / 1;
   transform: translate(-50%, -50%);
   background: radial-gradient(
     circle closest-side at 50% 50%,
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(255, 255, 255, 0.085) 22%,
-    rgba(255, 255, 255, 0.038) 44%,
-    rgba(255, 255, 255, 0.014) 62%,
-    rgba(255, 255, 255, 0.004) 76%,
-    rgba(255, 255, 255, 0) 86%
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 255, 255, 0.1) 15%,
+    rgba(255, 255, 255, 0.075) 32%,
+    rgba(255, 255, 255, 0.05) 48%,
+    rgba(255, 255, 255, 0.03) 62%,
+    rgba(255, 255, 255, 0.015) 76%,
+    rgba(255, 255, 255, 0.005) 88%,
+    rgba(255, 255, 255, 0) 96%
   );
-  -webkit-mask-image: radial-gradient(circle closest-side at 50% 50%, #000 62%, transparent 100%);
-  mask-image: radial-gradient(circle closest-side at 50% 50%, #000 62%, transparent 100%);
+  -webkit-mask-image: radial-gradient(circle closest-side at 50% 50%, #000 82%, transparent 100%);
+  mask-image: radial-gradient(circle closest-side at 50% 50%, #000 82%, transparent 100%);
 }
 
 @keyframes entigo-pulse {
