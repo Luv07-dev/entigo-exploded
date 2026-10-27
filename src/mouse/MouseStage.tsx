@@ -28,6 +28,11 @@ export interface MouseStageProps {
   isolate?: boolean;
   interactive?: boolean;
   autoRotate?: number;
+  /**
+   * Multiplier on the camera distance the model asks for, so a host narrower
+   * than the explorer's stage can sit further back. 1 is the scan's own fit.
+   */
+  distanceScale?: number;
   /** Keep the drawing buffer so the canvas can be read back as an image. */
   preserve?: boolean;
   className?: string;
@@ -64,6 +69,7 @@ export function MouseStage({
   isolate = false,
   interactive = true,
   autoRotate = 0,
+  distanceScale = 1,
   preserve = false,
   className,
   onHoverPart,
@@ -101,6 +107,7 @@ export function MouseStage({
           pickable: interactive,
           preserve,
           shadow: true,
+          distanceScale,
         });
         await loadMouseModelData(file);
         const model = window.EntigoMice?.[file];
@@ -134,7 +141,7 @@ export function MouseStage({
       // hand the next viewer on the same element a dead one.
       viewer?.destroy();
     };
-  }, [file, autoRotate, interactive, preserve]);
+  }, [file, autoRotate, interactive, preserve, distanceScale]);
 
   /*
    * Explosion, integrated as a spring rather than a lerp. The drive opens over

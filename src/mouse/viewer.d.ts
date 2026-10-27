@@ -23,6 +23,12 @@ export interface MouseViewerOptions {
   pickable?: boolean;
   /** Keep the drawing buffer so the canvas can be read back as an image. */
   preserve?: boolean;
+  /**
+   * Multiplier on the camera distance the model's own `fitDist` asks for.
+   * 1 frames it exactly as the scan specifies; larger sits further back.
+   * Defaults to 1, so every existing host is unchanged.
+   */
+  distanceScale?: number;
 }
 
 export class EntigoMouseViewer {

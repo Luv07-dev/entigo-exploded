@@ -28,6 +28,21 @@ const { fov: HERO_FOV, margin: HERO_MARGIN } = FRAMING.hero;
  */
 const IDLE_SPIN = 0.14;
 
+/**
+ * How far back the hero sits from a scanned model.
+ *
+ * The procedural path fits the device's own bounding sphere through
+ * `fitDistance`; the standalone viewer does not — it uses the `fitDist` baked
+ * into the scan, which was tuned for the explorer's wide stage and leaves the
+ * case filling the hero's portrait column edge to edge.
+ *
+ * Solving that same sphere fit for the buds gives the number: the envelope is
+ * hypot(50, 27.8, 50.2) / 2 = 38.06 mm, and at fov 28 in a column of about
+ * 0.76 aspect that needs 206 mm, x the usual 1.02 margin = 210 mm, against the
+ * 150 mm the scan asks for. 210 / 150 = 1.4.
+ */
+const HERO_DISTANCE_SCALE = 1.4;
+
 interface DragOrbit {
   azimuth: number;
   polar: number;
@@ -201,6 +216,7 @@ export function HeroStage({ device, explode, reduced, className, onSelectPart }:
           explode={explode}
           interactive
           autoRotate={reduced ? 0 : IDLE_SPIN}
+          distanceScale={HERO_DISTANCE_SCALE}
           className={`${className ?? "canvas-frame"} relative z-10`}
           onSelectPart={onSelectPart}
         />

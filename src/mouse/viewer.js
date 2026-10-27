@@ -90,7 +90,7 @@ const ease=x=>x<0?0:x>1?1:(x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2);
 
 class EntigoMouseViewer{
   constructor(canvas,opts={}){
-    this.canvas=canvas;this.opts=Object.assign({exposure:1.0,autoRotate:0,fov:28,shadow:true,pickable:true},opts);
+    this.canvas=canvas;this.opts=Object.assign({exposure:1.0,autoRotate:0,fov:28,shadow:true,pickable:true,distanceScale:1},opts);
     const gl=this.gl=canvas.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:!!opts.preserve});
     if(!gl)throw new Error('WebGL2 not available');
     this.prog=mkProg(gl,VS,FS);this.pprog=mkProg(gl,PVS,PFS);this.idprog=mkProg(gl,VS,IDFS);
@@ -143,7 +143,10 @@ class EntigoMouseViewer{
     for(const fix of [()=>this._upgradeKeyboardCord(),()=>this._upgradePlug(),()=>this._upgradeCord(),()=>this._upgradeLegends(),()=>this._addBoardMarks()]){
       try{fix()}catch(err){console.warn('[entigo] part upgrade skipped',err)}
     }
-    this.dist=model.fitDist||260;this.target=model.target||[0,20,0];if(model.view){this.yaw=model.view[0];this.pitch=model.view[1]}this._dirty=true;return this}
+    // `fitDist` is baked into the scan and was tuned for the explorer's wide
+    // stage; a narrower host (the home hero's portrait column) needs to sit
+    // further back for the same model to read at the same size.
+    this.dist=(model.fitDist||260)*this.opts.distanceScale;this.target=model.target||[0,20,0];if(model.view){this.yaw=model.view[0];this.pitch=model.view[1]}this._dirty=true;return this}
   dispose(){const gl=this.gl;for(const p of this.parts){gl.deleteVertexArray(p.vao);if(p.buffers)for(const b of p.buffers)gl.deleteBuffer(b)}this.parts=[]}
   /**
    * Rebuild a keyboard's cord as one long cable: out of the case, down to the
