@@ -588,7 +588,7 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
     label: "Headphones & earbuds",
     blurb:
       "Earbuds and headphones: a driver, a cell and a small board in each, and the case or wire that joins them.",
-    partCount: "23–45 parts",
+    partCount: "30–45 parts",
   },
   {
     id: "webcam",
@@ -1037,10 +1037,8 @@ export const DEVICE_LIBRARY: DeviceLibrary = {
   // generated from their configs in pendrive.ts and the mice from theirs in
   // mouse.ts. Another device is another config and nothing else.
   //
-  // Headsets are not in this list: they were retired from the library, so the
-  // AirPods builds and the JBL no longer appear anywhere a visitor can reach.
-  // Their definitions are untouched in headset.ts, which is what makes putting
-  // them back a one-line change rather than a rebuild.
+  // The earbuds and the headset are scanned models and come in with the mice
+  // in MOUSE_MODEL_DEVICES. The procedural AirPods in headset.ts stay retired.
   devices: [
     PENDRIVE,
     ...PENDRIVE_DEVICES,
