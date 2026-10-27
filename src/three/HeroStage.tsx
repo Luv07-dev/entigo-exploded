@@ -2,6 +2,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { DeviceModel, type ExplodeTarget } from "./DeviceModel";
 import { ViewerCanvas } from "./ViewerCanvas";
+import { MouseStage } from "@/mouse/MouseStage";
 import {
   FRAMING,
   HOME_DIRECTION,
@@ -16,6 +17,16 @@ import { SPRING, clamp, createSpringState, lerp, springSettled, stepSpring } fro
 // test render — but this rig is framed tighter than the explorer so the drive
 // fills most of its column rather than floating in the middle of it.
 const { fov: HERO_FOV, margin: HERO_MARGIN } = FRAMING.hero;
+
+/**
+ * The idle turn, in radians per second.
+ *
+ * One number for both stages: `HeroCamera` integrates it into its own azimuth,
+ * and the standalone viewer used by the scanned models takes radians per second
+ * directly. Keeping them equal is what makes the hero turn at the same speed
+ * whichever device is on it.
+ */
+const IDLE_SPIN = 0.14;
 
 interface DragOrbit {
   azimuth: number;
@@ -53,7 +64,7 @@ function HeroCamera({
     azimuth: 0.72,
     polar: 1.17,
     spin: 0,
-    autoSpin: 0.14,
+    autoSpin: IDLE_SPIN,
     dragging: false,
     moved: 0,
   });
@@ -170,6 +181,32 @@ export function HeroStage({ device, explode, reduced, className, onSelectPart }:
   const start = HOME_DIRECTION.clone().multiplyScalar(
     fitDistance(framing.assembled, HERO_FOV, 1, HERO_MARGIN),
   );
+
+  /*
+   * A scanned model — the earbuds and the mice — cannot go through DeviceModel.
+   * Those devices carry a placeholder `box` shape for every part, with the real
+   * geometry in a lazily-loaded file that only the standalone WebGL2 viewer can
+   * draw, so rendering one here would show a pile of cubes at the origin.
+   *
+   * The same explode ref and the same idle turn are handed straight over, so the
+   * hero behaves identically either way: it still spins, still opens on scroll
+   * and still clicks through to the part.
+   */
+  if (device.model) {
+    return (
+      <div className="relative h-full w-full">
+        <div aria-hidden className="stage-glow" />
+        <MouseStage
+          device={device}
+          explode={explode}
+          interactive
+          autoRotate={reduced ? 0 : IDLE_SPIN}
+          className={`${className ?? "canvas-frame"} relative z-10`}
+          onSelectPart={onSelectPart}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="relative h-full w-full">

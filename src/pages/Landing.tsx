@@ -35,39 +35,53 @@ interface Stage {
  */
 /**
  * The hero needs a model to draw, and the page is the product: if the id above
- * ever stops naming a live drive, open the first one in the library rather than
- * rendering nothing at all.
+ * ever stops naming a live device, open the first one in the library rather
+ * than rendering nothing at all.
  */
 function heroDevice(): Device {
   const named = getDevice(HERO_ID);
   if (named) return named;
+  const fallback = DEVICE_LIBRARY.devices.find((d) => d.status === "live");
+  if (!fallback) throw new Error("The device library has no live device to open.");
+  return fallback;
+}
+
+/**
+ * The "Real dimensions" section is a worked example on a flash drive, and its
+ * dimension lines are placed by hand over that model's own framing. It keeps
+ * that device instead of following the hero, so changing the hero can never
+ * leave the lines floating over the wrong object.
+ */
+function measuredDrive(): Device {
+  const named = getDevice("ultrafit-128");
+  if (named) return named;
   const fallback = DEVICE_LIBRARY.devices.find(
     (d) => d.category === "pendrive" && d.status === "live",
   );
-  if (!fallback) throw new Error("The device library has no live flash drive to open.");
+  if (!fallback) throw new Error("The device library has no live flash drive to measure.");
   return fallback;
 }
 
 const STAGES: Stage[] = [
   {
     label: "Assembled",
-    title: "A drive that sits almost flush.",
-    body: "Two graphite halves, a folded steel plug and a lanyard eye at the back. There is no cap, and the board inside runs almost the full length of the shell.",
+    title: "A case that closes flush.",
+    body: "A pebble-shaped shell with a lid held down by two magnets and swung on a pin at the back. The buds sit in a moulded cradle, and from the front there is no seam to find at all.",
   },
   {
-    label: "Two halves",
-    title: "The shell is two moulded halves.",
-    body: "Upper and lower casings clip together along a seam that runs the whole length. Nothing slides and nothing hinges: this drive is short because it carries no cap.",
+    label: "Lid and cradle",
+    title: "The lid comes off first.",
+    body: "The lid magnets let go and the hinge pin lifts out with its knuckles. Underneath is the cradle: a moulded holder with two spring charging pins and the magnets that pull each bud into place.",
   },
   {
-    label: "Plug and board",
-    title: "The plug is a folded steel tube.",
-    body: "The USB-A shell is folded from 0.3 mm steel and soldered to the front of a 40 mm board. Nine gold contacts sit on the tongue that runs inside the shell.",
+    label: "The buds",
+    title: "Each bud is six parts.",
+    body: "The ear-side housing opens onto a 12 mm driver, a button cell, the chips and microphones, a main board and the outer cover. Left and right are built the same, and neither is meant to be opened.",
   },
   {
     label: "Everything",
-    title: "Eleven parts, two of them chips.",
-    body: "Two casing halves, a lanyard eye, the plug shell, a board with its contact plate, one BGA-100 flash package, a QFN-24 controller, a crystal, five capacitors and two resistors.",
+    title: "Thirty parts, one of them a coil.",
+    body: "The case carries a wireless charging coil on a ferrite sheet, a 472 mAh cell, its own board and a USB-C port. The teardown runs from the wordmark on the lid down to the base.",
   },
 ];
 
@@ -170,12 +184,12 @@ function Hero({
 
             <p className="hero-lede mt-6">
               Entigo pulls peripherals apart in 3D and explains what each piece
-              does. Start with the drive that lives in your laptop.
+              does. Start with the case that lives in your pocket.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link to={`/explorer/${device.id}`} className="btn btn-primary">
-                Open the drive
+                Open the buds
               </Link>
               <Link to="/library" className="btn btn-ghost">
                 Browse the library
@@ -594,7 +608,7 @@ function FinalCTA() {
         <h2 className="display-2 headline-fade">Pick a peripheral. Pull it apart.</h2>
         <div className="mt-10">
           <Link to={`/explorer/${HERO_ID}`} className="btn btn-primary">
-            Open the drive
+            Open the buds
           </Link>
         </div>
       </div>
@@ -615,7 +629,7 @@ export default function Landing() {
       <Hero device={device} reduced={reduced} />
       <PartMarquee device={device} />
       <InsideSection device={device} />
-      <HowItWorks device={device} />
+      <HowItWorks device={measuredDrive()} />
       <CategoriesSection />
       <DeviceSection />
       <FinalCTA />

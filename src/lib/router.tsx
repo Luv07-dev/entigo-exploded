@@ -33,7 +33,7 @@ import AuthPage from "@/pages/Auth";
 import "@/index.css";
 
 /** The drive the home page opens with: SanDisk's 128 GB Ultra Fit. */
-export const HERO_ID = "ultrafit-128";
+export const HERO_ID = "earbuds-live";
 
 /**
  * The Convex deployment this build talks to.
