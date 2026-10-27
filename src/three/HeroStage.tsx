@@ -210,7 +210,7 @@ export function HeroStage({ device, explode, reduced, className, onSelectPart }:
   if (device.model) {
     return (
       <div className="relative h-full w-full">
-        <div aria-hidden className="stage-glow" />
+        <div aria-hidden className="stage-glow stage-glow-hero" />
         <MouseStage
           device={device}
           explode={explode}
@@ -226,7 +226,7 @@ export function HeroStage({ device, explode, reduced, className, onSelectPart }:
 
   return (
     <div className="relative h-full w-full">
-      <div aria-hidden className="stage-glow" />
+      <div aria-hidden className="stage-glow stage-glow-hero" />
       <ViewerCanvas
       className={`${className ?? "canvas-frame"} relative z-10`}
       cameraPosition={[start.x, start.y, start.z]}

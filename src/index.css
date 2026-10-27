@@ -905,6 +905,42 @@
   mask-image: radial-gradient(circle closest-side at 50% 50%, #000 58%, transparent 100%);
 }
 
+/*
+ * The home page's glow, behind the hero model.
+ *
+ * Square, and centred with a transform, rather than sized by percentage insets.
+ * Percentage insets make a *rectangle* — on the hero that box is far taller
+ * than it is wide, and `closest-side` then measures its circle from the width
+ * alone, so the light is not symmetric and the box's own long edges are sitting
+ * there waiting to show the moment anything clips them. A square has one radius
+ * in both axes and no corner to cut.
+ *
+ * 112% is the widest it can be and still fade out *before* the column ends:
+ * the falloff reaches zero at 86% of the closest side, i.e. 0.86 × 112/2 = 0.48
+ * of the column, so the last 2% of the radius is already invisible and nothing
+ * is ever clipped — at any viewport, in any column. The mask is a second
+ * guarantee on top of that.
+ */
+.stage-glow-hero {
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  width: min(112%, 820px);
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    circle closest-side at 50% 50%,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.085) 22%,
+    rgba(255, 255, 255, 0.038) 44%,
+    rgba(255, 255, 255, 0.014) 62%,
+    rgba(255, 255, 255, 0.004) 76%,
+    rgba(255, 255, 255, 0) 86%
+  );
+  -webkit-mask-image: radial-gradient(circle closest-side at 50% 50%, #000 62%, transparent 100%);
+  mask-image: radial-gradient(circle closest-side at 50% 50%, #000 62%, transparent 100%);
+}
+
 @keyframes entigo-pulse {
   0%,
   100% {
