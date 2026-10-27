@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { MouseStage } from "@/mouse/MouseStage";
+import { HeroStage } from "@/three/HeroStage";
 import { getDevice, type Device } from "@/lib/devices";
 import { loadMouseModelData } from "@/lib/mouse-models";
 import { useReducedMotion } from "@/lib/motion";
@@ -9,39 +9,31 @@ import { useReducedMotion } from "@/lib/motion";
  * The shelf, alive: one device at a time, drawn by the real viewer.
  *
  * ---------------------------------------------------------------------------
- * Which devices are allowed in the rotation, and why that is not a judgement
- * call
+ * The rotation
  * ---------------------------------------------------------------------------
  *
- * The scans grade themselves. Every model file carries a `tier` and an index
- * width, and the two agree exactly:
+ * Four devices, one of each kind the library has — earbuds, a keyboard, a flash
+ * drive, a mouse — so consecutive swaps never repeat a category and the window
+ * is never a shelf of near-identical things. Earbuds, keyboard, drive, mouse is
+ * also small, wide, small, medium, which keeps the swap itself readable.
  *
- *   tier "full", 16-bit indices   69,297 - 274,104 triangles
- *   tier "lite", 10-bit indices   16,601 -  28,941 triangles
+ * Three of them are scanned models, drawn by the standalone viewer in
+ * `src/mouse`. The SanDisk Ultra Dual Drive is not: it is hand-authored from its
+ * config in `pendrive.ts`, so its parts are real geometry generated in code
+ * rather than a scanned mesh, and the standalone viewer cannot draw it at all.
+ * Both paths live in `HeroStage`, which is why the panel is a `HeroStage` in its
+ * `panel` variant rather than a `MouseStage` directly.
  *
- * That is a 2.4x to 16x difference in how much of the real object survived the
- * scan, which is precisely the difference between a device that reads as the
- * thing in your hand and one that reads as a stand-in. So the rotation is
- * simply "full tier, and nothing else": nine scans in the library, four of them
- * full. The order alternates headset, keyboard, so consecutive swaps are never
- * two keyboards in a row.
- *
- * Every one of the four was also checked structurally before being listed —
- * materials present on every part, no empty meshes, finite offsets, and more
- * than one distinct explode offset (a scan where every part shares an offset
- * cannot come apart at all). The narrowest is the G413 at nine distinct
- * offsets; the widest is the JBL at thirty-six.
- *
- * Apple AirPods are deliberately absent, at the owner's request.
- *
- * Adding a scan to this list later means checking those two things: its tier in
- * the model file, and that its parts actually separate.
+ * The three scans differ a great deal in density — 28,941, 69,297 and 274,104
+ * triangles — so this is deliberately not the "full tier only" list the panel
+ * started as. The Magic Mouse is the lightest scan in the library, and the one
+ * to look at first if any of these ever reads as thin next to the others.
  */
 const ROAMING_IDS = [
   "earbuds-live", // buds        69k triangles,  405 kB, 30 parts
-  "keyboard-fullsize", // g413    90k triangles,  458 kB, 15 parts
-  "headset-tune720", // jbl      129k triangles, 1.0 MB, 45 parts
   "keyboard-compact", // razer   274k triangles, 1.3 MB, 24 parts
+  "dual-drive-64", // dual drive  hand-authored, 14 parts
+  "mouse-touch", // magic       29k triangles, 138 kB, 18 parts
 ] as const;
 
 /** How long each device holds the window. Slow enough to be ignored. */
@@ -59,15 +51,16 @@ const ROTATE_MS = 9000;
  *   its turn comes — and the *next* one is fetched quietly while the current
  *   one holds, so a swap is never a cold load and the loader never appears
  *   between two devices. Glance at the panel and you pay for one model; watch
- *   the whole rotation and you pay for four.
+ *   the whole rotation and you pay for three. The drive has no model file: it is
+ *   built in code, and costs nothing but frames while it is on screen.
  * - It does not take a slot from the shared canvas pool (`useCanvasSlot`), and
  *   that is deliberate: the pool's limits are checked against every holder at
  *   once, so a panel that held a slot for as long as it was on screen would
  *   starve the home page's own still capture of the one slot it needs, and the
  *   measured panel down the page would sit on its loader forever.
- * - `autoRotate` is what keeps the viewer's frame loop dirty, so under
- *   `prefers-reduced-motion`, where it is 0, the still panel draws its one
- *   frame and idles instead of rendering at 60 Hz for nothing.
+ * - The idle turn is what keeps either stage asking for frames, so under
+ *   `prefers-reduced-motion`, where it is off, the panel draws its first frame
+ *   and then idles instead of rendering at 60 Hz for nothing.
  *
  * Under `prefers-reduced-motion` it also does not rotate through the shelf: it
  * shows the first device, still, and stays there.
@@ -85,6 +78,9 @@ export function RoamingDevices() {
     () => typeof IntersectionObserver === "undefined",
   );
   const hostRef = useRef<HTMLDivElement | null>(null);
+  // The window shows every device assembled. A ref rather than a number
+  // because that is the shape both stages read each frame.
+  const assembled = useRef(0);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -131,15 +127,11 @@ export function RoamingDevices() {
     >
       <div className="relative h-[280px] w-full sm:h-[340px] md:h-[400px]">
         {visible && (
-          <MouseStage
+          <HeroStage
             device={device}
-            interactive={false}
-            autoRotate={reduced ? 0 : 0.18}
-            /*
-             * A touch further back than the scan's own fit, because this is a
-             * window rather than a viewer: the model wants a margin around it.
-             */
-            distanceScale={1.12}
+            explode={assembled}
+            reduced={reduced}
+            variant="panel"
           />
         )}
       </div>
@@ -157,7 +149,7 @@ export function RoamingDevices() {
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 p-6 md:p-7">
         <span className="live-dot" />
-        <span className="label-mono">Full-detail scans</span>
+        <span className="label-mono">Live model</span>
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-6 p-6 md:p-7">
@@ -176,7 +168,7 @@ export function RoamingDevices() {
           </Link>
         </div>
 
-        {/* Which one of the five you are on. Small, and it never moves. */}
+        {/* Which one of the four you are on. Small, and it never moves. */}
         <div aria-hidden className="flex shrink-0 gap-1.5 pb-1">
           {devices.map((entry, position) => (
             <span

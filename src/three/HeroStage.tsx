@@ -43,6 +43,17 @@ const IDLE_SPIN = 0.14;
  */
 const HERO_DISTANCE_SCALE = 1.4;
 
+/**
+ * How far back the home page's roaming window sits from a scanned model.
+ *
+ * The hero needed 1.4 because its column is a tall portrait, so the fit has to
+ * widen for the narrow axis. The roaming panel is a wide, short plate — about
+ * 3:1 — which is the case the scan's own `fitDist` was tuned for. Solving the
+ * same sphere fit for the buds at 3:1 gives 160 mm against the 150 mm the scan
+ * asks for.
+ */
+const PANEL_DISTANCE_SCALE = 1.07;
+
 interface DragOrbit {
   azimuth: number;
   polar: number;
@@ -188,9 +199,27 @@ export interface HeroStageProps {
   reduced: boolean;
   className?: string;
   onSelectPart?: (id: string) => void;
+  /**
+   * `hero` is the home page's own stage. `panel` is the same device drawn into
+   * the roaming window further down that page: a wide, short plate that is
+   * looked at rather than driven.
+   *
+   * The panel drops the hero's glow, because it has its own black plate and a
+   * caption over it, and it drops interaction, because its job is to be a shop
+   * window — a drag inside it would fight the scroll it is sitting in.
+   */
+  variant?: "hero" | "panel";
 }
 
-export function HeroStage({ device, explode, reduced, className, onSelectPart }: HeroStageProps) {
+export function HeroStage({
+  device,
+  explode,
+  reduced,
+  className,
+  onSelectPart,
+  variant = "hero",
+}: HeroStageProps) {
+  const isPanel = variant === "panel";
   const framing = useMemo(() => deviceFraming(device), [device]);
   const interacted = useRef(false);
   const start = HOME_DIRECTION.clone().multiplyScalar(
@@ -210,13 +239,13 @@ export function HeroStage({ device, explode, reduced, className, onSelectPart }:
   if (device.model) {
     return (
       <div className="relative h-full w-full">
-        <div aria-hidden className="stage-glow stage-glow-hero" />
+        {!isPanel && <div aria-hidden className="stage-glow stage-glow-hero" />}
         <MouseStage
           device={device}
           explode={explode}
-          interactive
+          interactive={!isPanel}
           autoRotate={reduced ? 0 : IDLE_SPIN}
-          distanceScale={HERO_DISTANCE_SCALE}
+          distanceScale={isPanel ? PANEL_DISTANCE_SCALE : HERO_DISTANCE_SCALE}
           className={`${className ?? "canvas-frame"} relative z-10`}
           onSelectPart={onSelectPart}
         />
@@ -226,7 +255,7 @@ export function HeroStage({ device, explode, reduced, className, onSelectPart }:
 
   return (
     <div className="relative h-full w-full">
-      <div aria-hidden className="stage-glow stage-glow-hero" />
+      {!isPanel && <div aria-hidden className="stage-glow stage-glow-hero" />}
       <ViewerCanvas
       className={`${className ?? "canvas-frame"} relative z-10`}
       cameraPosition={[start.x, start.y, start.z]}
@@ -247,18 +276,19 @@ export function HeroStage({ device, explode, reduced, className, onSelectPart }:
       />
       {/*
        * A thin cool rim from behind-left, added to the shared studio rig rather
-       * than replacing it: the hero's drive is the darkest thing on the page
-       * and this is the light that keeps an edge on its casing. Hero only, one
+       * than replacing it: a drive is the darkest thing on the page and this is
+       * the light that keeps an edge on its casing. Both home-page stages, one
        * light, and it casts no shadow.
        */}
       <directionalLight position={[-9, 4.5, -8]} intensity={0.7} color="#b9cdff" />
       <DeviceModel
         device={device}
         target={explode}
-        interactive
+        interactive={!isPanel}
         graphiteLift
         onSelectPart={(id) => {
           // A drag that ends on a part should rotate, not select it.
+          if (isPanel) return;
           if (interacted.current) {
             interacted.current = false;
             return;
