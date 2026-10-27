@@ -74,6 +74,14 @@ export function DeviceGlyph({ category, className }: GlyphProps) {
           <path d="M34 62c0 8 8 10 16 10" {...detail} />
           <circle cx="52" cy="72" r="3" {...detail} />
         </g>
+      ) : category === "earbuds" ? (
+        <g>
+          <rect x="26" y="40" width="68" height="26" rx="13" {...common} />
+          <path d="M34 40c0-8 52-8 52 0" {...detail} />
+          <ellipse cx="46" cy="30" rx="7" ry="9" {...common} />
+          <ellipse cx="74" cy="30" rx="7" ry="9" {...common} />
+          <circle cx="60" cy="56" r="2.5" {...detail} />
+        </g>
       ) : category === "webcam" ? (
         <g>
           <rect x="16" y="26" width="88" height="30" rx="15" {...common} />

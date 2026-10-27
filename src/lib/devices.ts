@@ -14,6 +14,7 @@ export type DeviceCategory =
   | "keyboard"
   | "mouse"
   | "headset"
+  | "earbuds"
   | "webcam"
   | "controller";
 
@@ -534,7 +535,7 @@ export interface Device {
    * Set for devices drawn from a real model file by the standalone viewer in
    * src/mouse, rather than from the procedural part builders.
    */
-  model?: { file: "g502" | "g203" | "magic" | "mxv" | "razer" | "g413" };
+  model?: { file: "g502" | "g203" | "magic" | "mxv" | "razer" | "g413" | "buds" | "airpods" | "jbl" };
 }
 
 export interface DeviceCategoryInfo {
@@ -582,8 +583,15 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
     id: "headset",
     label: "Headset",
     blurb:
-      "Drivers, a microphone capsule and the amplifier that drives both.",
-    partCount: "16 parts",
+      "Two drivers, a battery and a small board, joined by a wire through the headband.",
+    partCount: "45 parts",
+  },
+  {
+    id: "earbuds",
+    label: "Earbuds",
+    blurb:
+      "A tiny speaker, cell and radio in each bud, and a case that charges them.",
+    partCount: "30 parts",
   },
   {
     id: "webcam",
@@ -993,16 +1001,6 @@ function comingSoon(
 }
 
 const COMING_SOON: Device[] = [
-  comingSoon(
-    "headset",
-    "Headset",
-    "headset",
-    "Drivers, microphone capsule, amplifier.",
-    [
-      { label: "parts", value: "16 planned" },
-      { label: "focus", value: "driver + mic" },
-    ],
-  ),
   comingSoon(
     "webcam",
     "Webcam",

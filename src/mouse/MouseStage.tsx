@@ -14,7 +14,7 @@ declare global {
 }
 
 /** Groups that make up the outside of the mouse, hidden by the X-ray view. */
-const CASING_GROUPS = new Set(["shell", "side", "top", "base", "buttons", "top buttons", "thumb buttons", "case", "keycaps"]);
+const CASING_GROUPS = new Set(["shell", "side", "top", "base", "buttons", "top buttons", "thumb buttons", "case", "keycaps", "cushions", "headband", "frame"]);
 
 export interface MouseStageProps {
   device: Device;
