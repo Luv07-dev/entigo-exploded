@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { HeroStage } from "@/three/HeroStage";
+import { StageSwitcher } from "@/three/HeroStage";
 import { PanelStill } from "@/three/StillStage";
 import { Section, SectionHeader } from "@/components/Section";
 import { Reveal } from "@/components/Reveal";
@@ -72,7 +72,7 @@ function measuredDrive(): Device {
 const HERO_REEL = [
   "earbuds-live",
   "keyboard-compact",
-  "dual-drive-64",
+  "bar-plus-64",
   "mouse-touch",
 ] as const;
 
@@ -147,29 +147,29 @@ const HERO_STORIES: Record<string, HeroStory> = {
       },
     ],
   },
-  "dual-drive-64": {
+  "bar-plus-64": {
     cta: "Open the drive",
-    lede: "Two connectors, one board, and a seam down the middle. The simplest object in the library opens the same way.",
+    lede: "One tube of gunmetal, one board, and a keyring bar through the tail. No seam anywhere along it.",
     stages: [
       {
         label: "Assembled",
-        title: "A black bar with a plug at each end.",
-        body: "Type-A on one end, Type-C on the other, both standing out of the same matte shell. Nothing about the outside tells you which half of the drive the board is in.",
+        title: "A single steel bar with the plug built into it.",
+        body: "The BAR Plus is one metal tube, with the Type-A profile formed into the front of the same piece. There is no seam down the side and nothing to come unsnapped.",
       },
       {
-        label: "The shell",
-        title: "The casing parts along one seam.",
-        body: "Two moulded halves meet along the length of the body, with the board and both plugs held between them. There is no lid to swing and no cap to lose.",
+        label: "The tail",
+        title: "The end plug is the only way in.",
+        body: "Board and carrier slide in from the back, and this closes the opening behind them. It is pressed or welded in, so opening one means destroying that plug.",
       },
       {
         label: "The board",
-        title: "One board speaks both plugs.",
-        body: "A four-layer board carries the Type-A contact tongue at one end and the Type-C pads at the other, both landing on the same controller. That is what lets either plug mount the drive.",
+        title: "A narrow board carries everything.",
+        body: "The Type-A tongue is at the front, the flash package and controller behind it, and the crystal beside them. A moulded carrier presses the board flat against the inside of the tube.",
       },
       {
-        label: "The chips",
-        title: "A controller, a flash package, and the parts between.",
-        body: "The controller translates USB into flash, the NAND holds the data, and the crystal sets the clock both count against. This is a typical Ultra Dual Drive build, not a scan of one unit.",
+        label: "The metal",
+        title: "The shell is the structure.",
+        body: "There are no ribs in a metal body, so the carrier does the holding and the tube does the protecting. The keyring bar passes through a milled slot in the tail, and it is the part that wears first.",
       },
     ],
   },
@@ -391,7 +391,7 @@ function Hero({
        */}
       <div className="relative z-0 h-[50vh] min-[900px]:order-2 min-[900px]:col-span-6 min-[900px]:h-auto">
         <div className="relative h-full min-[900px]:sticky min-[900px]:top-[var(--nav-height)] min-[900px]:h-[calc(100vh-64px)]">
-          <HeroStage
+          <StageSwitcher
             device={device}
             explode={explode}
             reduced={reduced}
@@ -500,8 +500,15 @@ function PartMarquee({ device }: { device: Device }) {
   );
 }
 
+const PREVIEW_PARTS = 6;
+
 function InsideSection({ device }: { device: Device }) {
   const parts = getPartsInTeardownOrder(device);
+  // Six rows are enough to show what the list is; the rest are there if you
+  // want them. Thirty rows in the flow made the home page feel like it was
+  // asking to be scrolled past rather than read.
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? parts : parts.slice(0, PREVIEW_PARTS);
 
   return (
     <Section id="inside">
@@ -528,12 +535,40 @@ function InsideSection({ device }: { device: Device }) {
         }
       />
 
-      <div className="mt-14 md:mt-20" style={{ borderTop: "1px solid var(--hairline)" }}>
+      <div className="mt-14 md:mt-20">
+        {/* The control sits above the list, not under it: a collapsed list has
+            six rows to escape, an expanded one has thirty, and getting back
+            out should not start with a scroll. */}
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 py-4"
+          style={{
+            borderTop: "1px solid var(--hairline)",
+            borderBottom: "1px solid var(--hairline)",
+          }}
+        >
+          <span className="label-mono" style={{ color: "var(--text-tertiary)" }}>
+            {expanded ? `All ${parts.length} parts` : `First ${shown.length} of ${parts.length}`}
+          </span>
+          {parts.length > PREVIEW_PARTS && (
+            <button
+              type="button"
+              onClick={() => setExpanded((open) => !open)}
+              aria-expanded={expanded}
+              aria-controls="teardown-parts"
+              className="mono flex items-center gap-2 text-[11px] uppercase tracking-widest text-white transition-colors duration-200 hover:text-white/70"
+            >
+              {expanded ? "Show fewer" : `Show all ${parts.length} parts`}
+              <span className="text-base leading-none">{expanded ? "−" : "+"}</span>
+            </button>
+          )}
+        </div>
+
+        <div id="teardown-parts">
         {/* Row by row, each arriving on its own as it enters. Deliberately no
             index-based delay: a list this long is read one entry at a time, so
             a stagger derived from position would leave the last row sitting
             and waiting for a queue that is already off screen. */}
-        {parts.map((part) => (
+        {shown.map((part) => (
           <Reveal key={part.id} distance={8}>
             <Link
               to={`/explorer/${device.id}?part=${part.id}`}
@@ -566,6 +601,7 @@ function InsideSection({ device }: { device: Device }) {
             </Link>
           </Reveal>
         ))}
+        </div>
       </div>
     </Section>
   );
@@ -890,7 +926,7 @@ export default function Landing() {
     <main>
       <Hero device={device} reduced={reduced} />
       <PartMarquee device={device} />
-      <InsideSection device={device} />
+      <InsideSection key={device.id} device={device} />
       <HowItWorks device={measuredDrive()} />
       <CategoriesSection />
       <DeviceSection />

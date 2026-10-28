@@ -33,6 +33,17 @@ export interface MouseStageProps {
    * than the explorer's stage can sit further back. 1 is the scan's own fit.
    */
   distanceScale?: number;
+  /**
+   * The camera angle, shared between two stacked stages so a device swap keeps
+   * the outgoing tilt instead of jumping to the next scan's own view.
+   */
+  viewRef?: MutableRefObject<{ yaw: number; pitch: number }>;
+  /**
+   * Fit the model inside this canvas at its actual aspect, never closer than
+   * the scan's own framing. The keyboard is 299 mm wide and gets clipped by
+   * the hero's tall column on the scan's default distance alone.
+   */
+  fitToCanvas?: boolean;
   /** Keep the drawing buffer so the canvas can be read back as an image. */
   preserve?: boolean;
   className?: string;
@@ -43,6 +54,87 @@ export interface MouseStageProps {
 }
 
 const EMPTY: ReadonlySet<string> = new Set();
+
+/** The viewer's vertical field of view, in degrees. */
+const FIT_FOV = 28;
+/** Air around a model that was fitted to the canvas. */
+const FIT_MARGIN = 1.16;
+
+/**
+ * How far back the camera has to sit for every corner of the model's box to
+ * stay inside a canvas of this aspect, from this yaw and pitch.
+ *
+ * `fitDist` is baked into each scan for the explorer's wide stage. That number
+ * says nothing about a portrait column, which is why the keyboard's ends were
+ * leaving the frame. This projects the eight corners onto the camera's own
+ * right and up axes and solves both fields of view, so the answer follows the
+ * canvas rather than the device.
+ */
+function containDistance(
+  mn: [number, number, number],
+  sz: [number, number, number],
+  target: [number, number, number],
+  yaw: number,
+  pitch: number,
+  aspect: number,
+): number {
+  const cosPitch = Math.cos(pitch);
+  // Camera basis, matching the viewer's own `_vp()`.
+  const forward = [
+    -cosPitch * Math.sin(yaw),
+    -Math.sin(pitch),
+    -cosPitch * Math.cos(yaw),
+  ];
+  const rightLength = Math.hypot(forward[2], forward[0]) || 1;
+  const right = [-forward[2] / rightLength, 0, forward[0] / rightLength];
+  const up = [
+    right[1] * forward[2] - right[2] * forward[1],
+    right[2] * forward[0] - right[0] * forward[2],
+    right[0] * forward[1] - right[1] * forward[0],
+  ];
+
+  let halfWidth = 0;
+  let halfHeight = 0;
+  for (const x of [mn[0], mn[0] + sz[0]]) {
+    for (const y of [mn[1], mn[1] + sz[1]]) {
+      for (const z of [mn[2], mn[2] + sz[2]]) {
+        const dx = x - target[0];
+        const dy = y - target[1];
+        const dz = z - target[2];
+        halfWidth = Math.max(halfWidth, Math.abs(dx * right[0] + dz * right[2]));
+        halfHeight = Math.max(
+          halfHeight,
+          Math.abs(dx * up[0] + dy * up[1] + dz * up[2]),
+        );
+      }
+    }
+  }
+
+  const tanV = Math.tan((FIT_FOV * Math.PI) / 360);
+  const tanH = tanV * Math.max(aspect, 0.0001);
+  return Math.max(halfHeight / tanV, halfWidth / tanH) * FIT_MARGIN;
+}
+
+/** Push the camera back only when the canvas needs it; never zoom in past the scan. */
+function applyContainFit(
+  viewer: EntigoMouseViewer,
+  model: MouseViewerModel,
+  canvas: HTMLCanvasElement,
+  baseDist: number,
+) {
+  if (!model.mn || !model.sz) return;
+  const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+  if (aspect < 0.1) return;
+  const need = containDistance(
+    model.mn,
+    model.sz,
+    model.target ?? [0, 20, 0],
+    viewer.yaw,
+    viewer.pitch,
+    aspect,
+  );
+  viewer.setView(null, null, Math.max(baseDist, need));
+}
 
 /**
  * The explode spring for a scanned mouse.
@@ -70,6 +162,8 @@ export function MouseStage({
   interactive = true,
   autoRotate = 0,
   distanceScale = 1,
+  viewRef,
+  fitToCanvas = false,
   preserve = false,
   className,
   onHoverPart,
@@ -80,6 +174,9 @@ export function MouseStage({
   const file = device.model?.file;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewerRef = useRef<EntigoMouseViewer | null>(null);
+  const modelRef = useRef<MouseViewerModel | null>(null);
+  /** The scan's own framing, before any contain fit. */
+  const baseDistRef = useRef(0);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -114,6 +211,14 @@ export function MouseStage({
         if (!model) throw new Error("model data missing");
         await viewer.load(model);
         if (cancelled) return;
+        modelRef.current = model;
+        baseDistRef.current = viewer.dist;
+        // Start at the angle the outgoing stage was showing, so a crossfade
+        // between two devices does not also cut the camera to a new side.
+        if (viewRef) viewer.setView(viewRef.current.yaw, viewRef.current.pitch);
+        if (fitToCanvas && canvas) {
+          applyContainFit(viewer, model, canvas, baseDistRef.current);
+        }
 
         if (interactive) {
           viewer.onHover = (part) => handlers.current.onHoverPart?.(part ? `p${part.id}` : null);
@@ -141,7 +246,40 @@ export function MouseStage({
       // hand the next viewer on the same element a dead one.
       viewer?.destroy();
     };
-  }, [file, autoRotate, interactive, preserve, distanceScale]);
+  }, [file, autoRotate, interactive, preserve, distanceScale, fitToCanvas, viewRef]);
+
+  /* Keep the shared camera angle current while this stage is on screen. */
+  useEffect(() => {
+    if (!ready || !viewRef) return;
+    let raf = 0;
+    const tick = () => {
+      const viewer = viewerRef.current;
+      if (viewer) {
+        viewRef.current.yaw = viewer.yaw;
+        viewRef.current.pitch = viewer.pitch;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [ready, viewRef]);
+
+  /* Refit when the column changes shape, which is when clipping appears. */
+  useEffect(() => {
+    if (!ready || !fitToCanvas) return;
+    const canvas = canvasRef.current;
+    const viewer = viewerRef.current;
+    const model = modelRef.current;
+    if (!canvas || !viewer || !model) return;
+    applyContainFit(viewer, model, canvas, baseDistRef.current);
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const current = viewerRef.current;
+      if (current) applyContainFit(current, model, canvas, baseDistRef.current);
+    });
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [ready, fitToCanvas]);
 
   /*
    * Explosion, integrated as a spring rather than a lerp. The drive opens over
@@ -265,7 +403,9 @@ export function MouseStage({
           touchAction: "none",
           cursor: interactive ? "grab" : "default",
           opacity: ready ? 1 : 0,
-          transition: "opacity 200ms linear",
+          // The stage is crossfaded by its host; this is only the hand-off from
+          // the loader, so it uses the same ease rather than a linear ramp.
+          transition: "opacity 260ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       />
       {callout && (

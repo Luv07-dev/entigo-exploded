@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { HeroStage } from "@/three/HeroStage";
+import { StageSwitcher } from "@/three/HeroStage";
 import { getDevice, type Device } from "@/lib/devices";
 import { loadMouseModelData } from "@/lib/mouse-models";
 import { useReducedMotion } from "@/lib/motion";
@@ -18,10 +18,10 @@ import { useReducedMotion } from "@/lib/motion";
  * also small, wide, small, medium, which keeps the swap itself readable.
  *
  * Three of them are scanned models, drawn by the standalone viewer in
- * `src/mouse`. The SanDisk Ultra Dual Drive is not: it is hand-authored from its
- * config in `pendrive.ts`, so its parts are real geometry generated in code
- * rather than a scanned mesh, and the standalone viewer cannot draw it at all.
- * Both paths live in `HeroStage`, which is why the panel is a `HeroStage` in its
+ * `src/mouse`. The Samsung BAR Plus is not: it is hand-authored from its config
+ * in `pendrive.ts`, so its parts are real geometry generated in code rather
+ * than a scanned mesh, and the standalone viewer cannot draw it at all. Both
+ * paths live in `StageSwitcher`, which is why the panel is a stage in its
  * `panel` variant rather than a `MouseStage` directly.
  *
  * The three scans differ a great deal in density — 28,941, 69,297 and 274,104
@@ -32,7 +32,7 @@ import { useReducedMotion } from "@/lib/motion";
 const ROAMING_IDS = [
   "earbuds-live", // buds        69k triangles,  405 kB, 30 parts
   "keyboard-compact", // razer   274k triangles, 1.3 MB, 24 parts
-  "dual-drive-64", // dual drive  hand-authored, 14 parts
+  "bar-plus-64", // bar plus    hand-authored, 10 parts
   "mouse-touch", // magic       29k triangles, 138 kB, 18 parts
 ] as const;
 
@@ -103,8 +103,11 @@ export function RoamingDevices() {
 
   useEffect(() => {
     if (!visible || reduced || devices.length < 2) return;
-    const next = devices[(index + 1) % devices.length];
-    const file = next?.model?.file;
+    // The next entry with a model file. The BAR Plus is built in code, so
+    // looking only at the immediate next device would leave the Magic Mouse
+    // after it to load cold on its turn.
+    const ahead = [...devices.slice(index + 1), ...devices.slice(0, index)];
+    const file = ahead.find((entry) => entry.model?.file)?.model?.file;
     if (!file) return;
     // A beat after the current device starts drawing, so the prefetch never
     // competes with the model the user is actually waiting for.
@@ -127,7 +130,7 @@ export function RoamingDevices() {
     >
       <div className="relative h-[280px] w-full sm:h-[340px] md:h-[400px]">
         {visible && (
-          <HeroStage
+          <StageSwitcher
             device={device}
             explode={assembled}
             reduced={reduced}
