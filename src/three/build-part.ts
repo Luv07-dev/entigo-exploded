@@ -3,6 +3,7 @@ export { Shape } from "three";
 import { createMaterial, type MaterialId, type MaterialMaps } from "@/lib/materials";
 import { MOUSE_BUILDERS } from "./mouse-parts";
 import { HEADSET_BUILDERS } from "./headset-parts";
+import { HDB630_BUILDERS } from "./headphone-parts";
 import type { Device, Part, PartShape } from "@/lib/devices";
 import {
   PCB_FACE_HEIGHT,
@@ -2265,12 +2266,24 @@ export function at(m: Mesh, x: number, y: number, z: number): Mesh {
 /*  Part dispatch                                                            */
 /* -------------------------------------------------------------------------- */
 
+/*
+ * A device whose geometry is too specific to share a category builder — a
+ * full-size headphone's cups, yokes and band are nothing like a bud or a case —
+ * registers its own table here. It is keyed by device id, so two over-ears can
+ * coexist without one's `pad` being built by the other's code.
+ */
+const DEVICE_BUILDERS: Record<string, Record<string, (part: Part, device: Device) => Group>> = {
+  "headphone-hdb630": HDB630_BUILDERS,
+};
+
 export function buildPart(part: Part, device: Device): Group {
   /*
-   * A part is dispatched by its id, but only within the category that owns the
-   * id: a `pcb` on a flash drive is a flash drive's board, and the mouse builder
-   * of the same name is never consulted for it.
+   * A part is dispatched by its id, but only within the device or category that
+   * owns the id: a `pcb` on a flash drive is a flash drive's board, and the
+   * mouse builder of the same name is never consulted for it.
    */
+  const perDevice = DEVICE_BUILDERS[device.id];
+  if (perDevice?.[part.id]) return perDevice[part.id](part, device);
   if (device.category === "mouse") {
     const builder = MOUSE_BUILDERS[part.id];
     if (builder) return builder(part, device);

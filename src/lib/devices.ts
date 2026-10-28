@@ -1,5 +1,6 @@
 import { PENDRIVE_DEVICES } from "./pendrive";
 import { DRIVE_FAULTS } from "./faults";
+import { HDB630 } from "./headphone";
 import { MOUSE_MODEL_DEVICES } from "./mouse-models";
 import { USB_A_PLUG, USB_A_PLUG_TONGUE_DROP, usbAPlugContacts, usbAPlugShell, usbAPlugTongue } from "./usb-a-plug";
 import type { MaterialId } from "./materials";
@@ -14,6 +15,7 @@ export type DeviceCategory =
   | "keyboard"
   | "mouse"
   | "headset"
+  | "smartwatch"
   | "webcam"
   | "controller";
 
@@ -588,7 +590,14 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
     label: "Headphones & earbuds",
     blurb:
       "Earbuds and headphones: a driver, a cell and a small board in each, and the case or wire that joins them.",
-    partCount: "30–45 parts",
+    partCount: "26–45 parts",
+  },
+  {
+    id: "smartwatch",
+    label: "Smartwatch",
+    blurb:
+      "A display, a battery and a heart-rate sensor in a sealed case, with a strap that is meant to come off.",
+    partCount: "13 parts",
   },
   {
     id: "webcam",
@@ -1027,22 +1036,35 @@ const COMING_SOON: Device[] = [
       { label: "focus", value: "sticks + rumble" },
     ],
   ),
+  comingSoon(
+    "smartwatch",
+    "Smartwatch",
+    "smartwatch",
+    "A display, a battery and a sensor stack under one sheet of glass.",
+    [
+      { label: "parts", value: "13 planned" },
+      { label: "focus", value: "display + sensor" },
+    ],
+  ),
 ];
 
 export const DEVICE_LIBRARY: DeviceLibrary = {
-  version: 1,
-  updated: "2026-10-06",
+  version: 2,
+  updated: "2026-10-28",
   categories: CATEGORIES,
   // The Kingston DataTraveler is the hand-authored model; the pendrives are
   // generated from their configs in pendrive.ts and the mice from theirs in
   // mouse.ts. Another device is another config and nothing else.
   //
-  // The earbuds and the headset are scanned models and come in with the mice
-  // in MOUSE_MODEL_DEVICES. The procedural AirPods in headset.ts stay retired.
+  // The earbuds and the scanned JBL headset come in with the mice in
+  // MOUSE_MODEL_DEVICES. The HDB 630 is hand-authored from its published frame
+  // in headphone.ts, with its own geometry in three/headphone-parts.ts. The
+  // procedural AirPods in headset.ts stay retired.
   devices: [
     PENDRIVE,
     ...PENDRIVE_DEVICES,
     ...MOUSE_MODEL_DEVICES,
+    HDB630,
     ...COMING_SOON,
   ],
 };

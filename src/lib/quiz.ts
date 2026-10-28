@@ -865,6 +865,43 @@ const FACTS: Record<string, Fact[]> = {
       why: "The LED sits below the switch; the lens carries its light up to the legend so every key lights evenly.",
     },
   ],
+  "headphone-hdb630": [
+    {
+      prompt: "Where does the HDB 630 keep its 700 mAh cell?",
+      options: [
+        "In the left cup, behind the driver",
+        "In the right cup, under the main board",
+        "Inside the headband cushion",
+        "In a bulge on the cable",
+      ],
+      why: "The pouch sits in a tray behind the left driver; its leads climb past the driver into the headband flex and cross to the right cup's main board.",
+    },
+    {
+      prompt: "What do you actually unscrew to open a cup, once the pad is off?",
+      options: [
+        "Six T5 Torx screws around the baffle",
+        "Two Phillips screws in the yoke",
+        "Four hex bolts under the band",
+        "None — the cup is glued",
+      ],
+      why: "The pad hides six Torx screws. They hold the baffle, not the outer shell, so the driver and the chamber come out together.",
+    },
+    {
+      prompt: "How many microphones does the noise-cancelling loop use?",
+      options: ["Four — two in each cup", "Two — one in each cup", "Six — three per cup", "One, in the right cup"],
+      why: "Each cup has a feed-forward mic on the outside and a feedback mic inside beside the driver: four in total.",
+    },
+    {
+      prompt: "Why is the analog input a 2.5 mm socket rather than 3.5 mm?",
+      options: [
+        "It fits the cup without a bulge; the cable adapts it",
+        "It sounds better than 3.5 mm",
+        "It is the only size that supports a microphone",
+        "It carries more power",
+      ],
+      why: "A 3.5 mm barrel would stand proud of the lower cup. The 2.5 mm socket stays inside the shell, and the supplied cable adapts it back to 3.5 mm.",
+    },
+  ],
 };
 
 /* -------------------------------------------------------------------------- */
@@ -919,24 +956,24 @@ const KIND_FACTS: Partial<Record<Device["category"], Fact[]>> = {
   ],
   headset: [
     {
-      prompt: "Which part of a wireless earbud is the only one you are expected to replace?",
+      prompt: "Which part actually moves to make the sound?",
       options: [
-        "The silicone ear tip",
-        "The battery",
-        "The driver",
-        "The antenna",
+        "The diaphragm, pushed by the voice coil",
+        "The magnet",
+        "The acoustic mesh",
+        "The cup shell",
       ],
-      why: "The tip pulls off the nozzle with a fingernail. Everything else in a bud is welded, glued or soldered in place.",
+      why: "The magnet is fixed. Current in the coil pushes against its field, and the diaphragm moves the air — in a bud and in a full-size cup alike.",
     },
     {
-      prompt: "A bud has gone quiet on one side. What is the commonest cause that costs nothing?",
+      prompt: "A poor seal between the headphone and your ear costs you what first?",
       options: [
-        "Earwax sitting on the nozzle mesh",
-        "A dead battery",
-        "A broken antenna",
-        "The wireless coil in the case",
+        "Bass — the low frequencies leak out",
+        "Treble — the high frequencies leak out",
+        "The wireless range",
+        "The battery life",
       ],
-      why: "The steel mesh over the nozzle clogs with wax, and high frequencies are what it blocks first, so the bud fades rather than fails.",
+      why: "A leak lets the driver's pressure escape, and long wavelengths escape most easily. That is why a worn pad makes the sound thin rather than bright.",
     },
   ],
   keyboard: [

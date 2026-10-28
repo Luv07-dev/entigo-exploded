@@ -43,7 +43,12 @@ export type MaterialId =
   | "silicone"
   | "pouchCell"
   | "rubber"
-  | "nylonBraid";
+  | "nylonBraid"
+  | "lunarSilver"
+  | "leatherette"
+  | "acousticWeave"
+  | "mylar"
+  | "neodymium";
 
 /** Maps generated for a part, attached at build time. */
 export interface MaterialMaps {
@@ -271,6 +276,71 @@ export const MATERIALS: Record<MaterialId, MaterialSpec> = {
     // than along it: sheen is what separates it from plain black PVC.
     sheen: 0.6,
     sheenRoughness: 0.55,
+  },
+  lunarSilver: {
+    label: "Lunar Silver composite",
+    note: "matte silver, soft-touch",
+    color: "#c3c4c0",
+    metalness: 0.42,
+    roughness: 0.44,
+    // A coated shell, not bare metal: the fine roughness and the low clearcoat
+    // give the soft, even highlight of the silver-finished HDB 630 cups without
+    // turning them into chrome.
+    clearcoat: 0.24,
+    clearcoatRoughness: 0.42,
+    envMapIntensity: 1.05,
+    sheen: 0.18,
+    sheenRoughness: 0.7,
+  },
+  leatherette: {
+    label: "Protein leatherette",
+    note: "grained, stitched",
+    color: "#232326",
+    metalness: 0,
+    roughness: 0.6,
+    // Protein leatherette is a coated fabric with a fine grain: a little sheen
+    // across the roll is what stops it reading as flat black rubber.
+    sheen: 0.5,
+    sheenRoughness: 0.45,
+    clearcoat: 0.12,
+    clearcoatRoughness: 0.6,
+  },
+  acousticWeave: {
+    label: "Acoustic weave",
+    note: "tightly woven, black",
+    color: "#141518",
+    metalness: 0.04,
+    roughness: 0.92,
+    // The weave scatters light instead of reflecting it, so the driver grille
+    // reads as cloth rather than as a dark hole.
+    sheen: 0.35,
+    sheenRoughness: 0.85,
+  },
+  mylar: {
+    label: "Mylar diaphragm",
+    note: "12 µm metallised film",
+    color: "#c8b58b",
+    metalness: 0.32,
+    roughness: 0.34,
+    // A diaphragm is a very thin, slightly translucent film. The clearcoat is
+    // what catches the studio light the way the real cone does — transmission
+    // would drop it out of the opaque pass for no gain at this size.
+    clearcoat: 0.65,
+    clearcoatRoughness: 0.18,
+    sheen: 0.4,
+    sheenRoughness: 0.5,
+  },
+  neodymium: {
+    label: "Neodymium magnet",
+    note: "sintered NdFeB, nickel-plated",
+    color: "#3d4045",
+    metalness: 0.88,
+    roughness: 0.38,
+    envMapIntensity: 1.15,
+    // A magnet is a dark, dense metal: it should read as weight at the back of
+    // the driver, not as another bright steel plate.
+    clearcoat: 0.2,
+    clearcoatRoughness: 0.4,
   },
 };
 
