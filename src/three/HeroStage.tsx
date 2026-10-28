@@ -68,6 +68,18 @@ const HERO_DISTANCE_SCALE = 1.4;
  */
 const PANEL_DISTANCE_SCALE = 1.07;
 
+/**
+ * Extra magnification for a keyboard, over the contain fit.
+ *
+ * Its scan box is 217 mm deep because the coiled cable and plug sit behind the
+ * board, and a 299 mm board fitted together with that footprint in a portrait
+ * column comes out smaller than the earbuds. 1.22 keeps the board itself inside
+ * the frame with a margin either side and lets only the far end of the cable
+ * run past it — which reads as one cable leaving the shot, not as a cut model.
+ */
+const KEYBOARD_ZOOM = 1.22;
+const KEYBOARD_PANEL_ZOOM = 1.16;
+
 interface DragOrbit {
   azimuth: number;
   polar: number;
@@ -280,6 +292,7 @@ export function HeroStage({
    * and still clicks through to the part.
    */
   if (device.model) {
+    const keyboard = device.category === "keyboard";
     return (
       <div className="relative h-full w-full">
         <MouseStage
@@ -291,6 +304,7 @@ export function HeroStage({
           // aspect and pushes back only if it would leave the frame, so the
           // keyboard no longer needs a hand-tuned distance of its own.
           distanceScale={isPanel ? PANEL_DISTANCE_SCALE : HERO_DISTANCE_SCALE}
+          zoom={keyboard ? (isPanel ? KEYBOARD_PANEL_ZOOM : KEYBOARD_ZOOM) : 1}
           viewRef={viewRef}
           fitToCanvas={fitToCanvas}
           className={`${className ?? "canvas-frame"} relative z-10`}

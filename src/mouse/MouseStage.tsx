@@ -16,6 +16,60 @@ declare global {
 /** Groups that make up the outside of the mouse, hidden by the X-ray view. */
 const CASING_GROUPS = new Set(["shell", "side", "top", "base", "buttons", "top buttons", "thumb buttons", "case", "keycaps", "cushions", "headband", "frame"]);
 
+type ViewerMaterial = { c: number[]; m: number; r: number; cc: number; e: number[]; es: number };
+
+/**
+ * Touch-ups the scans need to read as the product they are.
+ *
+ * The Magic Mouse is baked with its body walls and base plate as mirror metal —
+ * metalness 1 at roughness 0.26. On the hero that turns the studio softboxes
+ * into hard bright rectangles sliding along the bottom edge, which reads as a
+ * little wireframe box floating under the mouse. The real mouse is white
+ * acrylic over a matte base, so those two parts are re-materialled here. The
+ * geometry, the part list and every explode vector are left alone.
+ */
+const SCAN_MATERIAL_FIXES: Record<
+  string,
+  Array<{ part: string; mat: Partial<ViewerMaterial> }>
+> = {
+  magic: [
+    {
+      part: "Top touch surface",
+      mat: { c: [0.87, 0.88, 0.9], m: 0, r: 0.42, cc: 0.22 },
+    },
+    {
+      part: "Aluminium body walls",
+      mat: { c: [0.85, 0.86, 0.88], m: 0, r: 0.34, cc: 0.32 },
+    },
+    {
+      part: "Base plate",
+      mat: { c: [0.8, 0.81, 0.83], m: 0, r: 0.5, cc: 0.12 },
+    },
+    {
+      part: "Charging port insert",
+      mat: { c: [0.09, 0.09, 0.1], m: 0.2, r: 0.55, cc: 0 },
+    },
+    {
+      part: "Foot rails",
+      mat: { c: [0.06, 0.06, 0.07], m: 0, r: 0.78, cc: 0 },
+    },
+  ],
+};
+
+function applyScanMaterials(viewer: EntigoMouseViewer, file: string) {
+  const fixes = SCAN_MATERIAL_FIXES[file];
+  if (!fixes) return;
+  for (const fix of fixes) {
+    for (const part of viewer.parts) {
+      if (part.name !== fix.part) continue;
+      const current = part.mat as ViewerMaterial;
+      part.mat = { ...current, ...fix.mat };
+    }
+  }
+  // The static stages only redraw on a dirty flag.
+  viewer.setView();
+}
+
 export interface MouseStageProps {
   device: Device;
   /** Explosion amount 0..1, as a number or a ref the page keeps current. */
@@ -44,6 +98,15 @@ export interface MouseStageProps {
    * the hero's tall column on the scan's default distance alone.
    */
   fitToCanvas?: boolean;
+  /**
+   * Magnification on top of the contain fit. The keyboard's box includes its
+   * coiled cable and plug, which run a long way behind the board; fitting that
+   * whole footprint into a portrait column leaves the board itself much
+   * smaller than every other device in the reel. A little zoom trades the last
+   * of the cable for a keyboard that fills the frame, with the board itself
+   * still measured and kept inside it.
+   */
+  zoom?: number;
   /** Keep the drawing buffer so the canvas can be read back as an image. */
   preserve?: boolean;
   className?: string;
@@ -128,6 +191,7 @@ function applyContainFit(
   model: MouseViewerModel,
   canvas: HTMLCanvasElement,
   baseDist: number,
+  zoom: number,
 ) {
   if (!model.mn || !model.sz) return;
   const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
@@ -140,7 +204,7 @@ function applyContainFit(
     viewer.pitch,
     aspect,
   );
-  viewer.setView(null, null, Math.max(baseDist, need));
+  viewer.setView(null, null, Math.max(120, Math.max(baseDist, need) / Math.max(0.2, zoom)));
 }
 
 /**
@@ -171,6 +235,7 @@ export function MouseStage({
   distanceScale = 1,
   viewRef,
   fitToCanvas = false,
+  zoom = 1,
   preserve = false,
   className,
   onHoverPart,
@@ -223,8 +288,10 @@ export function MouseStage({
         // Start at the angle the outgoing stage was showing, so a crossfade
         // between two devices does not also cut the camera to a new side.
         if (viewRef) viewer.setView(viewRef.current.yaw, viewRef.current.pitch);
+        applyScanMaterials(viewer, file);
+
         if (fitToCanvas && canvas) {
-          applyContainFit(viewer, model, canvas, baseDistRef.current);
+          applyContainFit(viewer, model, canvas, baseDistRef.current, zoom);
         }
 
         if (interactive) {
@@ -253,7 +320,7 @@ export function MouseStage({
       // hand the next viewer on the same element a dead one.
       viewer?.destroy();
     };
-  }, [file, autoRotate, interactive, preserve, distanceScale, fitToCanvas, viewRef]);
+  }, [file, autoRotate, interactive, preserve, distanceScale, fitToCanvas, viewRef, zoom]);
 
   /* Keep the shared camera angle current while this stage is on screen. */
   useEffect(() => {
@@ -278,15 +345,15 @@ export function MouseStage({
     const viewer = viewerRef.current;
     const model = modelRef.current;
     if (!canvas || !viewer || !model) return;
-    applyContainFit(viewer, model, canvas, baseDistRef.current);
+    applyContainFit(viewer, model, canvas, baseDistRef.current, zoom);
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
       const current = viewerRef.current;
-      if (current) applyContainFit(current, model, canvas, baseDistRef.current);
+      if (current) applyContainFit(current, model, canvas, baseDistRef.current, zoom);
     });
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [ready, fitToCanvas]);
+  }, [ready, fitToCanvas, zoom]);
 
   /*
    * Explosion, integrated as a spring rather than a lerp. The drive opens over
