@@ -58,21 +58,6 @@ export type StageView = { yaw: number; pitch: number };
 const HERO_DISTANCE_SCALE = 1.4;
 
 /**
- * The one model that needs more room than the buds in the hero's portrait
- * column.
- *
- * `fitDist` is baked into each scan for the explorer's wide stage. The buds'
- * 150 mm fits the hero at 1.4, but the Huntsman Mini is 299 mm across before
- * its coiled cable is counted, and at 1.4 the ends of the case would sit on the
- * column's edge. 2.0 leaves the same kind of margin at the narrowest desktop
- * column, where the hero is tall and barely wider than the model; the panel
- * below keeps its own, much wider, 1.07.
- */
-const HERO_DISTANCE_BY_ID: Record<string, number> = {
-  "keyboard-compact": 2.0,
-};
-
-/**
  * How far back the home page's roaming window sits from a scanned model.
  *
  * The hero needed 1.4 because its column is a tall portrait, so the fit has to
@@ -302,11 +287,10 @@ export function HeroStage({
           explode={explode}
           interactive={!isPanel}
           autoRotate={reduced ? 0 : IDLE_SPIN}
-          distanceScale={
-            isPanel
-              ? PANEL_DISTANCE_SCALE
-              : (HERO_DISTANCE_BY_ID[device.id] ?? HERO_DISTANCE_SCALE)
-          }
+          // The contain fit measures the model against this canvas's own
+          // aspect and pushes back only if it would leave the frame, so the
+          // keyboard no longer needs a hand-tuned distance of its own.
+          distanceScale={isPanel ? PANEL_DISTANCE_SCALE : HERO_DISTANCE_SCALE}
           viewRef={viewRef}
           fitToCanvas={fitToCanvas}
           className={`${className ?? "canvas-frame"} relative z-10`}

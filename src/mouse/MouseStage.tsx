@@ -57,8 +57,15 @@ const EMPTY: ReadonlySet<string> = new Set();
 
 /** The viewer's vertical field of view, in degrees. */
 const FIT_FOV = 28;
-/** Air around a model that was fitted to the canvas. */
-const FIT_MARGIN = 1.16;
+/**
+ * Air around a model that was fitted to the canvas.
+ *
+ * Small on purpose: the fit is what stops the keyboard leaving the frame, and
+ * extra padding on top of it only makes the widest device in the reel the
+ * smallest thing on the page. Five percent keeps the coiled cable clear of the
+ * edges without shrinking the body another ten.
+ */
+const FIT_MARGIN = 1.05;
 
 /**
  * How far back the camera has to sit for every corner of the model's box to
