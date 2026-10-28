@@ -586,6 +586,8 @@ const AUDIO_COPY: Array<[RegExp, Copy]> = [
     detail: "Two small gold pads or pogo pins touch matching pads on the earbud when it seats. They carry charging current, and on some models a data line used to report battery level.", connects: "Soldered to the case board and the earbud board." }],
   [/earbud holder$/i, { material: "plasticBody", use: "Moulded plastic cradle.", summary: "The two pockets the earbuds rest in.",
     detail: "Shaped to the earbud so it seats the same way every time. It also carries the magnets and the contact pins and keeps the earbuds from rattling.", connects: "Fits inside the case base under the lid." }],
+  [/lid inner lip/i, { material: "plasticShell", use: "Moulded plastic ring.", summary: "The inner rim of the lid that closes the seam.",
+    detail: "A thin ring on the underside of the lid that drops into the case body. It keeps the seam tight and stops dust and light from reaching the earbuds and board inside.", connects: "Part of the lid; it seats just inside the case base." }],
   [/case base|^lid$/i, { material: "plasticShell", use: "Moulded plastic.", summary: "The charging case body and its lid.",
     detail: "The base holds the battery, the board and the cradle. The lid folds on a hinge and closes with magnets. Everything the case does happens inside these two shells.", connects: "The lid is hinged to the base; the cradle sits inside." }],
   [/hinge (pin|brackets|knuckles|barrel)/i, { material: "steelBrushed", use: "Steel pin and moulded knuckles.", summary: "The pivot the lid swings on.",
