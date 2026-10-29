@@ -101,13 +101,13 @@ export interface MouseStageProps {
    */
   fitToCanvas?: boolean;
   /**
-   * Magnification on top of the contain fit. The keyboard's box includes its
-   * coiled cable and plug, which run a long way behind the board; fitting that
-   * whole footprint into a portrait column leaves the board itself much
-   * smaller than every other device in the reel. A little zoom trades the last
-   * of the cable for a keyboard that fills the frame, with the board itself
-   * still measured and kept inside it.
+   * Fill the stage with the device at every angle of a turn, allowed to come
+   * closer than the scan's baked distance. The body is measured without its
+   * captive cable, so a wide keyboard is not shrunk by a coil that is allowed
+   * to leave the frame.
    */
+  fill?: boolean;
+  /** Multiplier on the contain fit. 1 is the fit; lower values sit further back. */
   zoom?: number;
   /** Keep the drawing buffer so the canvas can be read back as an image. */
   preserve?: boolean;
@@ -133,14 +133,30 @@ const FIT_FOV = 28;
 const FIT_MARGIN = 1.05;
 
 /**
+ * Air around a model that is being *filled* into its stage.
+ *
+ * The fill fit is allowed to come closer than the scan's baked distance, so it
+ * is the only thing keeping the widest device off the edges. Two percent is a
+ * single pixel at the hero's width and still guarantees the corners clear the
+ * frame at every angle of the idle turn.
+ */
+const FILL_MARGIN = 1.02;
+
+/**
  * How far back the camera has to sit for every corner of the model's box to
  * stay inside a canvas of this aspect, from this yaw and pitch.
  *
  * `fitDist` is baked into each scan for the explorer's wide stage. That number
  * says nothing about a portrait column, which is why the keyboard's ends were
- * leaving the frame. This projects the eight corners onto the camera's own
- * right and up axes and solves both fields of view, so the answer follows the
- * canvas rather than the device.
+ * leaving the frame. This projects the eight corners into the camera's own
+ * right, up and forward axes and solves both fields of view, so the answer
+ * follows the canvas rather than the device.
+ *
+ * The forward term is not decoration. A corner nearer the camera projects
+ * larger than one at the focus distance, and on a 299 mm keyboard turned
+ * three-quarters that near end is 40 mm closer. Solving only the lateral half
+ * extents — which is what this used to do — understates the distance by ten
+ * percent at exactly the angles where the board looked cut.
  */
 function containDistance(
   mn: [number, number, number],
@@ -149,6 +165,7 @@ function containDistance(
   yaw: number,
   pitch: number,
   aspect: number,
+  margin = FIT_MARGIN,
 ): number {
   const cosPitch = Math.cos(pitch);
   // Camera basis, matching the viewer's own `_vp()`.
@@ -164,49 +181,125 @@ function containDistance(
     right[2] * forward[0] - right[0] * forward[2],
     right[0] * forward[1] - right[1] * forward[0],
   ];
+  const tanV = Math.tan((FIT_FOV * Math.PI) / 360);
+  const tanH = tanV * Math.max(aspect, 0.0001);
 
-  let halfWidth = 0;
-  let halfHeight = 0;
+  let distance = 0;
   for (const x of [mn[0], mn[0] + sz[0]]) {
     for (const y of [mn[1], mn[1] + sz[1]]) {
       for (const z of [mn[2], mn[2] + sz[2]]) {
         const dx = x - target[0];
         const dy = y - target[1];
         const dz = z - target[2];
-        halfWidth = Math.max(halfWidth, Math.abs(dx * right[0] + dz * right[2]));
-        halfHeight = Math.max(
-          halfHeight,
-          Math.abs(dx * up[0] + dy * up[1] + dz * up[2]),
-        );
+        const near = dx * forward[0] + dy * forward[1] + dz * forward[2];
+        const across = Math.abs(dx * right[0] + dz * right[2]);
+        const tall = Math.abs(dx * up[0] + dy * up[1] + dz * up[2]);
+        distance = Math.max(distance, near + Math.max(across / tanH, tall / tanV));
       }
     }
   }
-
-  const tanV = Math.tan((FIT_FOV * Math.PI) / 360);
-  const tanH = tanV * Math.max(aspect, 0.0001);
-  return Math.max(halfHeight / tanV, halfWidth / tanH) * FIT_MARGIN;
+  return distance * margin;
 }
 
-/** Push the camera back only when the canvas needs it; never zoom in past the scan. */
+/**
+ * The distance that holds a model inside the canvas for a whole turn.
+ *
+ * These stages idle-rotate, so a fit solved at the angle the model happened to
+ * load at only holds for that angle. A 299 mm keyboard is widest broadside and
+ * narrower at three-quarters, which is exactly how its ends came to leave the
+ * frame part-way round. Sampling the turn and keeping the largest distance
+ * means the fit is solved at the worst angle, and every angle after it is
+ * inside by construction.
+ */
+function turnDistance(
+  mn: [number, number, number],
+  sz: [number, number, number],
+  target: [number, number, number],
+  pitch: number,
+  aspect: number,
+  margin: number,
+): number {
+  let need = 0;
+  for (let step = 0; step < 24; step += 1) {
+    const yaw = (step / 24) * Math.PI * 2;
+    need = Math.max(need, containDistance(mn, sz, target, yaw, pitch, aspect, margin));
+  }
+  return need;
+}
+
+/**
+ * The parts that are not the device itself: the captive cable, its plug and the
+ * mouldings around them. A keyboard's scan box is 217 mm deep because the
+ * coiled cable runs behind the board, and the board is only about 108 mm deep.
+ * Fitting the whole box into a portrait column shrinks a 299 mm keyboard to the
+ * width of the earbuds; the board is what has to fill the frame, and the cable
+ * is allowed to leave it the way a real cable leaves a photograph.
+ */
+const CABLE_PART = /cable|strain relief|overmold|usb-a|connector/i;
+
+interface FitBox {
+  mn: [number, number, number];
+  sz: [number, number, number];
+}
+
+/** The union of every part that is the device, in model millimetres. */
+function bodyBox(viewer: EntigoMouseViewer): FitBox | null {
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  for (const entry of viewer.parts) {
+    const part = entry as unknown as {
+      name: string;
+      box?: { min: number[]; max: number[] };
+    };
+    if (!part.box || CABLE_PART.test(part.name)) continue;
+    for (let axis = 0; axis < 3; axis += 1) {
+      min[axis] = Math.min(min[axis], part.box.min[axis]);
+      max[axis] = Math.max(max[axis], part.box.max[axis]);
+    }
+  }
+  if (!Number.isFinite(min[0]) || !Number.isFinite(max[0])) return null;
+  return {
+    mn: [min[0], min[1], min[2]],
+    sz: [max[0] - min[0], max[1] - min[1], max[2] - min[2]],
+  };
+}
+
+/**
+ * Fit the scan to this canvas.
+ *
+ * `fill` is for the keyboards, and it does two things a plain contain fit
+ * cannot. It is allowed to come closer than `fitDist`, which was tuned for the
+ * explorer's wide stage and left the board the smallest thing in the reel. And
+ * it measures the body rather than the scan: in a tall column the coiled
+ * cable's depth is what was holding the camera back, so the board is measured
+ * on its own — at every angle of the turn, so no corner leaves the frame as it
+ * spins. The cable is allowed out of shot. Every other device only ever moves
+ * back, exactly as before.
+ */
 function applyContainFit(
   viewer: EntigoMouseViewer,
   model: MouseViewerModel,
   canvas: HTMLCanvasElement,
   baseDist: number,
   zoom: number,
+  fill: boolean,
 ) {
   if (!model.mn || !model.sz) return;
   const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
   if (aspect < 0.1) return;
-  const need = containDistance(
-    model.mn,
-    model.sz,
-    model.target ?? [0, 20, 0],
-    viewer.yaw,
-    viewer.pitch,
-    aspect,
-  );
-  viewer.setView(null, null, Math.max(120, Math.max(baseDist, need) / Math.max(0.2, zoom)));
+  const target = model.target ?? [0, 20, 0];
+  const focused = fill ? bodyBox(viewer) : null;
+  const box: FitBox = focused ?? {
+    mn: [model.mn[0], model.mn[1], model.mn[2]],
+    sz: [model.sz[0], model.sz[1], model.sz[2]],
+  };
+  const distance = fill
+    ? turnDistance(box.mn, box.sz, target, viewer.pitch, aspect, FILL_MARGIN)
+    : Math.max(
+        baseDist,
+        containDistance(box.mn, box.sz, target, viewer.yaw, viewer.pitch, aspect),
+      );
+  viewer.setView(null, null, Math.max(120, distance / Math.max(0.2, zoom)));
 }
 
 /**
@@ -239,6 +332,7 @@ export function MouseStage({
   distanceScale = 1,
   viewRef,
   fitToCanvas = false,
+  fill = false,
   zoom = 1,
   preserve = false,
   className,
@@ -297,7 +391,7 @@ export function MouseStage({
         applyScanMaterials(viewer, file);
 
         if (fitToCanvas && canvas) {
-          applyContainFit(viewer, model, canvas, baseDistRef.current, zoom);
+          applyContainFit(viewer, model, canvas, baseDistRef.current, zoom, fill);
         }
 
         if (interactive) {
@@ -327,7 +421,7 @@ export function MouseStage({
       // hand the next viewer on the same element a dead one.
       viewer?.destroy();
     };
-  }, [file, autoRotate, interactive, preserve, distanceScale, fitToCanvas, viewRef, zoom]);
+  }, [file, autoRotate, interactive, preserve, distanceScale, fitToCanvas, fill, viewRef, zoom]);
 
   /* Keep the shared camera angle current while this stage is on screen. */
   useEffect(() => {
@@ -352,15 +446,15 @@ export function MouseStage({
     const viewer = viewerRef.current;
     const model = modelRef.current;
     if (!canvas || !viewer || !model) return;
-    applyContainFit(viewer, model, canvas, baseDistRef.current, zoom);
+    applyContainFit(viewer, model, canvas, baseDistRef.current, zoom, fill);
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
       const current = viewerRef.current;
-      if (current) applyContainFit(current, model, canvas, baseDistRef.current, zoom);
+      if (current) applyContainFit(current, model, canvas, baseDistRef.current, zoom, fill);
     });
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [ready, fitToCanvas, zoom]);
+  }, [ready, fitToCanvas, fill, zoom]);
 
   /*
    * Explosion, integrated as a spring rather than a lerp. The drive opens over

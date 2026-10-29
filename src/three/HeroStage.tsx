@@ -68,18 +68,6 @@ const HERO_DISTANCE_SCALE = 1.4;
  */
 const PANEL_DISTANCE_SCALE = 1.07;
 
-/**
- * Extra magnification for a keyboard, over the contain fit.
- *
- * Its scan box is 217 mm deep because the coiled cable and plug sit behind the
- * board, and a 299 mm board fitted together with that footprint in a portrait
- * column comes out smaller than the earbuds. 1.22 keeps the board itself inside
- * the frame with a margin either side and lets only the far end of the cable
- * run past it — which reads as one cable leaving the shot, not as a cut model.
- */
-const KEYBOARD_ZOOM = 1.22;
-const KEYBOARD_PANEL_ZOOM = 1.16;
-
 interface DragOrbit {
   azimuth: number;
   polar: number;
@@ -300,11 +288,14 @@ export function HeroStage({
           explode={explode}
           interactive={!isPanel}
           autoRotate={reduced ? 0 : IDLE_SPIN}
-          // The contain fit measures the model against this canvas's own
-          // aspect and pushes back only if it would leave the frame, so the
-          // keyboard no longer needs a hand-tuned distance of its own.
           distanceScale={isPanel ? PANEL_DISTANCE_SCALE : HERO_DISTANCE_SCALE}
-          zoom={keyboard ? (isPanel ? KEYBOARD_PANEL_ZOOM : KEYBOARD_ZOOM) : 1}
+          // A keyboard is fitted to the canvas rather than to the scan's baked
+          // distance: it is the widest device in the reel, and filling the
+          // frame is what stops it reading as the smallest. The fit measures
+          // the board without the coiled cable, and is solved for a whole turn,
+          // so the board fills the frame without its ends leaving it as it
+          // rotates. The cable is allowed out of shot, as a cable would be.
+          fill={keyboard}
           viewRef={viewRef}
           fitToCanvas={fitToCanvas}
           className={`${className ?? "canvas-frame"} relative z-10`}
@@ -365,24 +356,41 @@ export function HeroStage({
 
 export type StageSwitcherProps = Omit<HeroStageProps, "viewRef" | "onReady">;
 
+/** How long the outgoing device takes to leave the frame. */
+const LEAVE_MS = 300;
+/** How long the incoming device takes to resolve. */
+const ARRIVE_MS = 460;
+/** When the newcomer starts arriving, after the outgoing has gone. */
+const ARRIVE_DELAY_MS = 285;
+
+type SwapPhase = "idle" | "hold" | "out" | "in";
+
 /**
  * Swaps the hero from one device to the next without cutting.
  *
  * The outgoing stage stays mounted and keeps turning while the incoming model
- * loads behind it. When the newcomer is ready the two crossfade for three
- * quarters of a second. Both stages are fed the same camera angle through
- * `viewRef`, so the tilt never jumps: the buds leave at the angle the mouse
- * arrives at, and the two rotations stay in step.
+ * loads behind it, and both are fed the same camera angle through `viewRef`, so
+ * the tilt never jumps.
  *
- * Loading happens under the old model, not over it, which is what removes the
- * loader flash and the "one video ended, another began" feel.
+ * The hand-off is deliberately *not* a crossfade. Both canvases are transparent
+ * over the page's black, so fading one in while the other is still lit shows
+ * two models at once: the pale outline of the incoming keyboard's plate and its
+ * coiled cable read as a stray box floating under the mouse. Here the outgoing
+ * device recedes and blurs away first, and only then does the newcomer resolve
+ * from a slightly smaller, soft-focus state. The two are never legible in the
+ * same pixels, which is what makes it read as one object changing in depth
+ * rather than two clips dissolving into each other.
  */
 export function StageSwitcher({ device, ...rest }: StageSwitcherProps) {
   const { fitToCanvas = true, variant = "hero", ...stageProps } = rest;
   const [shown, setShown] = useState(device);
   const [outgoing, setOutgoing] = useState<Device | null>(null);
-  const [revealed, setRevealed] = useState(true);
+  const [ready, setReady] = useState(true);
+  const [phase, setPhase] = useState<SwapPhase>("idle");
   const viewRef = useRef<StageView>({ ...HERO_VIEW });
+  // The phase timings stay, but with no motion the outgoing can be dropped in
+  // the same frame the newcomer appears: a held dark gap is still a wait.
+  const reduced = rest.reduced;
 
   useEffect(() => {
     if (device.id === shown.id) return;
@@ -391,32 +399,57 @@ export function StageSwitcher({ device, ...rest }: StageSwitcherProps) {
     const raf = requestAnimationFrame(() => {
       setOutgoing(shown);
       setShown(device);
-      setRevealed(false);
+      setReady(false);
+      setPhase("hold");
     });
     return () => cancelAnimationFrame(raf);
   }, [device, shown]);
-
-  // Give the outgoing layer a moment to finish fading before it is unmounted.
-  useEffect(() => {
-    if (!outgoing || !revealed) return;
-    const timer = window.setTimeout(() => setOutgoing(null), 900);
-    return () => window.clearTimeout(timer);
-  }, [outgoing, revealed]);
 
   // A scan tells us when its first frame is drawn. A model built in code has
   // nothing to wait for beyond a frame; a scan that never loads must not hold
   // the old device on screen forever.
   useEffect(() => {
-    if (revealed) return;
+    if (ready) return;
     if (shown.model) {
-      const timer = window.setTimeout(() => setRevealed(true), 2600);
+      const timer = window.setTimeout(() => setReady(true), 2600);
       return () => window.clearTimeout(timer);
     }
-    const raf = requestAnimationFrame(() => setRevealed(true));
+    const raf = requestAnimationFrame(() => setReady(true));
     return () => cancelAnimationFrame(raf);
-  }, [revealed, shown]);
+  }, [ready, shown]);
 
-  const incomingOpacity = outgoing ? (revealed ? 1 : 0) : 1;
+  // The outgoing stage holds until the newcomer can draw, then leaves. One
+  // frame after the mount, so its arrival is a committed layout rather than a
+  // transition that starts from the same commit it was inserted in.
+  useEffect(() => {
+    if (phase !== "hold" || !ready) return;
+    const raf = requestAnimationFrame(() => setPhase("out"));
+    return () => cancelAnimationFrame(raf);
+  }, [phase, ready]);
+
+  useEffect(() => {
+    if (phase !== "out") return;
+    const timer = window.setTimeout(
+      () => setPhase("in"),
+      rest.reduced ? 0 : ARRIVE_DELAY_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [phase, rest.reduced]);
+
+  useEffect(() => {
+    if (phase !== "in") return;
+    const timer = window.setTimeout(
+      () => {
+        setOutgoing(null);
+        setPhase("idle");
+      },
+      rest.reduced ? 0 : ARRIVE_MS + 120,
+    );
+    return () => window.clearTimeout(timer);
+  }, [phase, rest.reduced]);
+
+  const leaving = phase === "out" || phase === "in";
+  const arriving = phase === "in";
 
   return (
     <div className="relative h-full w-full">
@@ -429,8 +462,11 @@ export function StageSwitcher({ device, ...rest }: StageSwitcherProps) {
           aria-hidden
           className="pointer-events-none absolute inset-0 z-10"
           style={{
-            opacity: revealed ? 0 : 1,
-            transition: "opacity 760ms cubic-bezier(0.22, 1, 0.36, 1)",
+            opacity: leaving ? 0 : 1,
+            transform: leaving && !reduced ? "scale(1.035)" : "scale(1)",
+            filter: leaving && !reduced ? "blur(6px)" : "blur(0px)",
+            transition: `opacity ${LEAVE_MS}ms cubic-bezier(0.4, 0, 1, 1), transform 640ms cubic-bezier(0.22, 1, 0.36, 1), filter 320ms ease-out`,
+            willChange: leaving ? "opacity, transform, filter" : undefined,
           }}
         >
           <HeroStage
@@ -445,14 +481,19 @@ export function StageSwitcher({ device, ...rest }: StageSwitcherProps) {
       )}
 
       <div
-        className={`absolute inset-0 z-20 ${
-          outgoing && !revealed ? "pointer-events-none" : ""
-        }`}
+        className={`absolute inset-0 z-20 ${arriving ? "" : "pointer-events-none"}`}
         style={{
-          opacity: incomingOpacity,
+          opacity: outgoing ? (arriving ? 1 : 0) : 1,
+          transform: outgoing && !arriving && !reduced ? "scale(0.985)" : "scale(1)",
+          filter: outgoing
+            ? arriving || reduced
+              ? "blur(0px)"
+              : "blur(7px)"
+            : "none",
           transition: outgoing
-            ? "opacity 760ms cubic-bezier(0.22, 1, 0.36, 1)"
+            ? `opacity ${ARRIVE_MS}ms ease-out, transform 700ms cubic-bezier(0.22, 1, 0.36, 1), filter 440ms ease-out`
             : undefined,
+          willChange: outgoing ? "opacity, transform, filter" : undefined,
         }}
       >
         <HeroStage
@@ -462,7 +503,7 @@ export function StageSwitcher({ device, ...rest }: StageSwitcherProps) {
           variant={variant}
           fitToCanvas={fitToCanvas}
           viewRef={viewRef}
-          onReady={() => setRevealed(true)}
+          onReady={() => setReady(true)}
         />
       </div>
     </div>
