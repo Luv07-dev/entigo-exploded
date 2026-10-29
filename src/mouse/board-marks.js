@@ -92,10 +92,14 @@ export function buildBoardMarks({ boardBox, items, code = "" }) {
   const blocked = [];
   const rects = [];
   for (const item of items) {
-    const x0 = Math.max(item.box.min[0], boardBox.min[0]);
-    const x1 = Math.min(item.box.max[0], boardBox.max[0]);
-    const z0 = Math.max(item.box.min[2], boardBox.min[2]);
-    const z1 = Math.min(item.box.max[2], boardBox.max[2]);
+    // A bar is drawn *centred* on its line, so an outline measured to the board
+    // edge leaves half a stroke of ink hanging outside the board. Every real
+    // silkscreen keeps its ink on the mask, and the overhang is what made white
+    // lines look like they were floating beside the PCB rather than printed on it.
+    const x0 = Math.max(item.box.min[0], boardBox.min[0]) + half;
+    const x1 = Math.min(item.box.max[0], boardBox.max[0]) - half;
+    const z0 = Math.max(item.box.min[2], boardBox.min[2]) + half;
+    const z1 = Math.min(item.box.max[2], boardBox.max[2]) - half;
     if (x1 - x0 < 3 || z1 - z0 < 3) continue;
     rects.push([x0, z0, x1, z1]);
     outline(mesh, x0, z0, x1, z1, y, half);

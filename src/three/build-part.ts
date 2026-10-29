@@ -385,6 +385,7 @@ const PLASTIC_IDS: ReadonlySet<MaterialId> = new Set([
   "plasticBody",
   "plasticShell",
   "plasticClear",
+  "plasticFrost",
   "contactBlock",
 ]);
 

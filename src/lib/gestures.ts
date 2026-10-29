@@ -42,10 +42,14 @@ const BY_MODEL: Record<string, GestureSpec> = {
   g502: {
     kind: "press",
     label: "Click",
-    hint: "Hold to press the left button — 1.5 mm of travel onto its switch.",
+    hint: "Hold to press the left button — it drops onto its switch and slides forward off the palm rest, as the real plate does.",
     parts: ["Left click button"],
-    axis: [0, -1, 0],
-    distance: 1.5,
+    // Straight down let the rear half of the plate disappear under the palm
+    // shell, so only its front edge looked like it moved. A real click swings
+    // the plate forward as it falls; the forward component opens the seam at
+    // the back too, and the whole button reads as one moving piece.
+    axis: [0, -1, -0.35],
+    distance: 1.7,
     momentary: true,
   },
   g203: {
@@ -60,10 +64,14 @@ const BY_MODEL: Record<string, GestureSpec> = {
   magic: {
     kind: "press",
     label: "Click",
-    hint: "Hold to press the touch surface. The whole top is one button, hinged at the front.",
-    parts: ["Top touch surface"],
+    hint: "Hold to press the touch surface: the whole top shell travels down onto the switch in the base.",
+    // The white touch surface alone reads as a thin sheet sinking at its front
+    // edge, because the back of it is against the same-coloured shell. The
+    // aluminium body is the rest of the same moving top, so it travels too and
+    // the seam against the base is what visibly closes.
+    parts: ["Top touch surface", "Aluminium body walls"],
     axis: [0, -1, 0],
-    distance: 0.9,
+    distance: 1.15,
     momentary: true,
   },
   mxv: {

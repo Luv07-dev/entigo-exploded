@@ -39,6 +39,7 @@ export type MaterialId =
   | "plasticBody"
   | "plasticShell"
   | "plasticClear"
+  | "plasticFrost"
   | "glossyShell"
   | "silicone"
   | "pouchCell"
@@ -222,6 +223,25 @@ export const MATERIALS: Record<MaterialId, MaterialSpec> = {
     opacity: 0.8,
     clearcoat: 0.5,
     clearcoatRoughness: 0.25,
+  },
+  /*
+   * The same moulding as `plasticClear`, with the polish taken off it. A cheap
+   * smoke-grey shell is bead-blasted rather than polished, so it scatters what
+   * is behind it: the board is a soft dark shape instead of a readable board.
+   * That frosted look is what stops the budget drive reading as glass, and it
+   * is deliberately a separate id so keycap legends and lenses, which really
+   * are clear, keep their polish.
+   */
+  plasticFrost: {
+    label: "Frosted polycarbonate",
+    note: "moulded, 1.2 mm wall, bead-blasted",
+    color: "#c5c9ce",
+    metalness: 0,
+    roughness: 0.52,
+    transparent: true,
+    opacity: 0.72,
+    clearcoat: 0.18,
+    clearcoatRoughness: 0.5,
   },
   glossyShell: {
     label: "High-gloss polycarbonate",

@@ -33,6 +33,24 @@ const SCAN_MATERIAL_FIXES: Record<
   string,
   Array<{ part: string; mat: Partial<ViewerMaterial> }>
 > = {
+  /*
+   * The G502 scan bakes its trim and its switch plungers as bright metal and
+   * white plastic. The trim mesh shares its surface with the upper shell, so
+   * the two z-fight and the metal patches read as white flakes lying on top of
+   * the mouse; the plungers are white and show through the gap beside the
+   * wheel. Both are given the shell's own dark finish, which is what the real
+   * trim and switch bodies are, so a coincident surface no longer glares.
+   */
+  g502: [
+    {
+      part: "Shell trim and seams",
+      mat: { c: [0.028, 0.029, 0.033], m: 0, r: 0.46, cc: 0.18, e: [0, 0, 0], es: 0 },
+    },
+    {
+      part: "Plungers & actuators",
+      mat: { c: [0.07, 0.072, 0.078], m: 0, r: 0.62, cc: 0, e: [0, 0, 0], es: 0 },
+    },
+  ],
   magic: [
     {
       part: "Top touch surface",
@@ -671,17 +689,12 @@ export function MouseStage({
         for (let i = 0; i < groups.length; i += 1) {
           const group = groups[i];
           const end = viewer.projectPart(linkIndicesRef.current[i]);
-          const line = group.querySelector("line");
           const dot = group.querySelector("circle");
-          if (!origin || !end || !line || !dot) {
+          if (!origin || !end || !dot) {
             group.setAttribute("opacity", "0");
             continue;
           }
           group.setAttribute("opacity", "1");
-          line.setAttribute("x1", String(origin.x));
-          line.setAttribute("y1", String(origin.y));
-          line.setAttribute("x2", String(end.x));
-          line.setAttribute("y2", String(end.y));
           dot.setAttribute("cx", String(end.x));
           dot.setAttribute("cy", String(end.y));
         }
@@ -774,9 +787,15 @@ export function MouseStage({
           style={{ width: "100%", height: "100%", overflow: "hidden" }}
         >
           {linkIndices.map((index) => (
+            /*
+             * A dot, not a line. These links are drawn in screen space, so a
+             * line would run across the outside of the casing with nothing to
+             * occlude it — which is precisely the white streak that used to
+             * appear over a closed mouse. The named parts stay listed in the
+             * details panel; the dot is only a marker on the part itself.
+             */
             <g key={index} data-link={index} opacity="0">
-              <line stroke="rgba(91,157,255,0.55)" strokeWidth={1} strokeDasharray="2 4" />
-              <circle r={2.2} fill="#5b9dff" opacity={0.9} />
+              <circle r={2.4} fill="#5b9dff" opacity={0.95} />
             </g>
           ))}
         </svg>

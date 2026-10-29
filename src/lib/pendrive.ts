@@ -1983,7 +1983,7 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
         // The clip lives inside the cap, in a recess under its top wall.
         ...(config.optional.capClip ? { clipSeat: CAP_CLIP_SEAT, window: CAP_CLIP_WINDOW } : {}),
       },
-      config.clear ? "plasticClear" : "plasticShell",
+      config.clear ? "plasticFrost" : "plasticShell",
     );
   }
 
@@ -2037,7 +2037,7 @@ export function buildPendriveParts(config: PendriveConfig): Part[] {
    * the posts that hold the two halves together, the weld ridge that fuses them
    * shut, and the opening the plug leaves through.
    */
-  const shellMaterial: MaterialId = config.clear ? "plasticClear" : body.material;
+  const shellMaterial: MaterialId = config.clear ? "plasticFrost" : body.material;
   push(
     "body-upper",
     "body-upper",
@@ -2938,7 +2938,7 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
         // cap has neither: there is nothing inside it to show.
         ...(config.optional.capClip ? { clipSeat: CAP_CLIP_SEAT, window: CAP_CLIP_WINDOW } : {}),
       },
-      config.clear ? "plasticClear" : "plasticShell",
+      config.clear ? "plasticFrost" : "plasticShell",
     );
 
   const EYE_EMBED = 1.4;
@@ -3364,11 +3364,22 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     push(
       "end-plug",
       "end-plug",
-      [dims.tail - 1.3, 0, 0],
+      // Its back face sits a hair inside the tail instead of exactly on it: the
+      // old plug ended on the same plane as the tube's own end, and the two
+      // surfaces z-fought into hard flickering corners inside a rounded outline.
+      [dims.tail - 2.9, 0, 0],
       // Furthest along the axis of anything in the drive: the stack slides out
       // behind the tube and the plug leads it clear of the board on the way.
       [34, 0, 0],
-      { kind: "box", size: [2.6, body.height - body.wall * 2, body.width - body.wall * 2], chamfer: 0.1 },
+      /*
+       * A pressed end cap has a skirt, not a 2 mm wafer. Making it long enough
+       * for a 2.5 mm edge radius is what lets its silhouette follow the tube's
+       * rounded corner: a thin plate can only round by its half-thickness, so
+       * its corners stayed sharp inside a soft opening and read as a glitch.
+       * The cap is a little wider than the tube's bore, so the shell's own tail
+       * face covers its rim and only the flush end shows.
+       */
+      { kind: "box", size: [5.5, body.height - 1.4, body.width - 1.3], chamfer: 2.5 },
       "plasticBody",
     );
     if (config.optional.keyring) {

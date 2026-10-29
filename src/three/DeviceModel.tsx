@@ -558,8 +558,9 @@ export function DeviceModel({
  *
  * The endpoints are read from the live part groups every frame, not from the
  * rest positions: a line that stays behind while a casing springs open would
- * point at where the part used to be. Depth testing is off on purpose — the
- * parts are solid, and a probe drawn inside one would otherwise be invisible.
+ * point at where the part used to be. Depth testing stays on: a probe that
+ * ignores it draws a bright line across the *outside* of the shell, which is
+ * exactly where a connection between interior parts must not appear.
  */
 function PartLinks({
   instances,
@@ -625,7 +626,7 @@ function PartLinks({
           color="#5b9dff"
           transparent
           opacity={0.58}
-          depthTest={false}
+          depthTest
           depthWrite={false}
         />
       </lineSegments>
@@ -639,7 +640,7 @@ function PartLinks({
           sizeAttenuation={false}
           transparent
           opacity={0.95}
-          depthTest={false}
+          depthTest
           depthWrite={false}
         />
       </points>
