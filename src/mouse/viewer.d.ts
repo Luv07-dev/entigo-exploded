@@ -12,6 +12,12 @@ export interface MouseViewerModel {
   bits: number;
   parts: unknown[];
   view?: [number, number];
+  /** Minimum corner of the model's bounding box, in millimetres. */
+  mn?: [number, number, number];
+  /** Size of the model's bounding box, in millimetres. */
+  sz?: [number, number, number];
+  /** Point the camera looks at, in millimetres. */
+  target?: [number, number, number];
   [key: string]: unknown;
 }
 

@@ -50,8 +50,13 @@ const ROADMAP = [
   },
   {
     status: "shipped" as const,
-    title: "AirPods and case",
-    body: "Three sets, from the open-fit AirPods to the current Pro: two buds and the case they charge in, with an 11 mm driver, three mics and a chip per ear, plus the Pro 3's heart-rate sensor and a coil in the case's floor.",
+    title: "Earbuds and over-ears",
+    body: "Two bud-and-case sets, the JBL Tune 720BT scan, and the HDB 630: a 42 mm driver in each silver cup, a 700 mAh cell, four ANC microphones and a guided teardown down to the yoke pivot.",
+  },
+  {
+    status: "later" as const,
+    title: "Smartwatch",
+    body: "The next section: a display stack, a battery, a heart-rate sensor and a strap that comes off with two sliders.",
   },
   {
     status: "later" as const,

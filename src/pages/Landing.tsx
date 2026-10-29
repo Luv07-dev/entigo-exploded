@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { HeroStage } from "@/three/HeroStage";
+import { StageSwitcher } from "@/three/HeroStage";
 import { PanelStill } from "@/three/StillStage";
 import { Section, SectionHeader } from "@/components/Section";
 import { Reveal } from "@/components/Reveal";
@@ -17,6 +17,7 @@ import {
   type DeviceCategoryInfo,
 } from "@/lib/devices";
 import { smoothstep, useReducedMotion } from "@/lib/motion";
+import { loadMouseModelData } from "@/lib/mouse-models";
 import { HERO_ID } from "@/lib/router";
 
 /* -------------------------------------------------------------------------- */
@@ -30,14 +31,11 @@ interface Stage {
 }
 
 /**
- * The drive the page opens with, and the simplest peripheral in the library: a
- * cap, a clip, two moulded halves, a folded steel plug and one board. The
- * library ids are the config ids, so this is the same model the explorer, the
- * library card and the scan fallback open.
- */
-/**
- * The hero needs a model to draw, and the page is the product: if the id above
- * ever stops naming a live device, open the first one in the library rather
+ * The device the hero opens on. It is the first entry of the reel, so the page
+ * starts on the same object whether the reel has begun turning or not.
+ *
+ * The hero needs a model to draw, and the page is the product: if the opening
+ * id ever stops naming a live device, open the first one in the library rather
  * than rendering nothing at all.
  */
 function heroDevice(): Device {
@@ -64,28 +62,245 @@ function measuredDrive(): Device {
   return fallback;
 }
 
-const STAGES: Stage[] = [
-  {
-    label: "Assembled",
-    title: "A case that closes flush.",
-    body: "A pebble-shaped shell with a lid held down by two magnets and swung on a pin at the back. The buds sit in a moulded cradle, and from the front there is no seam to find at all.",
+/**
+ * The four devices the hero opens with, in the order it opens them.
+ *
+ * One of each kind the library has, so consecutive swaps never look like the
+ * same object twice. They are deliberately the most finished models: 30 parts
+ * of buds, a scanned keyboard, a hand-built drive and the scanned Magic Mouse.
+ */
+const HERO_REEL = [
+  "earbuds-live",
+  "keyboard-compact",
+  "bar-plus-64",
+  "mouse-touch",
+] as const;
+
+/** How long the hero holds one device before the next takes its place. */
+const HERO_ROTATE_MS = 9000;
+
+interface HeroStory {
+  /** The main button, named for the object on screen. */
+  cta: string;
+  lede: string;
+  /** Four scroll steps, one per stage of the teardown. */
+  stages: Stage[];
+}
+
+/**
+ * What the hero says while each device is on screen.
+ *
+ * The device changes, so the words have to as well: the hero's story is
+ * scroll-driven, and a keyboard opened under a paragraph about a charging case
+ * would be nonsense. Each entry is written against that device's own part list.
+ */
+const HERO_STORIES: Record<string, HeroStory> = {
+  "earbuds-live": {
+    cta: "Open the buds",
+    lede: "Entigo pulls peripherals apart in 3D and explains what each piece does. Start with the case that lives in your pocket.",
+    stages: [
+      {
+        label: "Assembled",
+        title: "A case that closes flush.",
+        body: "A pebble-shaped shell with a lid held down by two magnets and swung on a pin at the back. The buds sit in a moulded cradle, and from the front there is no seam to find at all.",
+      },
+      {
+        label: "Lid and cradle",
+        title: "The lid comes off first.",
+        body: "The lid magnets let go and the hinge pin lifts out with its knuckles. Underneath is the cradle: a moulded holder with two spring charging pins and the magnets that pull each bud into place.",
+      },
+      {
+        label: "The buds",
+        title: "Each bud is six parts.",
+        body: "The ear-side housing opens onto a 12 mm driver, a button cell, the chips and microphones, a main board and the outer cover. Left and right are built the same, and neither is meant to be opened.",
+      },
+      {
+        label: "Everything",
+        title: "Thirty parts, one of them a coil.",
+        body: "The case carries a wireless charging coil on a ferrite sheet, a 472 mAh cell, its own board and a USB-C port. The teardown runs from the wordmark on the lid down to the base.",
+      },
+    ],
   },
-  {
-    label: "Lid and cradle",
-    title: "The lid comes off first.",
-    body: "The lid magnets let go and the hinge pin lifts out with its knuckles. Underneath is the cradle: a moulded holder with two spring charging pins and the magnets that pull each bud into place.",
+  "keyboard-compact": {
+    cta: "Open the keyboard",
+    lede: "Sixty-one keys, one aluminium plate, and a single board underneath. Nothing else is in the way.",
+    stages: [
+      {
+        label: "Assembled",
+        title: "A tray, a plate, sixty-one caps.",
+        body: "The Huntsman Mini is a 60% board: the keys your hands stay on and nothing else. The top face is one aluminium plate, and every switch clips through it.",
+      },
+      {
+        label: "Caps and switches",
+        title: "Every key is a stack of five.",
+        body: "A keycap clips onto a stem, the stem rides in a housing over a spring, and an LED sits beneath. Sixty-one of each, stacked in the same order under every key.",
+      },
+      {
+        label: "The plate",
+        title: "One sheet holds the deck flat.",
+        body: "The plate is what stops the keyboard flexing and keeps every switch square to its neighbour. Under it, each switch housing drops through its own square opening.",
+      },
+      {
+        label: "The board",
+        title: "One board reads every press.",
+        body: "A single board carries the controller, the USB-C socket and the optical sensors under the switches. The scan holds only the outside of the keyboard, so the board here is drawn to fit the case rather than taken from the file.",
+      },
+    ],
   },
-  {
-    label: "The buds",
-    title: "Each bud is six parts.",
-    body: "The ear-side housing opens onto a 12 mm driver, a button cell, the chips and microphones, a main board and the outer cover. Left and right are built the same, and neither is meant to be opened.",
+  "bar-plus-64": {
+    cta: "Open the drive",
+    lede: "One tube of gunmetal, one board, and a keyring bar through the tail. No seam anywhere along it.",
+    stages: [
+      {
+        label: "Assembled",
+        title: "A single steel bar with the plug built into it.",
+        body: "The BAR Plus is one metal tube, with the Type-A profile formed into the front of the same piece. There is no seam down the side and nothing to come unsnapped.",
+      },
+      {
+        label: "The tail",
+        title: "The end plug is the only way in.",
+        body: "Board and carrier slide in from the back, and this closes the opening behind them. It is pressed or welded in, so opening one means destroying that plug.",
+      },
+      {
+        label: "The board",
+        title: "A narrow board carries everything.",
+        body: "The Type-A tongue is at the front, the flash package and controller behind it, and the crystal beside them. A moulded carrier presses the board flat against the inside of the tube.",
+      },
+      {
+        label: "The metal",
+        title: "The shell is the structure.",
+        body: "There are no ribs in a metal body, so the carrier does the holding and the tube does the protecting. The keyring bar passes through a milled slot in the tail, and it is the part that wears first.",
+      },
+    ],
   },
-  {
-    label: "Everything",
-    title: "Thirty parts, one of them a coil.",
-    body: "The case carries a wireless charging coil on a ferrite sheet, a 472 mAh cell, its own board and a USB-C port. The teardown runs from the wordmark on the lid down to the base.",
+  "mouse-touch": {
+    cta: "Open the mouse",
+    lede: "No buttons at all. The whole top is a touch surface, and it pivots when you press it.",
+    stages: [
+      {
+        label: "Assembled",
+        title: "One piece of aluminium, no visible seam.",
+        body: "The Magic Mouse has no buttons you can see. The top shell is a continuous Multi-Touch surface, and pressing it pivots the whole shell rather than pushing a separate key.",
+      },
+      {
+        label: "The top shell",
+        title: "The surface lifts off the body.",
+        body: "The top is a single curved shell held on clips. Under it sits the capacitive film that reads your finger, and the small switch that turns a press into a click.",
+      },
+      {
+        label: "The cell",
+        title: "The battery sits low in the base.",
+        body: "A rechargeable cell fills the floor of the body, which is where the mouse gets its weight and its balance. The board and the charging port are packed into the same shallow space.",
+      },
+      {
+        label: "The board",
+        title: "One board, one sensor, one switch.",
+        body: "The sensor looks down through the base, the switch sits under the shell's pivot, and the USB-C port is on the underside — which is why the mouse cannot be used while it charges.",
+      },
+    ],
   },
-];
+};
+
+/** The story for a device that has no written one yet, built from its own data. */
+function heroStory(device: Device): HeroStory {
+  const written = HERO_STORIES[device.id];
+  if (written) return written;
+
+  const parts = getPartsInTeardownOrder(device);
+  const nouns: Partial<Record<Device["category"], string>> = {
+    pendrive: "drive",
+    keyboard: "keyboard",
+    mouse: "mouse",
+    headset: "headset",
+    smartwatch: "watch",
+  };
+
+  return {
+    cta: `Open the ${nouns[device.category] ?? "device"}`,
+    lede: device.tagline,
+    stages: [
+      { label: "Assembled", title: device.tagline, body: device.description },
+      {
+        label: "First off",
+        title: parts[0]?.name ?? "The outside",
+        body: parts[0]?.detail ?? device.description,
+      },
+      {
+        label: "Inside",
+        title: `${parts.length} parts, one at a time.`,
+        body: "Every part is built to the same measurements as the whole, so the pieces close back together exactly as they came apart.",
+      },
+      {
+        label: "Everything",
+        title: "The whole device, open.",
+        body: "The explorer lets you isolate any part, read what it is made of, and follow the teardown in the order a technician would.",
+      },
+    ],
+  };
+}
+
+/**
+ * The device on the hero, changed every nine seconds while the page is at the
+ * top — but not once you have begun scrolling.
+ *
+ * The hero is a scroll-driven teardown with words beside it. Swapping the
+ * object out mid-story would leave the keyboard under a paragraph about the
+ * buds, so the reel is tied to the one place where nothing has opened yet.
+ * Scroll away and the device you were looking at is the one that comes apart.
+ *
+ * The next model file is fetched quietly a beat after each swap, so the change
+ * itself is not a cold load. Devices built in code have no file to fetch.
+ */
+function useHeroReel(reduced: boolean): Device {
+  const opening = heroDevice();
+  const reel = useMemo(() => {
+    const list: Device[] = [];
+    for (const id of HERO_REEL) {
+      const found = getDevice(id);
+      if (found && found.status === "live") list.push(found);
+    }
+    return list.length > 0 ? list : [opening];
+    // The library is a constant, so the opening fallback is the only input.
+  }, [opening]);
+
+  const [index, setIndex] = useState(0);
+  const [atTop, setAtTop] = useState(true);
+
+  useEffect(() => {
+    const onScroll = () => setAtTop(window.scrollY <= 32);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (reduced || !atTop || reel.length < 2) return;
+    const timer = window.setInterval(
+      () => setIndex((current) => (current + 1) % reel.length),
+      HERO_ROTATE_MS,
+    );
+    return () => window.clearInterval(timer);
+  }, [reduced, atTop, reel.length]);
+
+  useEffect(() => {
+    if (reel.length < 2) return;
+    // The next device that actually has a model file. The drive is built in
+    // code, so looking only at the immediate next entry would leave the Magic
+    // Mouse after it to load cold on its turn.
+    const ahead = [...reel.slice(index + 1), ...reel.slice(0, index)];
+    const file = ahead.find((entry) => entry.model?.file)?.model?.file;
+    if (!file) return;
+    const timer = window.setTimeout(() => {
+      void loadMouseModelData(file).catch(() => {
+        // A swap that has to fetch for itself still works; it just shows the
+        // loader for a moment. No error worth surfacing here.
+      });
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [index, reel]);
+
+  return reel[index] ?? reel[0] ?? opening;
+}
 
 function shapeExplode(progress: number): number {
   if (progress < 0.24) return 0;
@@ -129,6 +344,8 @@ function Hero({
     mark(explode.current);
   };
 
+  const story = heroStory(device);
+
   useEffect(() => {
     if (reduced) {
       // Reduced motion reads the story as four static steps: the drive is left
@@ -156,8 +373,11 @@ function Hero({
     return () => {
       trigger.kill();
     };
+    // The trigger closes over `mark`, and `mark` reads this device's part list,
+    // so a reel swap has to rebuild it or the caption would name the parts of
+    // the device that was on screen before.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reduced]);
+  }, [reduced, device.id]);
 
   return (
     <section
@@ -171,7 +391,7 @@ function Hero({
        */}
       <div className="relative z-0 h-[50vh] min-[900px]:order-2 min-[900px]:col-span-6 min-[900px]:h-auto">
         <div className="relative h-full min-[900px]:sticky min-[900px]:top-[var(--nav-height)] min-[900px]:h-[calc(100vh-64px)]">
-          <HeroStage
+          <StageSwitcher
             device={device}
             explode={explode}
             reduced={reduced}
@@ -213,14 +433,11 @@ function Hero({
               See every part.
             </h1>
 
-            <p className="hero-lede mt-6">
-              Entigo pulls peripherals apart in 3D and explains what each piece
-              does. Start with the case that lives in your pocket.
-            </p>
+            <p className="hero-lede mt-6">{story.lede}</p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link to={`/explorer/${device.id}`} className="btn btn-primary">
-                Open the buds
+                {story.cta}
               </Link>
               <Link to="/library" className="btn btn-ghost">
                 Browse the library
@@ -231,7 +448,7 @@ function Hero({
 
         {/* One step per stage of the teardown, each at least 70vh with its text
             centred, so the model beside it keeps pace with the story. */}
-        {STAGES.map((stage) => (
+        {story.stages.map((stage) => (
           <div key={stage.label} className="flex min-h-[70vh] items-center py-12">
             <div className="story-column">
               <span className="mono-label">{stage.label}</span>
@@ -283,8 +500,15 @@ function PartMarquee({ device }: { device: Device }) {
   );
 }
 
+const PREVIEW_PARTS = 6;
+
 function InsideSection({ device }: { device: Device }) {
   const parts = getPartsInTeardownOrder(device);
+  // Six rows are enough to show what the list is; the rest are there if you
+  // want them. Thirty rows in the flow made the home page feel like it was
+  // asking to be scrolled past rather than read.
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? parts : parts.slice(0, PREVIEW_PARTS);
 
   return (
     <Section id="inside">
@@ -311,12 +535,40 @@ function InsideSection({ device }: { device: Device }) {
         }
       />
 
-      <div className="mt-14 md:mt-20" style={{ borderTop: "1px solid var(--hairline)" }}>
+      <div className="mt-14 md:mt-20">
+        {/* The control sits above the list, not under it: a collapsed list has
+            six rows to escape, an expanded one has thirty, and getting back
+            out should not start with a scroll. */}
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 py-4"
+          style={{
+            borderTop: "1px solid var(--hairline)",
+            borderBottom: "1px solid var(--hairline)",
+          }}
+        >
+          <span className="label-mono" style={{ color: "var(--text-tertiary)" }}>
+            {expanded ? `All ${parts.length} parts` : `First ${shown.length} of ${parts.length}`}
+          </span>
+          {parts.length > PREVIEW_PARTS && (
+            <button
+              type="button"
+              onClick={() => setExpanded((open) => !open)}
+              aria-expanded={expanded}
+              aria-controls="teardown-parts"
+              className="mono flex items-center gap-2 text-[11px] uppercase tracking-widest text-white transition-colors duration-200 hover:text-white/70"
+            >
+              {expanded ? "Show fewer" : `Show all ${parts.length} parts`}
+              <span className="text-base leading-none">{expanded ? "−" : "+"}</span>
+            </button>
+          )}
+        </div>
+
+        <div id="teardown-parts">
         {/* Row by row, each arriving on its own as it enters. Deliberately no
             index-based delay: a list this long is read one entry at a time, so
             a stagger derived from position would leave the last row sitting
             and waiting for a queue that is already off screen. */}
-        {parts.map((part) => (
+        {shown.map((part) => (
           <Reveal key={part.id} distance={8}>
             <Link
               to={`/explorer/${device.id}?part=${part.id}`}
@@ -349,6 +601,7 @@ function InsideSection({ device }: { device: Device }) {
             </Link>
           </Reveal>
         ))}
+        </div>
       </div>
     </Section>
   );
@@ -667,13 +920,13 @@ function FinalCTA() {
 
 export default function Landing() {
   const reduced = useReducedMotion();
-  const device = heroDevice();
+  const device = useHeroReel(reduced);
 
   return (
     <main>
       <Hero device={device} reduced={reduced} />
       <PartMarquee device={device} />
-      <InsideSection device={device} />
+      <InsideSection key={device.id} device={device} />
       <HowItWorks device={measuredDrive()} />
       <CategoriesSection />
       <DeviceSection />
