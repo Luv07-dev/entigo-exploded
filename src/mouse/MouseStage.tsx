@@ -79,6 +79,8 @@ export interface MouseStageProps {
   hiddenIds?: ReadonlySet<string>;
   removedIds?: ReadonlySet<string>;
   xray?: boolean;
+  /** 1 swings the lid open on a model that has one; 0 shuts it. */
+  open?: number;
   isolate?: boolean;
   interactive?: boolean;
   autoRotate?: number;
@@ -216,6 +218,7 @@ function applyContainFit(
  * per-part stagger running on top of it.
  */
 const EXPLODE_SPRING = { stiffness: 110, damping: 22, mass: 1 };
+const LID_SPRING = { stiffness: 70, damping: 15, mass: 1 };
 
 /**
  * One scanned mouse, drawn by the standalone viewer in src/mouse. The viewer
@@ -229,6 +232,7 @@ export function MouseStage({
   hiddenIds = EMPTY,
   removedIds = EMPTY,
   xray = false,
+  open = 0,
   isolate = false,
   interactive = true,
   autoRotate = 0,
@@ -259,6 +263,8 @@ export function MouseStage({
 
   const explodeRef = useRef(explode);
   explodeRef.current = explode;
+  const openRef = useRef(open);
+  openRef.current = open;
 
   /* ---- create the viewer, load the model ---- */
   useEffect(() => {
@@ -305,6 +311,7 @@ export function MouseStage({
         viewer.setExplode(
           typeof explodeRef.current === "number" ? explodeRef.current : explodeRef.current.current,
         );
+        viewer.setOpen(openRef.current);
         viewer.render();
         setReady(true);
         handlers.current.onReady?.(canvas);
@@ -386,6 +393,48 @@ export function MouseStage({
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [ready]);
+
+  /* The lid swings on its own, slower spring: it is a hinge, not an explosion. */
+  useEffect(() => {
+    if (!ready) return;
+    const spring = createSpringState(0);
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 1 / 15);
+      last = now;
+      const viewer = viewerRef.current;
+      if (viewer) {
+        const target = openRef.current;
+        stepSpring(spring, target, dt, LID_SPRING);
+        if (Math.abs(target - spring.value) < 0.0004 && Math.abs(spring.velocity) < 0.0004) {
+          spring.value = target;
+          spring.velocity = 0;
+        }
+        viewer.setOpen(spring.value);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [ready]);
+
+  /* Opening the lid turns the camera to the side the lid does not hide. */
+  const camBeforeOpen = useRef<[number, number] | null>(null);
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!ready || !viewer) return;
+    const view = viewer.openCfg?.view;
+    if (!view) return;
+    if (open > 0.5) {
+      if (!camBeforeOpen.current) camBeforeOpen.current = [viewer.yaw, viewer.pitch];
+      viewer.animateView(view[0], view[1], null, 1100);
+    } else if (camBeforeOpen.current) {
+      const [y, p] = camBeforeOpen.current;
+      camBeforeOpen.current = null;
+      viewer.animateView(y, p, null, 1100);
+    }
+  }, [open, ready]);
 
   /* ---- visibility, selection, hover ---- */
   useEffect(() => {

@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useSpring } from "motion/react";
 import { ExplorerStage } from "@/three/ExplorerStage";
 import { RealSizeStage } from "@/three/RealSizeStage";
 import { MouseStage } from "@/mouse/MouseStage";
+import { MOUSE_MODEL_META } from "@/mouse/models-meta";
 import { PartCallout } from "@/three/PartCallout";
 import {
   getDevice,
@@ -737,6 +738,11 @@ export default function Explorer() {
   const [explode, setExplode] = useState(0);
   const explodeRef = useRef(0);
   const [mode, setMode] = useState<"normal" | "xray">("normal");
+  const [lidOpen, setLidOpen] = useState(false);
+  // Exploding the model shuts the lid; it does not spring open again on its own.
+  useEffect(() => {
+    if (explode > 0.02) setLidOpen(false);
+  }, [explode]);
   const [isolate, setIsolate] = useState(false);
   /*
    * The section cut, as a position along the drive in millimetres, or null for
@@ -1121,6 +1127,18 @@ export default function Explorer() {
           >
             X-ray
           </ToolButton>
+          {device.model && MOUSE_MODEL_META[device.model.file].openable && (
+            <ToolButton
+              active={lidOpen}
+              onClick={() => {
+                if (!lidOpen) setExplodeValue(0);
+                setLidOpen((prev) => !prev);
+              }}
+              title="Swing the lid open to see the product inside"
+            >
+              {lidOpen ? "Close lid" : "Open lid"}
+            </ToolButton>
+          )}
           {/*
             * Isolate lives in the toolbar beside Solid and X-ray rather than
             * only at the bottom of the details sheet, where it is below the
@@ -1362,6 +1380,7 @@ export default function Explorer() {
               selectedId={selectedId}
               hoveredId={hoveredId}
               xray={mode === "xray"}
+              open={lidOpen && explode < 0.02 ? 1 : 0}
               isolate={isolate}
               hiddenIds={hiddenIds}
               removedIds={removedIds}

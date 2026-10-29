@@ -19,12 +19,13 @@ const sameOff=(a,b)=>Boolean(a&&b)&&a.length===b.length&&a.every((v,i)=>Math.abs
  * pulling in the cord that merely shares their layer.
  */
 const onBoard=(p,board)=>p!==board&&sameOff(p.off,board.off)&&(p.group==='interior'||p.group==='board')&&!NOT_ON_BOARD.test(p.name);
+const IDENT3=new Float32Array([1,0,0,0,1,0,0,0,1]),ZERO3=[0,0,0];
 const VS=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor;
-uniform mat4 uVP; uniform vec3 uOff; uniform vec3 uMin; uniform vec3 uSize;
+uniform mat4 uVP; uniform vec3 uOff; uniform vec3 uMin; uniform vec3 uSize; uniform mat3 uRot; uniform vec3 uPiv;
 out vec3 vW; out vec3 vN;
-void main(){ vec3 p=uMin+aPos*uSize+uOff; vW=p; vN=normalize(aNor); gl_Position=uVP*vec4(p,1.); }`;
+void main(){ vec3 p=uMin+aPos*uSize; p=uPiv+uRot*(p-uPiv)+uOff; vW=p; vN=normalize(uRot*aNor); gl_Position=uVP*vec4(p,1.); }`;
 const FS=`#version 300 es
 precision highp float;
 in vec3 vW; in vec3 vN; out vec4 o;
@@ -94,7 +95,7 @@ class EntigoMouseViewer{
     const gl=this.gl=canvas.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:!!opts.preserve});
     if(!gl)throw new Error('WebGL2 not available');
     this.prog=mkProg(gl,VS,FS);this.pprog=mkProg(gl,PVS,PFS);this.idprog=mkProg(gl,VS,IDFS);
-    this.yaw=-0.62;this.pitch=0.42;this.dist=300;this.target=[0,20,0];this.explode=0;this._ex=0;this.model=null;this.parts=[];this.hover=-1;this.selected=-1;this.visible=null;this._hoverAt=null;
+    this.yaw=-0.62;this.pitch=0.42;this.dist=300;this.target=[0,20,0];this.explode=0;this._ex=0;this.model=null;this.parts=[];this.hover=-1;this.selected=-1;this.visible=null;this._hoverAt=null;this.openT=0;this.openCfg=null;
     const quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);this.quad=quad;
     this.pvao=gl.createVertexArray();gl.bindVertexArray(this.pvao);gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.bindVertexArray(null);
     this._bind();this._raf=requestAnimationFrame(this._loop.bind(this));this._t0=performance.now();this._dirty=true;
@@ -143,6 +144,8 @@ class EntigoMouseViewer{
     for(const fix of [()=>this._upgradeKeyboardCord(),()=>this._upgradePlug(),()=>this._upgradeCord(),()=>this._upgradeLegends(),()=>this._addBoardMarks(),()=>this._alignMarkings()]){
       try{fix()}catch(err){console.warn('[entigo] part upgrade skipped',err)}
     }
+    // A lid that swings open: the model names the parts that ride the lid and the hinge axis they turn on.
+    this.openCfg=model.open||null;for(const q of this.parts)q.opens=!!(this.openCfg&&this.openCfg.parts.includes(q.name));
     // `fitDist` is baked into the scan and was tuned for the explorer's wide
     // stage; a narrower host (the home hero's portrait column) needs to sit
     // further back for the same model to read at the same size.
@@ -375,7 +378,8 @@ class EntigoMouseViewer{
   // Printed details are not parts of the teardown, so they stay out of the list.
   getParts(){return this.parts.filter(p=>!p.detail).map(p=>({id:p.id,name:p.name,group:p.group,hidden:p.hidden}))}
   /** Where a part's centre sits on the canvas right now, in CSS pixels, or null when it is behind the camera. */
-  projectPart(i){const p=this.parts[i];if(!this.model||!p)return null;const o=this._offsets(p);const x=p.center[0]+o[0],y=p.center[1]+o[1],z=p.center[2]+o[2];const {vp}=this._vp();
+  projectPart(i){const p=this.parts[i];if(!this.model||!p)return null;const o=this._offsets(p);let cx0=p.center[0],cy0=p.center[1],cz0=p.center[2];const rk=this._rot(p,this._openK());if(rk){const pv=this.openCfg.pivot,dx=cx0-pv[0],dy=cy0-pv[1],dz=cz0-pv[2];cx0=pv[0]+rk[0]*dx+rk[3]*dy+rk[6]*dz;cy0=pv[1]+rk[1]*dx+rk[4]*dy+rk[7]*dz;cz0=pv[2]+rk[2]*dx+rk[5]*dy+rk[8]*dz}
+    const x=cx0+o[0],y=cy0+o[1],z=cz0+o[2];const {vp}=this._vp();
     const cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15];if(cw<=0.001)return null;
     const cx=vp[0]*x+vp[4]*y+vp[8]*z+vp[12],cy=vp[1]*x+vp[5]*y+vp[9]*z+vp[13];
     return {x:(cx/cw*0.5+0.5)*this.canvas.clientWidth,y:(0.5-cy/cw*0.5)*this.canvas.clientHeight}}
@@ -452,12 +456,18 @@ class EntigoMouseViewer{
     if(cable)cable.center=[centreX,(cord.bounds.boot.y+cord.bounds.plug.y)/2-1,(cord.bounds.boot.z0+cord.bounds.overmold.z0)/2];
     this._dirty=true;
   }
+  /** How far the lid is open right now, 0..1. Exploding closes it again, so the two never fight. */
+  _openK(){return this.openCfg?this.openT*(1-this.explode):0}
+  /** Rotation (column-major 3x3) that swings a lid part about the hinge axis, or null when the part stays put. */
+  _rot(p,k){if(!p.opens||k<=0.0001)return null;const c=this.openCfg,a=c.axis,l=Math.hypot(a[0],a[1],a[2]),x=a[0]/l,y=a[1]/l,z=a[2]/l,t=c.angle*Math.PI/180*k,co=Math.cos(t),si=Math.sin(t),v=1-co;
+    return [co+x*x*v,y*x*v+z*si,z*x*v-y*si, x*y*v-z*si,co+y*y*v,z*y*v+x*si, x*z*v+y*si,y*z*v-x*si,co+z*z*v]}
+  setOpen(t){this.openT=Math.max(0,Math.min(1,t));this._dirty=true}
   _offsets(p){const t=ease(Math.max(0,Math.min(1,(this.explode-p.delay*0.35)/(1-p.delay*0.35))));const lift=p.legend?12*t:0;return [p.off[0]*t,p.off[1]*t+lift,p.off[2]*t]}
   _vp(){const gl=this.gl,c=this.canvas;const dpr=Math.min(window.devicePixelRatio||1,2);const w=Math.max(1,Math.round(c.clientWidth*dpr)),h=Math.max(1,Math.round(c.clientHeight*dpr));
     if(c.width!==w||c.height!==h){c.width=w;c.height=h}
-    const D=this.dist*(1+(this.model&&this.model.exZoom!=null?this.model.exZoom:0.42)*this.explode),ty=this.target[1]-(this.model&&this.model.exLift!=null?this.model.exLift:10)*this.explode;const tg=[this.target[0],ty,this.target[2]];const cp=Math.cos(this.pitch),sp=Math.sin(this.pitch);const cam=[tg[0]+D*cp*Math.sin(this.yaw),tg[1]+D*sp,tg[2]+D*cp*Math.cos(this.yaw)];
+    const D=this.dist*(1+(this.model&&this.model.exZoom!=null?this.model.exZoom:0.42)*this.explode+(this.openCfg&&this.openCfg.zoom?this.openCfg.zoom:0)*this._openK()),ty=this.target[1]-(this.model&&this.model.exLift!=null?this.model.exLift:10)*this.explode+(this.openCfg&&this.openCfg.lift?this.openCfg.lift:0)*this._openK();const tg=[this.target[0],ty,this.target[2]];const cp=Math.cos(this.pitch),sp=Math.sin(this.pitch);const cam=[tg[0]+D*cp*Math.sin(this.yaw),tg[1]+D*sp,tg[2]+D*cp*Math.cos(this.yaw)];
     const P=M4.persp(this.opts.fov*Math.PI/180,w/h,10,3000),V=M4.look(cam,tg,[0,1,0]);this._cam=cam;return {vp:M4.mul(P,V),w,h}}
-  _draw(prog,id){const gl=this.gl;for(const p of this.parts){if(p.hidden)continue;if(id&&p.detail)continue;
+  _draw(prog,id){const gl=this.gl;const openK=this._openK();for(const p of this.parts){if(p.hidden)continue;if(id&&p.detail)continue;
       // A printed detail is not a teardown part, but it lives on one; hiding or
       // isolating that part has to take the badge, the lamps or the boot with it.
       if(p.follows){const host=this.parts.find(q=>q.name===p.follows);if(host&&host.hidden)continue}
@@ -466,6 +476,7 @@ class EntigoMouseViewer{
       // plug uses millimetres directly, so its small features survive).
       const mn=p.mn||this.model.mn,sz=p.sz||this.model.sz;gl.uniform3f(prog.u.uMin,mn[0],mn[1],mn[2]);gl.uniform3f(prog.u.uSize,sz[0],sz[1],sz[2]);
       gl.uniform3f(prog.u.uOff,o[0],o[1],o[2]);
+      const rk=this._rot(p,openK);gl.uniformMatrix3fv(prog.u.uRot,false,rk||IDENT3);const pv=this.openCfg?this.openCfg.pivot:ZERO3;gl.uniform3f(prog.u.uPiv,pv[0],pv[1],pv[2]);
       if(id){const k=p.id+1;gl.uniform3f(prog.u.uId,(k&255)/255,((k>>8)&255)/255,((k>>16)&255)/255)}
       else{const m=p.mat;gl.uniform3f(prog.u.uCol,m.c[0],m.c[1],m.c[2]);gl.uniform1f(prog.u.uMetal,m.m);gl.uniform1f(prog.u.uRough,m.r);gl.uniform1f(prog.u.uCC,m.cc);gl.uniform3f(prog.u.uEm,m.e[0],m.e[1],m.e[2]);gl.uniform1f(prog.u.uEmS,m.es);gl.uniform1f(prog.u.uHi,(p.id===this.hover||p.id===this.selected)?0.35:0)}
       gl.bindVertexArray(p.vao);gl.drawElements(gl.TRIANGLES,p.count,p.type,0)}}
