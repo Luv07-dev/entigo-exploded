@@ -47,6 +47,9 @@ export class EntigoMouseViewer {
   load(model: MouseViewerModel): Promise<this>;
   render(): void;
   setExplode(t: number): void;
+  /** Swing the lid open (1) or shut (0); only models that declare `open` have one. */
+  setOpen(t: number): void;
+  openCfg: { view?: [number, number] } | null;
   animateExplode(to: number, ms?: number): void;
   setView(yaw?: number | null, pitch?: number | null, dist?: number | null): void;
   animateView(yaw?: number | null, pitch?: number | null, dist?: number | null, ms?: number): void;
