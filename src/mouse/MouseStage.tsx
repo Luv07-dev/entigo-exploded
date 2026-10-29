@@ -91,6 +91,17 @@ const SCAN_GEOMETRY_FIXES: Record<string, Record<string, [number, number]>> = {
   magic: { "Base plate": [0.96, 0.965] },
 };
 
+/**
+ * Parts that were captured on the wrong side of their own mechanism, and the
+ * millimetre shift that puts them where they belong. The Buds Live lid's two
+ * latch magnets are baked beside the hinge; the latch they meet is at the front
+ * of the case, so the whole pair moves to the front edge of the lid. Their
+ * explode vector and the lid's opening rotation travel with them.
+ */
+const SCAN_PART_SHIFTS: Record<string, Record<string, [number, number, number]>> = {
+  buds: { "Lid magnets": [0, 0, 38] },
+};
+
 function applyScanMaterials(viewer: EntigoMouseViewer, file: string) {
   const fixes = SCAN_MATERIAL_FIXES[file];
   if (!fixes) return;
@@ -441,6 +452,7 @@ export function MouseStage({
           shadow: true,
           distanceScale,
           partScale: SCAN_GEOMETRY_FIXES[file],
+          partShift: SCAN_PART_SHIFTS[file],
         });
         await loadMouseModelData(file);
         const model = window.EntigoMice?.[file];

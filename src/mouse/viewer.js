@@ -116,6 +116,15 @@ class EntigoMouseViewer{
           Q[j*3]=Math.max(0,Math.min(65535,Math.round(32767.5+(Q[j*3]-32767.5)*sx)));
           Q[j*3+2]=Math.max(0,Math.min(65535,Math.round(32767.5+(Q[j*3+2]-32767.5)*sz)));
         }}
+      // A captured part can sit on the wrong side of its own mechanism — the
+      // Buds lid magnets were baked beside the hinge while the latch they meet
+      // is at the front of the case. This moves only that part's vertices, so
+      // the scan, the explode vector and the lid rotation are untouched.
+      const partShift=this.opts.partShift&&this.opts.partShift[pt.n];
+      if(partShift){for(let j=0;j<nv;j++){for(let k=0;k<3;k++){
+        const d=partShift[k]/this.model.sz[k]*65535;
+        if(d)Q[j*3+k]=Math.max(0,Math.min(65535,Math.round(Q[j*3+k]+d)));
+      }}}
       const ib=new Uint8Array(dv,pt.i[0],pt.i[1]);const T=new Uint32Array(pt.nt*3);let max=-1,bp=0;
       for(let k=0;k<T.length;k++){let code=0,sh=0,b;do{b=ib[bp++];code|=(b&127)<<sh;sh+=7}while(b&128);const v=max+1-code;if(v>max)max=v;T[k]=v}
       const nb8=new Int8Array(dv,pt.q[0],nv*2);const NR=new Int8Array(nv*3);

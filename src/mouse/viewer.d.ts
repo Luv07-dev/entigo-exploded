@@ -40,6 +40,8 @@ export interface MouseViewerOptions {
    * Used to tuck a captured plate back under the shell it belongs to.
    */
   partScale?: Record<string, [number, number]>;
+  /** Per-part XYZ shift in model millimetres, keyed by the scan's part name. */
+  partShift?: Record<string, [number, number, number]>;
 }
 
 export class EntigoMouseViewer {
