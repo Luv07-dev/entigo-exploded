@@ -107,6 +107,15 @@ class EntigoMouseViewer{
       let Q;const nv=pt.nv;
       if(bits===10){const a=new Uint32Array(dv,pt.p[0],nv);Q=new Uint16Array(nv*3);for(let j=0;j<nv;j++){const w=a[j];Q[j*3]=Math.round((w&1023)/1023*65535);Q[j*3+1]=Math.round(((w>>10)&1023)/1023*65535);Q[j*3+2]=Math.round(((w>>20)&1023)/1023*65535)}}
       else Q=new Uint16Array(dv.slice(pt.p[0],pt.p[0]+pt.p[1]));
+      // A captured silhouette can overshoot the shell it fits under. Scaling
+      // only this part's quantised X/Z about the model centre pulls it back in
+      // without touching the scan, the part list or any explode vector.
+      const partScale=this.opts.partScale&&this.opts.partScale[pt.n];
+      if(partScale){const sx=partScale[0],sz=partScale[1];
+        for(let j=0;j<nv;j++){
+          Q[j*3]=Math.max(0,Math.min(65535,Math.round(32767.5+(Q[j*3]-32767.5)*sx)));
+          Q[j*3+2]=Math.max(0,Math.min(65535,Math.round(32767.5+(Q[j*3+2]-32767.5)*sz)));
+        }}
       const ib=new Uint8Array(dv,pt.i[0],pt.i[1]);const T=new Uint32Array(pt.nt*3);let max=-1,bp=0;
       for(let k=0;k<T.length;k++){let code=0,sh=0,b;do{b=ib[bp++];code|=(b&127)<<sh;sh+=7}while(b&128);const v=max+1-code;if(v>max)max=v;T[k]=v}
       const nb8=new Int8Array(dv,pt.q[0],nv*2);const NR=new Int8Array(nv*3);
@@ -318,7 +327,7 @@ class EntigoMouseViewer{
     const b=board.box;
     const detail={name:'Board silkscreen',group:board.group,
       mat:{c:[0.84,0.87,0.85],m:0,r:0.6,cc:0.12,e:[0,0,0],es:0},
-      off:board.off,delay:board.delay,detail:true,follows:board.name,hidden:false,
+      off:board.off,delay:board.delay,detail:true,silkscreen:true,follows:board.name,hidden:true,
       id:this.parts.length,center:[(b.min[0]+b.max[0])/2,b.max[1],(b.min[2]+b.max[2])/2],vao:null,buffers:null};
     this._uploadMesh(detail,marks.mesh);
     this.parts.push(detail);
@@ -412,7 +421,13 @@ class EntigoMouseViewer{
     for(const p of this.parts)p.hidden=!shown.has(p.id);
     this._dirty=true;
   }
-  showAll(){for(const p of this.parts)p.hidden=false;this._dirty=true}
+  /*
+   * Printed boresight marks are only worth showing when their board is the
+   * thing being looked at. In a whole exploded device they are a scatter of
+   * white rectangles on every board face, which reads as stray geometry, so
+   * they stay out of `showAll`; isolating the board turns them back on.
+   */
+  showAll(){for(const p of this.parts)p.hidden=!!p.silkscreen;this._dirty=true}
   animateView(yaw,pitch,dist,ms=900){const y0=this.yaw,p0=this.pitch,d0=this.dist,t0=performance.now();let dy=yaw==null?0:((yaw-y0+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;const step=()=>{const k=Math.min(1,(performance.now()-t0)/ms),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;if(yaw!=null)this.yaw=y0+dy*e;if(pitch!=null)this.pitch=p0+(pitch-p0)*e;if(dist!=null)this.dist=d0+(dist-d0)*e;this._dirty=true;if(k<1)requestAnimationFrame(step)};step()}
 
   _bind(){const c=this.canvas;let drag=null;

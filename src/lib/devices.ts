@@ -45,6 +45,19 @@ export type PartShape =
     }
   | { kind: "cylinder"; radius: number; height: number; axis?: "x" | "y" | "z"; hole?: number }
   | { kind: "torus"; radius: number; tube: number }
+  /**
+   * A pressed end cap: a flat plate whose rounded outline lies in the YZ plane,
+   * so its silhouette can follow a tube's bore. `plate` rounds in XZ, which is
+   * the wrong face for a cap that is seen end-on.
+   */
+  | {
+      kind: "endCap";
+      /** [height along Y, width along Z]. */
+      size: [number, number];
+      /** Depth along X, into the tube. */
+      thickness: number;
+      corner: number;
+    }
   /** A moulded casing half: a wall around the seam, closed at the far end. */
   | {
       kind: "tray";

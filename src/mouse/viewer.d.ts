@@ -35,6 +35,11 @@ export interface MouseViewerOptions {
    * Defaults to 1, so every existing host is unchanged.
    */
   distanceScale?: number;
+  /**
+   * Per-part X/Z scale about the model centre, keyed by the scan's part name.
+   * Used to tuck a captured plate back under the shell it belongs to.
+   */
+  partScale?: Record<string, [number, number]>;
 }
 
 export class EntigoMouseViewer {

@@ -986,6 +986,8 @@ function shapeSize(shape: PartShape): string {
         : `Ø ${mm(shape.radius * 2)} × ${mm(shape.height)} mm`;
     case "torus":
       return `Ø ${mm(shape.radius * 2)} mm ring`;
+    case "endCap":
+      return `${mm(shape.size[0])} × ${mm(shape.thickness)} × ${mm(shape.size[1])}`;
     case "cluster":
       return `${shape.count} × ${shape.body === "mlcc" ? "0603 MLCC" : "0603, 0.1 W"}`;
     case "spring":

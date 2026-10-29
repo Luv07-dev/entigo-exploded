@@ -61,8 +61,10 @@ const SCAN_MATERIAL_FIXES: Record<
       mat: { c: [0.85, 0.86, 0.88], m: 0, r: 0.34, cc: 0.32 },
     },
     {
+      // The underside sits in its own shadow; a near-white plate is what made
+      // any edge of it read as a stray white line against the black ground.
       part: "Base plate",
-      mat: { c: [0.8, 0.81, 0.83], m: 0, r: 0.5, cc: 0.12 },
+      mat: { c: [0.58, 0.59, 0.61], m: 0, r: 0.58, cc: 0.08 },
     },
     {
       part: "Charging port insert",
@@ -73,6 +75,20 @@ const SCAN_MATERIAL_FIXES: Record<
       mat: { c: [0.06, 0.06, 0.07], m: 0, r: 0.78, cc: 0 },
     },
   ],
+};
+
+/**
+ * Parts whose scanned silhouette overshoots the shell, and how far to pull
+ * their X and Z in towards the model's centre.
+ *
+ * The Magic Mouse's base plate was captured a little wider at the rear than
+ * the white shell above it, so two thin corners of the plate stand outside the
+ * body as pale brackets. The plate is a flat cover that should sit inset under
+ * the shell anyway, so it is shrunk a few percent rather than hidden — the
+ * exploded view, the part list and the underside all keep it.
+ */
+const SCAN_GEOMETRY_FIXES: Record<string, Record<string, [number, number]>> = {
+  magic: { "Base plate": [0.96, 0.965] },
 };
 
 function applyScanMaterials(viewer: EntigoMouseViewer, file: string) {
@@ -424,6 +440,7 @@ export function MouseStage({
           preserve,
           shadow: true,
           distanceScale,
+          partScale: SCAN_GEOMETRY_FIXES[file],
         });
         await loadMouseModelData(file);
         const model = window.EntigoMice?.[file];

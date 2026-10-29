@@ -2186,6 +2186,23 @@ export function piecesFor(shape: PartShape): Piece[] {
       ];
     case "torus":
       return [{ geometry: new TorusGeometry(shape.radius, shape.tube, TORUS_RADIAL, TORUS_TUBULAR) }];
+    case "endCap":
+      /*
+       * A slab is a rounded plan in XZ extruded along Y. Turning it a quarter
+       * turn about Z puts the thickness along X and the rounded outline in YZ,
+       * which is the face a cap at the end of a tube is seen from. A flat disc
+       * with a matching outline leaves no ledge and no gap to look into.
+       */
+      return [
+        {
+          geometry: slabGeometry(
+            shape.size[0],
+            shape.thickness,
+            shape.size[1],
+            shape.corner,
+          ).rotateZ(Math.PI / 2),
+        },
+      ];
     case "tray":
       return trayPieces(shape);
     case "tube":
@@ -2315,6 +2332,8 @@ export function partTopOffset(part: Part): number {
         return s.height / 2;
       case "torus":
         return s.radius + s.tube;
+      case "endCap":
+        return s.size[0] / 2;
       case "tray":
         return s.height / 2;
       case "tube":

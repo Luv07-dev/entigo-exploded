@@ -32,6 +32,9 @@ export function shapeHalfExtent(shape: PartShape): [number, number, number] {
       const r = shape.radius + shape.tube;
       return [r, r, r];
     }
+    case "endCap":
+      // A plate seen end-on: rounded in YZ, thin along X.
+      return [shape.thickness / 2, shape.size[0] / 2, shape.size[1] / 2];
     case "tray":
       // Plan footprint, height of this half along Y. A seam cut still uses the
       // closed envelope, so the camera cannot run inside the missing wall.

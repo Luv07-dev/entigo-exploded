@@ -65,11 +65,13 @@ const BY_MODEL: Record<string, GestureSpec> = {
     kind: "press",
     label: "Click",
     hint: "Hold to press the touch surface: the whole top shell travels down onto the switch in the base.",
-    // The white touch surface alone reads as a thin sheet sinking at its front
-    // edge, because the back of it is against the same-coloured shell. The
-    // aluminium body is the rest of the same moving top, so it travels too and
-    // the seam against the base is what visibly closes.
-    parts: ["Top touch surface", "Aluminium body walls"],
+    // The whole mouse travels, not just the white top. On the real mouse the
+    // click compresses the entire shell onto the switch; moving only the touch
+    // surface left the aluminium sides and the base standing still, so the
+    // front edge was the only part of the press you could see. Casing, base and
+    // feet move together, which reads as the whole body sinking under the
+    // finger.
+    parts: ["Top touch surface", "Aluminium body walls", "Base plate", "Foot rails"],
     axis: [0, -1, 0],
     distance: 1.15,
     momentary: true,

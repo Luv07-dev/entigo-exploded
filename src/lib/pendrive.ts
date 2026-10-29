@@ -1638,6 +1638,8 @@ function shapeSize(shape: PartShape): string {
         : `Ø ${mm(shape.radius * 2)} × ${mm(shape.height)} mm`;
     case "torus":
       return `Ø ${mm(shape.radius * 2)} mm ring`;
+    case "endCap":
+      return `${mm(shape.size[0])} × ${mm(shape.thickness)} × ${mm(shape.size[1])}`;
     case "cluster":
       return `${shape.count} × ${shape.body === "mlcc" ? "0402/0603 MLCC" : "0402, 0.1 W"}`;
     case "spring":
@@ -3364,22 +3366,28 @@ export function buildDriveParts(config: PendriveConfig): Part[] {
     push(
       "end-plug",
       "end-plug",
-      // Its back face sits a hair inside the tail instead of exactly on it: the
-      // old plug ended on the same plane as the tube's own end, and the two
-      // surfaces z-fought into hard flickering corners inside a rounded outline.
-      [dims.tail - 2.9, 0, 0],
+      // The cap's back face is flush with the tube's end, not sunk behind it:
+      // a recess left a ring of the bore's inner wall visible, which read as a
+      // gap behind the cap. Its outline is a hair inside the bore, so the two
+      // edges meet without sharing a plane and cannot z-fight.
+      [dims.tail - 1.2, 0, 0],
       // Furthest along the axis of anything in the drive: the stack slides out
       // behind the tube and the plug leads it clear of the board on the way.
       [34, 0, 0],
       /*
-       * A pressed end cap has a skirt, not a 2 mm wafer. Making it long enough
-       * for a 2.5 mm edge radius is what lets its silhouette follow the tube's
-       * rounded corner: a thin plate can only round by its half-thickness, so
-       * its corners stayed sharp inside a soft opening and read as a glitch.
-       * The cap is a little wider than the tube's bore, so the shell's own tail
-       * face covers its rim and only the flush end shows.
+       * A real end cap is a flat plate with the tube's own rounded outline, not
+       * a box. The `endCap` shape rounds in the YZ face — the face you actually
+       * see down the tail — so the corners follow the bore. The old box could
+       * only round by its half-thickness, which either left sharp corners in a
+       * soft opening or, when made thick enough to round, stood proud of it.
+       * 0.06 mm under the bore is the seam a pressed cap really has.
        */
-      { kind: "box", size: [5.5, body.height - 1.4, body.width - 1.3], chamfer: 2.5 },
+      {
+        kind: "endCap",
+        size: [body.height - body.wall * 2 - 0.06, body.width - body.wall * 2 - 0.06],
+        thickness: 2.4,
+        corner: Math.max(0.4, body.corner - body.wall - 0.03),
+      },
       "plasticBody",
     );
     if (config.optional.keyring) {
