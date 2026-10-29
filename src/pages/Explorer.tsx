@@ -23,6 +23,8 @@ import {
 } from "@/lib/diagnose";
 import { downloadCanvasPng, downloadPartsCsv, downloadSpecCard } from "@/lib/downloads";
 import { buildQuiz } from "@/lib/quiz";
+import { gestureFor, type GestureSpec } from "@/lib/gestures";
+import { nearestParts } from "@/lib/connections";
 import { DriveSearchPanelSlot } from "@/components/DriveSearchPanel";
 import { GoogleMark } from "@/components/GoogleMark";
 
@@ -297,6 +299,93 @@ function PartRow({
   );
 }
 
+/**
+ * The Try it card.
+ *
+ * It is a control, not a caption: a momentary gesture is held down and springs
+ * back on release, a toggle stays where it is put. The button's own label says
+ * what the next press does, so the card is never asking the visitor to guess
+ * whether the device is currently open, unplugged or extended.
+ */
+function TryItCard({
+  gesture,
+  active,
+  onHold,
+  onToggle,
+}: {
+  gesture: GestureSpec;
+  active: boolean;
+  onHold: (on: boolean) => void;
+  onToggle: () => void;
+}) {
+  const label =
+    active && !gesture.momentary
+      ? gesture.kind === "lid"
+        ? "Close the lid"
+        : "Put it back"
+      : gesture.label;
+
+  return (
+    <div
+      className="absolute left-4 top-4 z-20 w-[236px] rounded-lg px-3 py-3 md:top-12"
+      style={{
+        border: "1px solid var(--hairline)",
+        // Opaque on purpose: a backdrop filter over a live canvas is re-filtered
+        // every frame the model moves.
+        background: "rgba(8,9,11,0.94)",
+        boxShadow: "0 14px 36px rgba(0,0,0,0.45)",
+      }}
+    >
+      <div className="flex items-baseline justify-between">
+        <span className="label-mono">Try it</span>
+        <span
+          className="mono text-[9px] uppercase tracking-wider"
+          style={{ color: "var(--accent-live)" }}
+        >
+          {gesture.momentary ? "hold" : "toggle"}
+        </span>
+      </div>
+      <button
+        type="button"
+        aria-pressed={active}
+        onPointerDown={
+          gesture.momentary
+            ? (event) => {
+                event.currentTarget.setPointerCapture?.(event.pointerId);
+                onHold(true);
+              }
+            : undefined
+        }
+        onPointerUp={gesture.momentary ? () => onHold(false) : undefined}
+        onPointerCancel={gesture.momentary ? () => onHold(false) : undefined}
+        onPointerLeave={gesture.momentary ? () => onHold(false) : undefined}
+        onKeyDown={
+          gesture.momentary
+            ? (event) => {
+                if (event.key !== " " && event.key !== "Enter") return;
+                event.preventDefault();
+                onHold(true);
+              }
+            : undefined
+        }
+        onKeyUp={gesture.momentary ? () => onHold(false) : undefined}
+        onClick={gesture.momentary ? undefined : onToggle}
+        className="mt-2.5 w-full rounded-md px-3 py-2 text-left transition-colors hover:bg-white/5"
+        style={{
+          border: `1px solid ${active ? "var(--accent-live)" : "var(--hairline-strong)"}`,
+          background: active ? "rgba(190,255,120,0.06)" : "transparent",
+          touchAction: "none",
+        }}
+      >
+        <span className="text-[13px] font-medium text-white">{label}</span>
+      </button>
+      <p className="mono mt-2 text-[10px] leading-relaxed" style={{ color: "var(--text-tertiary)" }}>
+        {gesture.hint}
+      </p>
+    </div>
+  );
+}
+
 function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="py-3.5" style={{ borderTop: "1px solid var(--hairline)" }}>
@@ -313,6 +402,8 @@ function PartDetails({
   device,
   step,
   total,
+  links,
+  onFocus,
   onClose,
   onPrev,
   onNext,
@@ -321,6 +412,9 @@ function PartDetails({
   device: Device;
   step: number;
   total: number;
+  /** Parts whose surfaces sit closest to this one in the model. */
+  links: Part[];
+  onFocus: (id: string) => void;
   onClose: () => void;
   onPrev: () => void;
   onNext: () => void;
@@ -379,6 +473,37 @@ function PartDetails({
                 </span>
               ))}
             </div>
+          </div>
+        )}
+
+        {/*
+          * The drawn links on the model, named here. They are computed from the
+          * geometry, so the note says exactly that: this is proximity, not a
+          * netlist. Clicking a name flies the camera to that part, which turns
+          * the list into a way of walking the assembly.
+          */}
+        {links.length > 0 && (
+          <div className="mt-4">
+            <span className="label-mono">Touching parts</span>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {links.map((link) => (
+                <button
+                  key={link.id}
+                  type="button"
+                  onClick={() => onFocus(link.id)}
+                  className="mono rounded-full px-2.5 py-1 text-[10px] transition-colors hover:bg-white/5"
+                  style={{ border: "1px solid rgba(91,157,255,0.4)", color: "#9cc2ff" }}
+                >
+                  {link.name}
+                </button>
+              ))}
+            </div>
+            <p
+              className="mono mt-2 text-[10px] leading-relaxed"
+              style={{ color: "var(--text-tertiary)" }}
+            >
+              Nearest surfaces in this model — geometry, not a wiring diagram.
+            </p>
           </div>
         )}
 
@@ -739,6 +864,12 @@ export default function Explorer() {
   const explodeRef = useRef(0);
   const [mode, setMode] = useState<"normal" | "xray">("normal");
   const [lidOpen, setLidOpen] = useState(false);
+  /*
+   * The Try it control: a device's one genuine physical action. `scanLinks` is
+   * the selected scan part's nearest neighbours, reported by the viewer.
+   */
+  const [gestureOn, setGestureOn] = useState(false);
+  const [scanLinks, setScanLinks] = useState<string[]>([]);
   // Exploding the model shuts the lid; it does not spring open again on its own.
   useEffect(() => {
     if (explode > 0.02) setLidOpen(false);
@@ -830,6 +961,43 @@ export default function Explorer() {
     () => Boolean(device?.parts.some((part) => part.id === "cap")),
     [device],
   );
+  const gesture = useMemo(() => gestureFor(device), [device]);
+  const gestureValue = gesture?.kind === "lid" ? (lidOpen ? 1 : 0) : gestureOn ? 1 : 0;
+  /*
+   * A scan runs its gesture in its own WebGL viewer, by part name; a hand-built
+   * model runs it in the scene, by part id. The page supplies the same 0..1
+   * value to whichever renderer the device uses.
+   */
+  const modelGesture = useMemo(() => {
+    if (!device || device.model || !gesture || gesture.kind === "lid") return null;
+    return {
+      ids: gesture.parts,
+      axis: gesture.axis,
+      distance: gesture.distance ?? 0,
+      spread: gesture.kind === "spread",
+      value: gestureValue,
+    };
+  }, [device, gesture, gestureValue]);
+
+  /*
+   * The selected part's neighbours.
+   *
+   * A scan reports them from the vertex boxes its viewer holds; a procedural
+   * model is measured here from the part envelopes. Either way hidden and
+   * already-removed parts are excluded, so a line never ends in mid-air.
+   */
+  const linkedParts = useMemo<Part[]>(() => {
+    if (!device || !selectedId) return [];
+    if (device.model) {
+      return scanLinks
+        .map((id) => device.parts.find((part) => part.id === id))
+        .filter((part): part is Part => Boolean(part));
+    }
+    return nearestParts(device, selectedId, 3, new Set([...hiddenIds, ...removedIds]));
+  }, [device, selectedId, scanLinks, hiddenIds, removedIds]);
+  // A stable identity: the link component resets its buffers when this array
+  // changes, and a new array on every hover would blink the lines off.
+  const linkedIds = useMemo(() => linkedParts.map((part) => part.id), [linkedParts]);
 
   useEffect(() => {
     plugSlideRef.current = 1;
@@ -843,6 +1011,8 @@ export default function Explorer() {
     setQuizIndex(0);
     setQuizPick(null);
     setQuizScore(0);
+    setGestureOn(false);
+    setScanLinks([]);
   }, [device?.id]);
 
   useEffect(() => {
@@ -945,6 +1115,14 @@ export default function Explorer() {
   const focusPart = useCallback((id: string) => {
     setSelectedId(id);
     setFocusNonce((n) => n + 1);
+    // The scan reports the new part's links a frame later; clearing here keeps
+    // the previous part's list from being shown beside the new part's name.
+    setScanLinks([]);
+  }, []);
+
+  const clearSelection = useCallback(() => {
+    setSelectedId(null);
+    setScanLinks([]);
   }, []);
 
   useEffect(() => {
@@ -1076,15 +1254,15 @@ export default function Explorer() {
         />
       ))}
     </div>
-  );
-
-  const details = selectedPart ? (
+  );    const details = selectedPart ? (
     <PartDetails
       part={selectedPart}
       device={device}
       step={selectedIndex}
       total={orderedParts.length}
-      onClose={() => setSelectedId(null)}
+      links={linkedParts}
+      onFocus={focusPart}
+      onClose={clearSelection}
       onPrev={() => {
         const prev = orderedParts[(selectedIndex - 2 + orderedParts.length) % orderedParts.length];
         focusPart(prev.id);
@@ -1381,12 +1559,15 @@ export default function Explorer() {
               hoveredId={hoveredId}
               xray={mode === "xray"}
               open={lidOpen && explode < 0.02 ? 1 : 0}
+              gesture={gesture}
+              gestureValue={gestureValue}
               isolate={isolate}
               hiddenIds={hiddenIds}
               removedIds={removedIds}
               onHoverPart={setHoveredId}
               onSelectPart={(id) => focusPart(id)}
-              onPointerMissed={() => setSelectedId(null)}
+              onPointerMissed={clearSelection}
+              onLinksChange={setScanLinks}
             />
           ) : (
             <ExplorerStage
@@ -1398,18 +1579,47 @@ export default function Explorer() {
               isolate={isolate}
               hiddenIds={hiddenIds}
               removedIds={removedIds}
+              links={linkedIds}
               focusNonce={focusNonce}
               section={section === null ? null : sectionAmount(device, section)}
               preserveBuffer
               mechanism={mechanism}
+              gesture={modelGesture}
               dragId={hasSlide ? "slider-button" : null}
               onPartDrag={(_id, dx) =>
                 setSlideValue(plugSlideRef.current + dx / SLIDE_DRAG_PIXELS)
               }
               onHoverPart={setHoveredId}
               onSelectPart={(id) => focusPart(id)}
-              onPointerMissed={() => setSelectedId(null)}
+              onPointerMissed={clearSelection}
               renderCallout={(part) => <PartCallout part={part} />}
+            />
+          )}
+
+          {/*
+            * Try it: the one thing this device does by hand.
+            *
+            * The gesture is not an animation played at the visitor. It moves
+            * parts the model keeps separate — the click plate, the cable plug,
+            * the headband sliders, the case lid — and springs back when the
+            * action is momentary, so the object answers the pointer rather than
+            * performing beside it.
+            */}
+          {gesture && !realSize && !isolate && (
+            <TryItCard
+              gesture={gesture}
+              active={gesture.kind === "lid" ? lidOpen : gestureOn}
+              onHold={setGestureOn}
+              onToggle={() => {
+                if (gesture.kind === "lid") {
+                  // Exploding the model has to shut the lid first, the same
+                  // rule the toolbar's own lid button follows.
+                  if (!lidOpen) setExplodeValue(0);
+                  setLidOpen((prev) => !prev);
+                } else {
+                  setGestureOn((prev) => !prev);
+                }
+              }}
             />
           )}
 
@@ -1427,6 +1637,7 @@ export default function Explorer() {
                 backdropFilter: "blur(10px)",
               }}
             >
+              <span className="label-mono">Try it</span>
               {hasCap && (
                 <ToolButton
                   active={capOff}
@@ -1918,8 +2129,10 @@ export default function Explorer() {
             device={device}
             step={selectedIndex}
             total={orderedParts.length}
+            links={linkedParts}
+            onFocus={focusPart}
             onClose={() => {
-              setSelectedId(null);
+              clearSelection();
               setSheetSnap(0);
             }}
             onPrev={() => {

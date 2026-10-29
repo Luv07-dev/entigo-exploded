@@ -95,7 +95,7 @@ class EntigoMouseViewer{
     const gl=this.gl=canvas.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:!!opts.preserve});
     if(!gl)throw new Error('WebGL2 not available');
     this.prog=mkProg(gl,VS,FS);this.pprog=mkProg(gl,PVS,PFS);this.idprog=mkProg(gl,VS,IDFS);
-    this.yaw=-0.62;this.pitch=0.42;this.dist=300;this.target=[0,20,0];this.explode=0;this._ex=0;this.model=null;this.parts=[];this.hover=-1;this.selected=-1;this.visible=null;this._hoverAt=null;this.openT=0;this.openCfg=null;
+    this.yaw=-0.62;this.pitch=0.42;this.dist=300;this.target=[0,20,0];this.explode=0;this._ex=0;this.model=null;this.parts=[];this.hover=-1;this.selected=-1;this.visible=null;this._hoverAt=null;this.openT=0;this.openCfg=null;this.pressT=0;this.pressCfg=null;this._pressParts=null;
     const quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);this.quad=quad;
     this.pvao=gl.createVertexArray();gl.bindVertexArray(this.pvao);gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.bindVertexArray(null);
     this._bind();this._raf=requestAnimationFrame(this._loop.bind(this));this._t0=performance.now();this._dirty=true;
@@ -146,6 +146,9 @@ class EntigoMouseViewer{
     }
     // A lid that swings open: the model names the parts that ride the lid and the hinge axis they turn on.
     this.openCfg=model.open||null;for(const q of this.parts)q.opens=!!(this.openCfg&&this.openCfg.parts.includes(q.name));
+    // A pressed button or an unplugged cable belongs to the model, so a new
+    // model starts with no gesture attached — the host configures its own.
+    this.pressCfg=null;this._pressParts=null;this.pressT=0;
     // `fitDist` is baked into the scan and was tuned for the explorer's wide
     // stage; a narrower host (the home hero's portrait column) needs to sit
     // further back for the same model to read at the same size.
@@ -378,7 +381,7 @@ class EntigoMouseViewer{
   // Printed details are not parts of the teardown, so they stay out of the list.
   getParts(){return this.parts.filter(p=>!p.detail).map(p=>({id:p.id,name:p.name,group:p.group,hidden:p.hidden}))}
   /** Where a part's centre sits on the canvas right now, in CSS pixels, or null when it is behind the camera. */
-  projectPart(i){const p=this.parts[i];if(!this.model||!p)return null;const o=this._offsets(p);let cx0=p.center[0],cy0=p.center[1],cz0=p.center[2];const rk=this._rot(p,this._openK());if(rk){const pv=this.openCfg.pivot,dx=cx0-pv[0],dy=cy0-pv[1],dz=cz0-pv[2];cx0=pv[0]+rk[0]*dx+rk[3]*dy+rk[6]*dz;cy0=pv[1]+rk[1]*dx+rk[4]*dy+rk[7]*dz;cz0=pv[2]+rk[2]*dx+rk[5]*dy+rk[8]*dz}
+  projectPart(i){const p=this.parts[i];if(!this.model||!p)return null;const o=this._offsets(p);const po=this._pressOffset(p);o[0]+=po[0];o[1]+=po[1];o[2]+=po[2];let cx0=p.center[0],cy0=p.center[1],cz0=p.center[2];const rk=this._rot(p,this._openK());if(rk){const pv=this.openCfg.pivot,dx=cx0-pv[0],dy=cy0-pv[1],dz=cz0-pv[2];cx0=pv[0]+rk[0]*dx+rk[3]*dy+rk[6]*dz;cy0=pv[1]+rk[1]*dx+rk[4]*dy+rk[7]*dz;cz0=pv[2]+rk[2]*dx+rk[5]*dy+rk[8]*dz}
     const x=cx0+o[0],y=cy0+o[1],z=cz0+o[2];const {vp}=this._vp();
     const cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15];if(cw<=0.001)return null;
     const cx=vp[0]*x+vp[4]*y+vp[8]*z+vp[12],cy=vp[1]*x+vp[5]*y+vp[9]*z+vp[13];
@@ -462,6 +465,58 @@ class EntigoMouseViewer{
   _rot(p,k){if(!p.opens||k<=0.0001)return null;const c=this.openCfg,a=c.axis,l=Math.hypot(a[0],a[1],a[2]),x=a[0]/l,y=a[1]/l,z=a[2]/l,t=c.angle*Math.PI/180*k,co=Math.cos(t),si=Math.sin(t),v=1-co;
     return [co+x*x*v,y*x*v+z*si,z*x*v-y*si, x*y*v-z*si,co+y*y*v,z*y*v+x*si, x*z*v+y*si,y*z*v-x*si,co+z*z*v]}
   setOpen(t){this.openT=Math.max(0,Math.min(1,t));this._dirty=true}
+  /**
+   * Attach a physical gesture to the model's own parts.
+   *
+   * `spread` sends each part away from the model's centreline instead of along
+   * one shared vector, which is how two headband sliders extend in opposite
+   * directions from a single control.
+   */
+  setPressConfig(cfg){
+    this._pressParts=new Set();this.pressCfg=cfg?{parts:cfg.parts||[],axis:cfg.axis||[0,-1,0],distance:cfg.distance||0,spread:!!cfg.spread}:null;
+    if(this.pressCfg&&this.model){
+      const names=new Set(this.pressCfg.parts);const centre=this.model.mn[0]+this.model.sz[0]/2;
+      for(const p of this.parts){
+        if(!names.has(p.name))continue;
+        const cx=p.center?p.center[0]:centre;
+        p.pressDir=this.pressCfg.spread?[Math.sign(cx-centre)||1,0,0]:this.pressCfg.axis;
+        this._pressParts.add(p);
+      }
+    }
+    this._dirty=true;
+  }
+  setPress(t){const next=Math.max(0,Math.min(1,t));if(next!==this.pressT){this.pressT=next;this._dirty=true}}
+  _pressOffset(p){
+    if(!this.pressCfg||!this._pressParts||!this._pressParts.has(p))return [0,0,0];
+    const d=this.pressCfg.distance*this.pressT;if(d<=0.00001)return [0,0,0];
+    const a=p.pressDir||this.pressCfg.axis;return [a[0]*d,a[1]*d,a[2]*d];
+  }
+  /**
+   * The parts whose own surfaces sit closest to this one, by the vertex boxes
+   * the scan supplied. Printed overlays are skipped: a line to the lettering on
+   * a keycap is not a connection, and the letters ride on a part already listed.
+   */
+  nearestParts(i,limit=3){
+    const a=this.parts[i];if(!a||!a.box)return [];
+    const gap=(p,q)=>{let s=0;for(let k=0;k<3;k++){const d=Math.max(0,p.min[k]-q.max[k],q.min[k]-p.max[k]);s+=d*d}return Math.sqrt(s)};
+    const contains=(outer,inner)=>{for(let k=0;k<3;k++){if(outer.min[k]>inner.min[k]+0.01||outer.max[k]<inner.max[k]-0.01)return false}return true};
+    const anchor=a.center||[0,0,0];
+    const from=(p)=>{const c=p.center||[0,0,0];return Math.hypot(c[0]-anchor[0],c[1]-anchor[1],c[2]-anchor[2])};
+    // The same rule as the procedural helper: a part is not in contact with the
+    // shell that was moulded around it, so an enclosure is not offered as the
+    // neighbour of an internal part. An enclosure that is itself selected keeps
+    // its links, because a lid really does meet the case it closes.
+    const enclosure=/shell|case\b|case base|plate|lid|cap\b|frame|band\b|cushion|yoke|housing|cradle|holder|carrier/i;
+    const sourceIsEnclosure=enclosure.test(a.name);
+    return this.parts
+      .map((p,j)=>({j,p,d:p===a||!p.box?Infinity:gap(a.box,p.box)}))
+      .filter(x=>x.j!==i&&Number.isFinite(x.d)&&!x.p.hidden&&!x.p.detail)
+      .filter(x=>!contains(x.p.box,a.box))
+      .filter(x=>sourceIsEnclosure||!enclosure.test(x.p.name))
+      .sort((x,y)=>x.d-y.d||from(x.p)-from(y.p))
+      .slice(0,limit)
+      .map(x=>x.j);
+  }
   _offsets(p){const t=ease(Math.max(0,Math.min(1,(this.explode-p.delay*0.35)/(1-p.delay*0.35))));const lift=p.legend?12*t:0;return [p.off[0]*t,p.off[1]*t+lift,p.off[2]*t]}
   _vp(){const gl=this.gl,c=this.canvas;const dpr=Math.min(window.devicePixelRatio||1,2);const w=Math.max(1,Math.round(c.clientWidth*dpr)),h=Math.max(1,Math.round(c.clientHeight*dpr));
     if(c.width!==w||c.height!==h){c.width=w;c.height=h}
@@ -471,7 +526,7 @@ class EntigoMouseViewer{
       // A printed detail is not a teardown part, but it lives on one; hiding or
       // isolating that part has to take the badge, the lamps or the boot with it.
       if(p.follows){const host=this.parts.find(q=>q.name===p.follows);if(host&&host.hidden)continue}
-      const o=this._offsets(p);
+      const o=this._offsets(p);const po=this._pressOffset(p);o[0]+=po[0];o[1]+=po[1];o[2]+=po[2];
       // Baked parts live in the model's box; a rebuilt part carries its own (the
       // plug uses millimetres directly, so its small features survive).
       const mn=p.mn||this.model.mn,sz=p.sz||this.model.sz;gl.uniform3f(prog.u.uMin,mn[0],mn[1],mn[2]);gl.uniform3f(prog.u.uSize,sz[0],sz[1],sz[2]);

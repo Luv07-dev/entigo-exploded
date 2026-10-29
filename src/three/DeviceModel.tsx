@@ -1,6 +1,6 @@
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { Color, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
+import { Color, Group, Mesh, MeshStandardMaterial, Vector3, type LineSegments, type Points } from "three";
 import { buildPart } from "./build-part";
 import type { Device, Part } from "@/lib/devices";
 import {
@@ -17,6 +17,7 @@ export type ViewMode = "normal" | "xray";
 /** One accent, used only for the selected part. */
 const ACCENT = new Color("#5b9dff");
 const NO_RAYCAST = () => undefined;
+const EMPTY_LINKS: readonly string[] = [];
 
 export interface ExplodeTarget {
   current: number;
@@ -61,8 +62,27 @@ export interface MechanismState {
   capOffset: [number, number, number];
 }
 
+/**
+ * A physical action built into the model itself, for the hand-authored
+ * devices. The scanned devices do this inside their own viewer.
+ */
+export interface ModelGesture {
+  /** Part ids that move. */
+  ids: readonly string[];
+  /** Shared direction; ignored when `spread` is set. */
+  axis?: [number, number, number];
+  /** Travel in millimetres. */
+  distance: number;
+  /** Send each part away from the centreline instead of along one vector. */
+  spread?: boolean;
+  /** 0..1 target, driven by the page's Try it control. */
+  value: number;
+}
+
 export interface DeviceModelProps {
   device: Device;
+  /** A physical gesture the page is holding, when this model has one. */
+  gesture?: ModelGesture | null;
   /** 0..1 explosion target, written every frame by scroll, drag or a slider. */
   target?: ExplodeTarget;
   /** Live mechanism positions, for the parts a user can work by hand. */
@@ -79,6 +99,8 @@ export interface DeviceModelProps {
   isolate?: boolean;
   /** Parts the teardown guide has taken off. */
   removedIds?: ReadonlySet<string>;
+  /** Parts to draw a link line to, from the selected part. */
+  links?: readonly string[];
   interactive?: boolean;
   onHoverPart?: (id: string | null) => void;
   onSelectPart?: (id: string) => void;
@@ -159,6 +181,7 @@ export function DeviceModel({
   device,
   target,
   mechanism,
+  gesture = null,
   dragId = null,
   onPartDrag,
   hoveredId = null,
@@ -167,6 +190,7 @@ export function DeviceModel({
   mode = "normal",
   isolate = false,
   removedIds,
+  links = EMPTY_LINKS,
   interactive = true,
   onHoverPart,
   onSelectPart,
@@ -186,6 +210,8 @@ export function DeviceModel({
    */
   const slide = useMemo(() => createSpringState(mechanism?.slide ?? 1), []);
   const cap = useMemo(() => createSpringState(mechanism?.cap ?? 0), []);
+  const physical = useMemo(() => createSpringState(gesture?.value ?? 0), []);
+  const physicalIds = useMemo(() => new Set(gesture?.ids ?? []), [gesture?.ids]);
   const slideIds = useMemo(() => new Set(mechanism?.slideIds ?? []), [mechanism?.slideIds]);
   const capIds = useMemo(() => new Set(mechanism?.capIds ?? []), [mechanism?.capIds]);
   /**
@@ -234,6 +260,9 @@ export function DeviceModel({
 
     return device.parts.map((part, index) => {
       const group = buildPart(part, device);
+      // Named so the camera can find a part in the scene when the user picks
+      // one, and so the link lines can look one up without a second registry.
+      group.name = part.id;
       const meshes: Mesh[] = [];
       const materials: MeshStandardMaterial[] = [];
       const baseEmissive: Color[] = [];
@@ -333,6 +362,12 @@ export function DeviceModel({
     const slideExtend = mechanism?.slideExtend ?? 0;
     const capOffset = mechanism?.capOffset ?? [0, 0, 0];
 
+    // ---------- physical gesture ----------
+    physical.target = clamp01(gesture?.value ?? 0);
+    stepSpring(physical, physical.target, dt, SPRING.ui);
+    if (!springSettled(physical)) animating = true;
+    const gestureTravel = gesture ? clamp01(physical.value) * gesture.distance : 0;
+
     const count = instances.length;
 
     for (const instance of instances) {
@@ -376,10 +411,23 @@ export function DeviceModel({
         ? slideShut * slideRetract - slideOpen * slideExtend
         : 0;
       const lifted = capIds.has(part.id) ? capOff : 0;
+      // A gesture part rides its own direction: a spread sends the left side
+      // one way and the right side the other, a shared axis sends both the same.
+      let gestureX = 0;
+      let gestureY = 0;
+      let gestureZ = 0;
+      if (gesture && physicalIds.has(part.id) && gestureTravel > 0.0001) {
+        const direction = gesture.spread
+          ? ([Math.sign(part.position[0]) || 1, 0, 0] as const)
+          : (gesture.axis ?? ([0, -1, 0] as const));
+        gestureX = direction[0] * gestureTravel;
+        gestureY = direction[1] * gestureTravel;
+        gestureZ = direction[2] * gestureTravel;
+      }
       instance.group.position.set(
-        part.position[0] + part.explode[0] * travel + carried + lifted * capOffset[0],
-        part.position[1] + part.explode[1] * travel + lifted * capOffset[1],
-        part.position[2] + part.explode[2] * travel + lifted * capOffset[2],
+        part.position[0] + part.explode[0] * travel + carried + lifted * capOffset[0] + gestureX,
+        part.position[1] + part.explode[1] * travel + lifted * capOffset[1] + gestureY,
+        part.position[2] + part.explode[2] * travel + lifted * capOffset[2] + gestureZ,
       );
       instance.group.scale.setScalar(presence);
 
@@ -428,6 +476,9 @@ export function DeviceModel({
 
   return (
     <group scale={0.1}>
+      {links.length > 0 && selectedId && (
+        <PartLinks instances={instances} selectedId={selectedId} links={links} />
+      )}
       {instances.map((instance) => (
         <primitive
           key={instance.part.id}
@@ -499,6 +550,100 @@ export function DeviceModel({
         </primitive>
       ))}
     </group>
+  );
+}
+
+/**
+ * Thin lines from the selected part to the parts its surfaces meet.
+ *
+ * The endpoints are read from the live part groups every frame, not from the
+ * rest positions: a line that stays behind while a casing springs open would
+ * point at where the part used to be. Depth testing is off on purpose — the
+ * parts are solid, and a probe drawn inside one would otherwise be invisible.
+ */
+function PartLinks({
+  instances,
+  selectedId,
+  links,
+}: {
+  instances: PartInstance[];
+  selectedId: string;
+  links: readonly string[];
+}) {
+  const lineRef = useRef<LineSegments | null>(null);
+  const dotRef = useRef<Points | null>(null);
+  const segmentPositions = useMemo(() => new Float32Array(links.length * 6), [links.length]);
+  const dotPositions = useMemo(() => new Float32Array(links.length * 3), [links.length]);
+  const byId = useMemo(
+    () => new Map(instances.map((instance) => [instance.part.id, instance.group])),
+    [instances],
+  );
+
+  // A fresh buffer is all zeroes for one frame before the first tick; without
+  // this the model would flash a line at its own origin on selection.
+  useEffect(() => {
+    lineRef.current?.geometry.setDrawRange(0, 0);
+    dotRef.current?.geometry.setDrawRange(0, 0);
+  }, [links]);
+
+  useFrame(() => {
+    const source = byId.get(selectedId);
+    const lines = lineRef.current;
+    const dots = dotRef.current;
+    if (!source || !lines || !dots) return;
+    const origin = source.position;
+    let count = 0;
+    for (let i = 0; i < links.length; i += 1) {
+      const end = byId.get(links[i]);
+      if (!end) continue;
+      segmentPositions[count * 6] = origin.x;
+      segmentPositions[count * 6 + 1] = origin.y;
+      segmentPositions[count * 6 + 2] = origin.z;
+      segmentPositions[count * 6 + 3] = end.position.x;
+      segmentPositions[count * 6 + 4] = end.position.y;
+      segmentPositions[count * 6 + 5] = end.position.z;
+      dotPositions[count * 3] = end.position.x;
+      dotPositions[count * 3 + 1] = end.position.y;
+      dotPositions[count * 3 + 2] = end.position.z;
+      count += 1;
+    }
+    lines.visible = count > 0;
+    dots.visible = count > 0;
+    lines.geometry.setDrawRange(0, count * 2);
+    dots.geometry.setDrawRange(0, count);
+    lines.geometry.attributes.position.needsUpdate = true;
+    dots.geometry.attributes.position.needsUpdate = true;
+  });
+
+  return (
+    <>
+      <lineSegments ref={lineRef} renderOrder={9} frustumCulled={false} raycast={NO_RAYCAST}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[segmentPositions, 3]} />
+        </bufferGeometry>
+        <lineBasicMaterial
+          color="#5b9dff"
+          transparent
+          opacity={0.58}
+          depthTest={false}
+          depthWrite={false}
+        />
+      </lineSegments>
+      <points ref={dotRef} renderOrder={10} frustumCulled={false} raycast={NO_RAYCAST}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[dotPositions, 3]} />
+        </bufferGeometry>
+        <pointsMaterial
+          color="#5b9dff"
+          size={3}
+          sizeAttenuation={false}
+          transparent
+          opacity={0.95}
+          depthTest={false}
+          depthWrite={false}
+        />
+      </points>
+    </>
   );
 }
 

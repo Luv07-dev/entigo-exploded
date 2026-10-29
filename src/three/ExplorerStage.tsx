@@ -6,6 +6,7 @@ import {
   DeviceModel,
   type ExplodeTarget,
   type MechanismState,
+  type ModelGesture,
   type ViewMode,
 } from "./DeviceModel";
 import { SectionCut, ViewerCanvas } from "./ViewerCanvas";
@@ -195,6 +196,8 @@ export interface ExplorerStageProps {
   isolate: boolean;
   hiddenIds: ReadonlySet<string>;
   removedIds: ReadonlySet<string>;
+  /** Parts the selected part touches, drawn as link lines on the model. */
+  links?: readonly string[];
   focusNonce: number;
   /** Section cut position for the USB shell, or null for a whole model. */
   sectionShell?: number | null;
@@ -203,6 +206,8 @@ export interface ExplorerStageProps {
   preserveBuffer?: boolean;
   /** The cap and the push-slide, if this drive has either. */
   mechanism?: MechanismState;
+  /** A gesture worked by the Try it control, on a hand-built model. */
+  gesture?: ModelGesture | null;
   dragId?: string | null;
   onPartDrag?: (id: string, dxPixels: number) => void;
   onHoverPart?: (id: string | null) => void;
@@ -219,11 +224,13 @@ export function ExplorerStage({  device,
   isolate,
   hiddenIds,
   removedIds,
+  links,
   focusNonce,
   sectionShell = null,
   section = null,
   preserveBuffer = false,
   mechanism,
+  gesture = null,
   dragId = null,
   onPartDrag,
   onHoverPart,
@@ -265,9 +272,11 @@ export function ExplorerStage({  device,
         selectedId={selectedId}
         hiddenIds={hiddenIds}
         removedIds={removedIds}
+        links={links}
         mode={mode}
         isolate={isolate}
         mechanism={mechanism}
+        gesture={gesture}
         dragId={dragId}
         onPartDrag={onPartDrag}
         onHoverPart={onHoverPart}

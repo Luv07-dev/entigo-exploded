@@ -57,6 +57,23 @@ export class EntigoMouseViewer {
   setExplode(t: number): void;
   /** Swing the lid open (1) or shut (0); only models that declare `open` have one. */
   setOpen(t: number): void;
+  /**
+   * Attach one physical gesture to named parts. `spread` sends each part away
+   * from the centreline (the headband sliders); otherwise every part travels
+   * along `axis` by `distance` millimetres at full press.
+   */
+  setPressConfig(
+    config: {
+      parts: string[];
+      axis?: [number, number, number];
+      distance: number;
+      spread?: boolean;
+    } | null,
+  ): void;
+  /** 0 = at rest, 1 = fully moved. Spring the host's value, not a duration. */
+  setPress(t: number): void;
+  /** Indices of the parts whose own boxes are nearest to part `i`. */
+  nearestParts(i: number, limit?: number): number[];
   openCfg: { view?: [number, number] } | null;
   animateExplode(to: number, ms?: number): void;
   setView(yaw?: number | null, pitch?: number | null, dist?: number | null): void;

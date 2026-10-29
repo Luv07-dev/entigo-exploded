@@ -3,6 +3,7 @@ import { LogoLoader } from "@/components/LogoLoader";
 import { CalloutChip, CalloutDot, CalloutLeader } from "@/three/PartCallout";
 import { loadMouseModelData } from "@/lib/mouse-models";
 import type { Device } from "@/lib/devices";
+import type { GestureSpec } from "@/lib/gestures";
 import { createSpringState, stepSpring } from "@/lib/motion";
 import { EntigoMouseViewer, type MouseViewerModel } from "./viewer.js";
 import { MOUSE_MODEL_META } from "./models-meta";
@@ -81,6 +82,10 @@ export interface MouseStageProps {
   xray?: boolean;
   /** 1 swings the lid open on a model that has one; 0 shuts it. */
   open?: number;
+  /** The one physical action this scan can perform, when it has one. */
+  gesture?: GestureSpec | null;
+  /** 0..1 position of that gesture. Lid gestures use `open` instead. */
+  gestureValue?: number;
   isolate?: boolean;
   interactive?: boolean;
   autoRotate?: number;
@@ -116,6 +121,8 @@ export interface MouseStageProps {
   onSelectPart?: (id: string) => void;
   onPointerMissed?: () => void;
   onReady?: (canvas: HTMLCanvasElement) => void;
+  /** The selected part's nearest neighbour ids, for the page's link list. */
+  onLinksChange?: (ids: string[]) => void;
 }
 
 const EMPTY: ReadonlySet<string> = new Set();
@@ -323,6 +330,12 @@ function applyContainFit(
  */
 const EXPLODE_SPRING = { stiffness: 110, damping: 22, mass: 1 };
 const LID_SPRING = { stiffness: 70, damping: 15, mass: 1 };
+/**
+ * A hand-worked part: a click or a pulled plug has to answer within the press,
+ * not after it. Stiffer than the UI spring and near-critical, so a 100 ms tap
+ * still travels visibly and the return has no wobble.
+ */
+const PRESS_SPRING = { stiffness: 300, damping: 28, mass: 1 };
 
 /**
  * One scanned mouse, drawn by the standalone viewer in src/mouse. The viewer
@@ -351,6 +364,9 @@ export function MouseStage({
   onSelectPart,
   onPointerMissed,
   onReady,
+  gesture = null,
+  gestureValue = 0,
+  onLinksChange,
 }: MouseStageProps) {
   const file = device.model?.file;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -363,13 +379,15 @@ export function MouseStage({
 
   // The callbacks change on every render of the page; the viewer keeps the
   // latest ones through a ref instead of being rebuilt.
-  const handlers = useRef({ onHoverPart, onSelectPart, onPointerMissed, onReady });
-  handlers.current = { onHoverPart, onSelectPart, onPointerMissed, onReady };
+  const handlers = useRef({ onHoverPart, onSelectPart, onPointerMissed, onReady, onLinksChange });
+  handlers.current = { onHoverPart, onSelectPart, onPointerMissed, onReady, onLinksChange };
 
   const explodeRef = useRef(explode);
   explodeRef.current = explode;
   const openRef = useRef(open);
   openRef.current = open;
+  const gestureRef = useRef(gestureValue);
+  gestureRef.current = gestureValue;
 
   /* ---- create the viewer, load the model ---- */
   useEffect(() => {
@@ -401,6 +419,20 @@ export function MouseStage({
         if (viewRef) viewer.setView(viewRef.current.yaw, viewRef.current.pitch);
         applyScanMaterials(viewer, file);
 
+        // The gesture moves parts the scan keeps separate. A model with no
+        // gesture costs nothing here: the config is cleared and the viewer
+        // draws exactly what it always did.
+        if (gesture && gesture.kind !== "lid") {
+          viewer.setPressConfig({
+            parts: gesture.parts,
+            axis: gesture.axis,
+            distance: gesture.distance ?? 0,
+            spread: gesture.kind === "spread",
+          });
+        } else {
+          viewer.setPressConfig(null);
+        }
+
         if (fitToCanvas && canvas) {
           applyContainFit(viewer, model, canvas, baseDistRef.current, zoom, fill);
         }
@@ -426,6 +458,7 @@ export function MouseStage({
           typeof explodeRef.current === "number" ? explodeRef.current : explodeRef.current.current,
         );
         viewer.setOpen(openRef.current);
+        viewer.setPress(gestureRef.current);
         viewer.render();
         setReady(true);
         handlers.current.onReady?.(canvas);
@@ -441,7 +474,7 @@ export function MouseStage({
       // hand the next viewer on the same element a dead one.
       viewer?.destroy();
     };
-  }, [file, autoRotate, interactive, preserve, distanceScale, fitToCanvas, fill, viewRef, zoom]);
+  }, [file, autoRotate, interactive, preserve, distanceScale, fitToCanvas, fill, viewRef, zoom, gesture]);
 
   /* Keep the shared camera angle current while this stage is on screen. */
   useEffect(() => {
@@ -533,6 +566,32 @@ export function MouseStage({
     return () => cancelAnimationFrame(raf);
   }, [ready]);
 
+  /* The Try it gesture: a spring of its own, like the lid, because a button
+   * being held is a movement with mass, not a style flip. */
+  useEffect(() => {
+    if (!ready) return;
+    const spring = createSpringState(gestureRef.current);
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 1 / 15);
+      last = now;
+      const viewer = viewerRef.current;
+      if (viewer) {
+        const target = gestureRef.current;
+        stepSpring(spring, target, dt, PRESS_SPRING);
+        if (Math.abs(target - spring.value) < 0.0004 && Math.abs(spring.velocity) < 0.0004) {
+          spring.value = target;
+          spring.velocity = 0;
+        }
+        viewer.setPress(spring.value);
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [ready]);
+
   /* Opening the lid turns the camera to the side the lid does not hide. */
   const camBeforeOpen = useRef<[number, number] | null>(null);
   useEffect(() => {
@@ -573,6 +632,65 @@ export function MouseStage({
     }
     viewer.setSelected(selectedIndex);
   }, [ready, file, selectedId, isolate, xray, hiddenIds, removedIds, fill]);
+
+  /*
+   * The parts a selected part sits against.
+   *
+   * The scan knows the exact vertex box of every separate mesh, so this is the
+   * same question as the procedural helper asks — nearest faces — answered from
+   * real bounds rather than declared envelopes. Printed overlays are skipped by
+   * the viewer, and hidden or removed parts are already flagged by the effect
+   * above, so a link can never point at empty space.
+   */
+  const [linkIndices, setLinkIndices] = useState<number[]>([]);
+  const linkIndicesRef = useRef<number[]>([]);
+  const linkSvgRef = useRef<SVGSVGElement | null>(null);
+
+  useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!ready || !viewer) return;
+    const index = selectedId && selectedId.startsWith("p") ? Number(selectedId.slice(1)) : -1;
+    const selected = index >= 0 ? viewer.parts[index] : undefined;
+    const next = selected && !selected.hidden ? viewer.nearestParts(index, 3) : [];
+    linkIndicesRef.current = next;
+    setLinkIndices(next);
+    handlers.current.onLinksChange?.(next.map((step) => `p${step}`));
+  }, [ready, selectedId, hiddenIds, removedIds, isolate, xray, fill]);
+
+  /* Keep those lines on their parts while the camera turns or the model opens. */
+  useEffect(() => {
+    if (!ready || linkIndices.length === 0) return;
+    let raf = 0;
+    const tick = () => {
+      const viewer = viewerRef.current;
+      const svg = linkSvgRef.current;
+      if (viewer && svg) {
+        const index = selectedId && selectedId.startsWith("p") ? Number(selectedId.slice(1)) : -1;
+        const origin = index >= 0 ? viewer.projectPart(index) : null;
+        const groups = svg.querySelectorAll<SVGGElement>("g[data-link]");
+        for (let i = 0; i < groups.length; i += 1) {
+          const group = groups[i];
+          const end = viewer.projectPart(linkIndicesRef.current[i]);
+          const line = group.querySelector("line");
+          const dot = group.querySelector("circle");
+          if (!origin || !end || !line || !dot) {
+            group.setAttribute("opacity", "0");
+            continue;
+          }
+          group.setAttribute("opacity", "1");
+          line.setAttribute("x1", String(origin.x));
+          line.setAttribute("y1", String(origin.y));
+          line.setAttribute("x2", String(end.x));
+          line.setAttribute("y2", String(end.y));
+          dot.setAttribute("cx", String(end.x));
+          dot.setAttribute("cy", String(end.y));
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [ready, linkIndices, selectedId]);
 
   useEffect(() => {
     const viewer = viewerRef.current;
@@ -648,6 +766,21 @@ export function MouseStage({
           transition: "opacity 260ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       />
+      {linkIndices.length > 0 && (
+        <svg
+          ref={linkSvgRef}
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-10"
+          style={{ width: "100%", height: "100%", overflow: "hidden" }}
+        >
+          {linkIndices.map((index) => (
+            <g key={index} data-link={index} opacity="0">
+              <line stroke="rgba(91,157,255,0.55)" strokeWidth={1} strokeDasharray="2 4" />
+              <circle r={2.2} fill="#5b9dff" opacity={0.9} />
+            </g>
+          ))}
+        </svg>
+      )}
       {callout && (
         <div
           key={callout.index}

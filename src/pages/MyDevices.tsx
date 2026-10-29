@@ -5,6 +5,7 @@ import { SectionLabel } from "@/components/Section";
 import { ModelPicker } from "@/components/ModelPicker";
 import { LocalScan } from "@/components/LocalScan";
 import { LogoLoader } from "@/components/LogoLoader";
+import { DriveSpeedTest } from "@/components/DriveSpeedTest";
 import {
   ConnectedDevicesPanel,
   RequestButton,
@@ -587,8 +588,17 @@ export default function MyDevices() {
           </div>
         </div>
 
+        {/*
+          * The one measurement a browser can honestly take of a flash drive.
+          * It sits below the scan routes because it starts with the same
+          * folder permission, and it never claims to see the chip.
+          */}
+        <div className="mt-14">
+          <DriveSpeedTest />
+        </div>
+
         {/* Honesty block */}
-        <div className="mt-14 grid gap-6 md:grid-cols-3">
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
           {[
             {
               title: "What we can read",
@@ -600,7 +610,7 @@ export default function MyDevices() {
             },
             {
               title: "Why the fallback exists",
-              body: "Flash drives sit behind a USB class browsers deliberately block, so no amount of code will open one. Rather than fail silently, Entigo tells you why and offers the model list.",
+              body: "Flash drives sit behind a USB class browsers deliberately block, so the device itself cannot be opened. The folder route can reach files on the drive, and the throughput test above measures that path — but the controller and the flash stay invisible.",
             },
           ].map((item) => (
             <div key={item.title} className="card p-5">
