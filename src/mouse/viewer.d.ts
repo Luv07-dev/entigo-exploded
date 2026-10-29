@@ -42,6 +42,8 @@ export class EntigoMouseViewer {
   yaw: number;
   pitch: number;
   dist: number;
+  /** Point the camera looks at, in model millimetres. */
+  target: [number, number, number];
   explode: number;
   hover: number;
   selected: number;

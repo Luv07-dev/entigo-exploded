@@ -135,12 +135,12 @@ const FIT_MARGIN = 1.05;
 /**
  * Air around a model that is being *filled* into its stage.
  *
- * The fill fit is allowed to come closer than the scan's baked distance, so it
- * is the only thing keeping the widest device off the edges. Two percent is a
- * single pixel at the hero's width and still guarantees the corners clear the
- * frame at every angle of the idle turn.
+ * One, with no pad on top, because a keyboard's box is not a filled rectangle:
+ * the corners the fit measures are rounded away on the real board, so the
+ * silhouette still clears the frame there. The fit is solved exactly and for a
+ * whole turn, which is what keeps the board in shot at every angle.
  */
-const FILL_MARGIN = 1.02;
+const FILL_MARGIN = 1;
 
 /**
  * How far back the camera has to sit for every corner of the model's box to
@@ -287,12 +287,23 @@ function applyContainFit(
   if (!model.mn || !model.sz) return;
   const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
   if (aspect < 0.1) return;
-  const target = model.target ?? [0, 20, 0];
   const focused = fill ? bodyBox(viewer) : null;
   const box: FitBox = focused ?? {
     mn: [model.mn[0], model.mn[1], model.mn[2]],
     sz: [model.sz[0], model.sz[1], model.sz[2]],
   };
+  // A filled device is aimed at the middle of its own body. The scan's target
+  // sits near the front of the board because the cable runs behind it; once
+  // that cable is not drawn, keeping the old target only pushes the board off
+  // centre and forces the camera further back to keep the far corner in shot.
+  const target: [number, number, number] = focused
+    ? [
+        focused.mn[0] + focused.sz[0] / 2,
+        focused.mn[1] + focused.sz[1] / 2,
+        focused.mn[2] + focused.sz[2] / 2,
+      ]
+    : model.target ?? [0, 20, 0];
+  if (focused) viewer.target = target;
   const distance = fill
     ? turnDistance(box.mn, box.sz, target, viewer.pitch, aspect, FILL_MARGIN)
     : Math.max(
@@ -392,6 +403,15 @@ export function MouseStage({
 
         if (fitToCanvas && canvas) {
           applyContainFit(viewer, model, canvas, baseDistRef.current, zoom, fill);
+        }
+        // A filled stage is the product shot: the captive cable is not drawn,
+        // so the fit can be the board and nothing is left hanging out of the
+        // frame. Hidden here as well as in the visibility effect so the very
+        // first frame the viewer draws is already without it.
+        if (fill) {
+          for (const part of viewer.parts) {
+            if (CABLE_PART.test(part.name)) part.hidden = true;
+          }
         }
 
         if (interactive) {
@@ -544,12 +564,15 @@ export function MouseStage({
       meta.parts.forEach((part, index) => {
         const id = `p${index}`;
         const hide =
-          hiddenIds.has(id) || removedIds.has(id) || (xray && CASING_GROUPS.has(part.group));
+          (fill && CABLE_PART.test(part.name)) ||
+          hiddenIds.has(id) ||
+          removedIds.has(id) ||
+          (xray && CASING_GROUPS.has(part.group));
         if (hide) viewer.setHiddenById(index, true);
       });
     }
     viewer.setSelected(selectedIndex);
-  }, [ready, file, selectedId, isolate, xray, hiddenIds, removedIds]);
+  }, [ready, file, selectedId, isolate, xray, hiddenIds, removedIds, fill]);
 
   useEffect(() => {
     const viewer = viewerRef.current;
