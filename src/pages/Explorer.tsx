@@ -1254,7 +1254,9 @@ export default function Explorer() {
         />
       ))}
     </div>
-  );    const details = selectedPart ? (
+  );
+
+  const details = selectedPart ? (
     <PartDetails
       part={selectedPart}
       device={device}
