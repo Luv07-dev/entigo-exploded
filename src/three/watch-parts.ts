@@ -88,6 +88,96 @@ function disc(radius: number, height: number, segments = 64): BufferGeometry {
   return cylinderGeometry(radius, height, segments);
 }
 
+/**
+ * A pill key swept along the case's Y axis. A straight box tangent to a
+ * 43.7 mm circle stands off the wall at its ends by more than a millimetre, so
+ * the real keys are curved to the flank. This is lofted like the band: a
+ * rounded cross-section at each station, with the width tapering on a
+ * semicircle at both ends so the key still reads as a capsule in plan. It also
+ * puts vertices along the whole face, which a bent flat extrusion does not — a
+ * bent plate keeps its chords and only turns up at the ends.
+ */
+function caseCapsule(
+  length: number,
+  width: number,
+  depth: number,
+  radius: number,
+): BufferGeometry {
+  const endRadius = width / 2;
+  const straight = Math.max(0, length / 2 - endRadius);
+  const stations = 32;
+  const positions: number[] = [];
+  const index: number[] = [];
+  let ringSize = 0;
+
+  for (let i = 0; i <= stations; i += 1) {
+    const s = -length / 2 + (length * i) / stations;
+    const edge = Math.abs(s) - straight;
+    const taper =
+      edge <= 0 ? 1 : Math.sqrt(Math.max(0, 1 - (edge / endRadius) ** 2));
+    const halfWidth = Math.max(0.06, (width / 2) * taper);
+    const section = roundedRectPoints(
+      depth,
+      halfWidth * 2,
+      Math.min(0.3, halfWidth * 0.9, depth * 0.4),
+      4,
+    );
+    ringSize = section.length;
+    const angle = s / radius;
+    for (const [px, py] of section) {
+      const r = radius + px;
+      positions.push(r * Math.cos(angle), py, r * Math.sin(angle));
+    }
+  }
+
+  for (let s = 0; s < stations; s += 1) {
+    for (let i = 0; i < ringSize; i += 1) {
+      const next = (i + 1) % ringSize;
+      const a = s * ringSize + i;
+      const b = s * ringSize + next;
+      const c = (s + 1) * ringSize + next;
+      const d = (s + 1) * ringSize + i;
+      index.push(a, b, c, a, c, d);
+    }
+  }
+
+  // Caps: a fan on each tapered tip, so the key is a closed solid.
+  for (const end of [0, stations]) {
+    const base = end * ringSize;
+    const centre = positions.length / 3;
+    const angle = (end === 0 ? -length / 2 : length / 2) / radius;
+    positions.push(radius * Math.cos(angle), 0, radius * Math.sin(angle));
+    for (let i = 0; i < ringSize; i += 1) {
+      const next = (i + 1) % ringSize;
+      if (end === 0) index.push(centre, base + next, base + i);
+      else index.push(centre, base + i, base + next);
+    }
+  }
+
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  geometry.computeBoundingBox();
+  return geometry;
+}
+
+/** Seat a bent capsule on the case wall at one z station. */
+function addCaseCapsule(
+  group: Group,
+  length: number,
+  width: number,
+  depth: number,
+  radius: number,
+  z: number,
+  y: number,
+  material: MeshPhysicalMaterial,
+): Mesh {
+  const mesh = add(group, caseCapsule(length, width, depth, radius), material, [0, y, 0]);
+  mesh.rotation.y = -Math.asin(z / 21.85);
+  return mesh;
+}
+
 function ring(
   outer: Array<[number, number]>,
   inner: Array<[number, number]>,
@@ -266,20 +356,18 @@ interface Station {
  */
 function bandStations(side: -1 | 1): Station[] {
   const count = 22;
-  const start = 24.2;
-  const reach = 56;
-  const drop = 18;
+  const start = 23;
+  const reach = 60;
+  const drop = 6;
   const stations: Station[] = [];
   for (let i = 0; i <= count; i += 1) {
     const t = i / count;
     const z = side * (start + reach * t);
-    // A wrist-sized arc, not a flat tail: the band drops 18 mm over its 58 mm
-    // length, which is what makes it read as rubber with a memory.
-    const y = -drop * t * t;
-    const halfWidth = 10 - 1.5 * t;
-    const halfThickness = 1.6 - 0.3 * t;
-    // dy/dx of the centreline, signed for the side, so each section stays
-    // square to the band.
+    // A gentle arc, like a Sport Band lying on a table — not the deep 18 mm
+    // hook that made the earlier straps look like a wire bail.
+    const y = 0.6 - drop * t * t;
+    const halfWidth = 10 - 1.0 * t;
+    const halfThickness = 1.3 - 0.15 * t;
     const tilt = Math.atan((2 * drop * t) / (reach * side));
     stations.push({ z, y, halfWidth, halfThickness, tilt });
   }
@@ -365,61 +453,59 @@ export function buildWatchStrap(part: Part): Group {
   const mat = surfaces();
   const stations = bandStations(side);
   const rubber = watchRubber();
-  const trim = watchRubber("#131417");
   const dark = mat("plasticShell", "#060708");
 
   add(group, bandGeometry(stations), rubber);
 
   /*
-   * The Dynamic Lug end. There is no spring bar and no lug sticking out of the
-   * case: the band finishes in a rigid connector that slides into the case's
-   * channel, and the release button faces the wrist. This block is what you see
-   * where a conventional watch would show a lug.
+   * The Dynamic Lug end: a flat 20 mm tongue that slides into the case from
+   * underneath. Its inner end is hidden inside the round case; the two little
+   * tabs on top are the release catches. The tongue ends exactly at the 46 mm
+   * overall length, which is why the case itself can stay a 43.7 mm circle.
    */
-  const collar: Station[] = [
-    { z: side * 19.0, y: 0, halfWidth: 10.3, halfThickness: 2.0, tilt: 0 },
-    { z: side * 22.0, y: 0, halfWidth: 10.3, halfThickness: 2.0, tilt: 0 },
-    { z: side * 24.0, y: 0, halfWidth: 10.2, halfThickness: 1.85, tilt: 0 },
-    { z: side * 25.8, y: 0, halfWidth: 10.0, halfThickness: 1.6, tilt: 0 },
-  ];
-  add(group, bandGeometry(collar), trim);
-  add(group, roundedBoxGeometry([7.0, 0.6, 2.4], 0.3, 3), dark, [0, -2.1, side * 23.6]);
+  add(group, roundedBoxGeometry([20, 2.6, 4.2], 0.7, 4), rubber, [0, 0.6, side * 21.1]);
+  for (const x of [-8.2, 8.2]) {
+    add(group, roundedBoxGeometry([2.8, 0.35, 1.8], 0.16, 2), dark, [x, 1.95, side * 22.2]);
+  }
 
-  // The punched holes on the long half: oblong, not round, and dark enough to
-  // read as a way through the rubber rather than a printed dot.
+  // A single row of round Sport Band holes down the long half.
   if (side === -1) {
-    for (let i = 0; i < 5; i += 1) {
-      const station = stations[13 + i * 2];
-      const lift = station.halfThickness + 0.015;
-      const slot = add(
+    for (let i = 0; i < 8; i += 1) {
+      const t = 0.55 + i * 0.055;
+      const z = side * (23 + 60 * t);
+      const y = 0.6 - 6 * t * t;
+      const halfThickness = 1.3 - 0.15 * t;
+      const tilt = Math.atan((12 * t) / (60 * side));
+      const hole = add(
         group,
-        roundedBoxGeometry([2.0, 0.1, 4.6], 0.9, 2),
+        disc(1.15, 0.06, 20),
         dark,
-        [
-          0,
-          station.y + lift * Math.cos(station.tilt),
-          station.z + lift * Math.sin(station.tilt),
-        ],
+        [0, y + halfThickness * Math.cos(tilt) + 0.01, z + halfThickness * Math.sin(tilt)],
       );
-      slot.rotation.x = station.tilt;
+      hole.rotation.x = tilt;
     }
   }
 
   // The floating keeper that holds the tail down, on the short half just
   // behind the buckle.
   if (side === 1) {
-    const station = stations[18];
+    const t = 0.85;
+    const z = 23 + 60 * t;
+    const y = 0.6 - 6 * t * t;
+    const halfWidth = 10 - t;
+    const halfThickness = 1.3 - 0.15 * t;
+    const tilt = Math.atan((12 * t) / 60);
     const outer = shapeFromPoints(
-      roundedRectPoints(station.halfWidth * 2 + 1.6, station.halfThickness * 2 + 1.8, 1.2, 5),
+      roundedRectPoints(halfWidth * 2 + 1.6, halfThickness * 2 + 1.8, 1.1, 5),
     );
     outer.holes.push(
       shapeFromPoints(
-        roundedRectPoints(station.halfWidth * 2 + 0.2, station.halfThickness * 2 + 0.4, 0.9, 5),
+        roundedRectPoints(halfWidth * 2 + 0.2, halfThickness * 2 + 0.4, 0.8, 5),
         true,
       ),
     );
-    const keeper = add(group, extrudeXY(outer, 4.2), trim, [0, station.y, station.z]);
-    keeper.rotation.x = station.tilt;
+    const keeper = add(group, extrudeXY(outer, 4.2), watchRubber("#131417"), [0, y, z]);
+    keeper.rotation.x = tilt;
   }
 
   return settle(group, part);
@@ -438,8 +524,8 @@ export function buildWatchBuckle(part: Part): Group {
    */
   const buckle = new Group();
 
-  const outline = shapeFromPoints(roundedRectPoints(18.5, 13, 3, 8));
-  outline.holes.push(shapeFromPoints(roundedRectPoints(14, 8, 2.2, 6), true));
+  const outline = shapeFromPoints(roundedRectPoints(20, 14, 3, 8));
+  outline.holes.push(shapeFromPoints(roundedRectPoints(15, 9, 2.2, 6), true));
   const frame = new ExtrudeGeometry(outline, {
     depth: 1.1,
     bevelEnabled: true,
@@ -452,14 +538,16 @@ export function buildWatchBuckle(part: Part): Group {
   frame.rotateX(-Math.PI / 2);
   add(buckle, frame, frameMat);
 
-  // The hinge bar sits in the band's end, and the tang crosses the opening.
+  // The hinge bar sits in the band's end, a crossbar spans the opening, and
+  // the tang hooks through a hole.
   add(buckle, cylinderGeometry(0.42, 17, 24, 0, "x"), steel, [0, -0.2, -6.2]);
-  const tang = add(buckle, roundedBoxGeometry([0.7, 0.7, 8.2], 0.3, 2), steel, [0, -0.4, -1.5]);
+  add(buckle, cylinderGeometry(0.34, 18, 20, 0, "x"), frameMat, [0, -0.25, 0]);
+  const tang = add(buckle, roundedBoxGeometry([0.7, 0.7, 8.2], 0.3, 2), steel, [0, -0.3, -1.5]);
   tang.rotation.x = 0.06;
-  add(buckle, cylinderGeometry(0.34, 1.2, 12, 0, "z"), steel, [0, -0.72, 3.2]);
+  add(buckle, cylinderGeometry(0.34, 1.2, 12, 0, "z"), steel, [0, -0.62, 3.2]);
 
-  buckle.position.set(0, -15.6, 79.5);
-  buckle.rotation.x = 0.56;
+  buckle.position.set(0, -4.2, 84);
+  buckle.rotation.x = 0.197;
   group.add(buckle);
 
   return settle(group, part);
@@ -481,14 +569,13 @@ export function buildWatchCrystal(part: Part): Group {
    * physically right and actually clear.
    */
   const profile = [
-    new Vector2(0, 4.08),
-    new Vector2(17.3, 4.04),
-    new Vector2(18.5, 3.94),
-    new Vector2(19.0, 3.78),
-    new Vector2(19.3, 3.58),
-    new Vector2(19.35, 3.2),
-    new Vector2(19.25, 3.02),
-    new Vector2(18.7, 2.96),
+    new Vector2(0, 3.36),
+    new Vector2(9.0, 3.34),
+    new Vector2(14.0, 3.28),
+    new Vector2(17.0, 3.16),
+    new Vector2(18.3, 3.0),
+    new Vector2(18.75, 2.84),
+    new Vector2(18.9, 2.72),
   ];
   const mesh = add(group, new LatheGeometry(profile, 96), glass);
   mesh.castShadow = false;
@@ -502,7 +589,9 @@ export function buildWatchDisplay(part: Part): Group {
   const mat = surfaces();
   const ink = mat("plasticShell", "#07080a");
 
-  add(group, disc(18.6, 0.5), ink, [0, 2.54, 0]);
+  // The black panel sits under the texture: its top must stay below 2.62, or
+  // it covers the face and the dial reads as a blank disc.
+  add(group, disc(18.4, 0.34), ink, [0, 2.44, 0]); // 2.27..2.61
 
   /*
    * The face is Samsung's own analog watch face — the one the Watch 8 ships
@@ -524,7 +613,7 @@ export function buildWatchDisplay(part: Part): Group {
   });
   const face = new Mesh(new CircleGeometry(18.15, 96), faceMaterial);
   face.geometry.rotateX(-Math.PI / 2);
-  face.position.y = 2.82;
+  face.position.y = 2.62;
   group.add(face);
 
   const white = new MeshPhysicalMaterial({
@@ -558,8 +647,8 @@ export function buildWatchDisplay(part: Part): Group {
   };
 
   // Ten past ten: the hour hand at ten, the minute at two.
-  hand(10.1, 2.15, Math.PI / 3, white, 2.87);
-  hand(14.8, 1.4, -Math.PI / 3, white, 2.878);
+  hand(10.1, 2.15, Math.PI / 3, white, 2.65);
+  hand(14.8, 1.4, -Math.PI / 3, white, 2.658);
 
   /*
    * The seconds hand, a group of its own because it carries a diamond near its
@@ -567,7 +656,7 @@ export function buildWatchDisplay(part: Part): Group {
    * a Watch 8 face and not a generic analog dial.
    */
   const seconds = new Group();
-  seconds.position.y = 2.898;
+  seconds.position.y = 2.678;
   seconds.rotation.y = Math.PI;
   const needle = roundedBoxGeometry([0.4, 0.04, 15.6], 0.17, 2);
   needle.translate(0, 0, -7.8);
@@ -582,8 +671,8 @@ export function buildWatchDisplay(part: Part): Group {
   seconds.add(new Mesh(tail, orange));
   group.add(seconds);
 
-  add(group, disc(0.9, 0.05, 28), white, [0, 2.885, 0]);
-  add(group, disc(0.4, 0.03, 24), orange, [0, 2.91, 0]);
+  add(group, disc(0.9, 0.05, 28), white, [0, 2.665, 0]);
+  add(group, disc(0.4, 0.03, 24), orange, [0, 2.68, 0]);
 
   // The flex that folds down behind the panel to the board.
   add(group, roundedBoxGeometry([7, 0.12, 8], 0.2, 2), mat("polyimide"), [0, 2.45, -13.5]);
@@ -733,30 +822,27 @@ export function buildWatchBack(part: Part): Group {
   const metal = mat("steelBrushed", "#4f5358");
   const window = mat("sensorGlass");
 
-  /*
-   * Hard black plastic, as on the real watch — not a metal plate. The case's
-   * bottom taper closes onto it, so the seam is hidden under the case rather
-   * than left as a hairline for the inside to shine through.
-   */
-  add(group, squirclePlate(42.2, 44.4, 12.2, 1.2, 11), plastic, [0, -3.65, 0]);
+  // A circular hard-plastic back, with a central opening for the sensor pod.
+  const plate = shapeFromPoints(circlePoints(21.0, 128));
+  plate.holes.push(shapeFromPoints(circlePoints(10.5, 96), true));
+  add(group, extrudeFlat(plate, 1.3), plastic, [0, -3.65, 0]); // -3.0..-4.3
 
   // One fine groove around the plate; the real back is otherwise blank.
-  const ring = new TorusGeometry(19.2, 0.09, 6, 72);
+  const ring = new TorusGeometry(18.6, 0.08, 6, 96);
   ring.rotateX(Math.PI / 2);
-  add(group, ring, groove, [0, -4.26, 0]);
+  add(group, ring, groove, [0, -4.31, 0]);
 
   /*
-   * The BioActive pod: a black boss, a polished metal ring and a small dark
-   * window. It is deliberately much smaller than the plate: on the watch it is
-   * a disc under the sensor, not the whole back.
+   * The BioActive pod: a black boss, a polished metal collar and a dark window.
+   * The collar is the ECG electrode; the window is only as wide as the optics.
    */
-  const boss = shapeFromPoints(circlePoints(13, 64));
-  boss.holes.push(shapeFromPoints(circlePoints(11, 64), true));
-  add(group, extrudeFlat(boss, 0.55), plastic, [0, -4.5, 0]);
-  const collar = shapeFromPoints(circlePoints(11.1, 64));
-  collar.holes.push(shapeFromPoints(circlePoints(9.6, 64), true));
-  add(group, extrudeFlat(collar, 0.1), metal, [0, -4.7, 0]);
-  add(group, disc(9.7, 0.14), window, [0, -4.7, 0]);
+  const boss = shapeFromPoints(circlePoints(12.5, 96));
+  boss.holes.push(shapeFromPoints(circlePoints(10.5, 96), true));
+  add(group, extrudeFlat(boss, 0.9), plastic, [0, -4.75, 0]); // -4.3..-5.2
+  const collar = shapeFromPoints(circlePoints(11.8, 96));
+  collar.holes.push(shapeFromPoints(circlePoints(10.4, 96), true));
+  add(group, extrudeFlat(collar, 0.1), metal, [0, -5.18, 0]);
+  add(group, disc(10.45, 0.12), window, [0, -5.18, 0]); // bottom -5.24
 
   return settle(group, part);
 }
@@ -765,49 +851,69 @@ export function buildWatchCase(part: Part): Group {
   const group = new Group();
   const mat = surfaces();
   const metal = watchMetal();
-  const polish = mat("anodizedAluminium", "#5a5e64");
+  const polish = mat("anodizedAluminium", "#5f646b");
   const dark = mat("plasticShell", "#07080a");
 
   /*
-   * The mid-frame is a pebble: a short vertical wall between a wide, sloping
-   * top shoulder and a taper at the bottom. The shoulder is the piece that was
-   * missing before — without it the glass covered almost the whole plan and the
-   * watch read as a sheet of glass with a painted edge.
+   * A round cushion, not a square. The Watch 8's front is a circle; the extra
+   * millimetres in the published 46 mm length are the band tongues, not case
+   * corners. Getting this wrong is what made the earlier model look boxy.
    */
-  const outer = squircleShape(W, L, CORNER);
-  const inner = roundedRectPoints(W - 3.6, L - 3.6, CORNER - 1.8, 8);
-  outer.holes.push(shapeFromPoints(inner, true));
-  add(group, extrudeFlat(outer, 2.18 + 2.4), metal, [0, -0.11, 0]);
-  add(group, chamferLoft(W, L, CORNER, -2.4, 1.0, -3.15, 0.965), metal);
-  // A bright chamfer around the top edge: the line that separates the case's
-  // side from its shoulder in every product photo.
-  add(group, chamferLoft(W, L, CORNER, 2.18, 1.0, 2.28, 0.99), polish);
-  add(group, shoulderRing(20.15, 2.28, 2.56, 0.99), metal);
+  const outer = shapeFromPoints(circlePoints(21.85, 128));
+  outer.holes.push(shapeFromPoints(circlePoints(19.45, 128), true));
+  add(group, extrudeFlat(outer, 5.24), metal, [0, -0.38, 0]); // -3.0..2.24
 
-  // The black border between the active display and the polished ring. On the
-  // real watch this is the dark bezel you see under the glass, not bare metal.
-  const border = shapeFromPoints(circlePoints(19.4, 72));
-  border.holes.push(shapeFromPoints(circlePoints(18.85, 72), true));
-  add(group, extrudeFlat(border, 0.04), dark, [0, 2.52, 0]);
+  // The bezel is the top ring itself: wide, with a rounded outer edge and a
+  // broad flat top around the glass, not a thin raised collar.
+  const bezelProfile = [
+    new Vector2(18.95, 2.22),
+    new Vector2(18.95, 2.70),
+    new Vector2(19.25, 2.70),
+    new Vector2(20.55, 2.68),
+    new Vector2(21.28, 2.6),
+    new Vector2(21.65, 2.45),
+    new Vector2(21.85, 2.2),
+  ];
+  add(group, new LatheGeometry(bezelProfile, 128), metal);
 
-  // The raised polished ring the sapphire is bonded into. It stands 0.44 mm
-  // proud of the shoulder, which is the bright circle around the glass.
-  const bezel = shapeFromPoints(circlePoints(20.15, 72));
-  bezel.holes.push(shapeFromPoints(circlePoints(19.25, 72), true));
-  add(group, extrudeFlat(bezel, 0.44), polish, [0, 2.78, 0]);
+  // The bright line around the outer edge, as on the product shots.
+  const rim = new TorusGeometry(21.7, 0.11, 6, 128);
+  rim.rotateX(Math.PI / 2);
+  add(group, rim, polish, [0, 2.47, 0]);
+
+  // The black inner bezel under the glass.
+  const border = shapeFromPoints(circlePoints(19.0, 96));
+  border.holes.push(shapeFromPoints(circlePoints(18.3, 96), true));
+  add(group, extrudeFlat(border, 0.05), dark, [0, 2.6, 0]);
+
+  // The case closes in a short taper onto the plastic back.
+  const taper = [
+    new Vector2(21.85, -2.95),
+    new Vector2(21.4, -3.12),
+    new Vector2(21.0, -3.2),
+  ];
+  add(group, new LatheGeometry(taper, 128), metal);
 
   /*
-   * The key housings are part of the case: two raised oval pads on the right,
-   * with the pill caps sitting in them. That is what gives the buttons a body
-   * instead of leaving two tabs stuck to a flat wall.
+   * Two vertical pill keys, each in a raised oval housing with a dark recess.
+   * They run up and down the flank — the long axis is the band axis — and both
+   * housings are curved to the case, which is what keeps the ends seated.
    */
-  add(group, roundedBoxGeometry([3.0, 4.4, 8.2], 1.8, 6), metal, [20.8, 0.1, -5.4]);
-  add(group, roundedBoxGeometry([2.8, 4.2, 7.6], 1.7, 6), metal, [20.8, 0.1, 4.6]);
-  add(group, roundedBoxGeometry([1.2, 3.6, 6.6], 0.5, 3), dark, [21.4, 0.1, -5.4]);
-  add(group, roundedBoxGeometry([1.1, 3.4, 6.0], 0.45, 3), dark, [21.4, 0.1, 4.6]);
+  for (const [z, length] of [[-6.7, 10.2], [6.0, 9.4]] as const) {
+    addCaseCapsule(group, length + 1.3, 4.4, 1.1, 21.75, z, -0.3, metal);
+    addCaseCapsule(group, length + 0.55, 3.95, 0.6, 21.95, z, -0.3, dark);
+  }
 
-  // The antenna window in the side wall, opposite the keys.
-  add(group, roundedBoxGeometry([0.5, 2.2, 11], 0.2, 2), dark, [-21.75, 0.4, -1]);
+  // The microphone pinhole in the gap between the keys.
+  add(group, cylinderGeometry(0.45, 0.5, 16, 0, "x"), dark, [21.72, -0.3, -0.15]);
+
+  // Speaker grille: five holes in a vertical line on the left wall, over the
+  // driver at the 12 o'clock end.
+  for (let i = 0; i < 5; i += 1) {
+    const z = -15.9 + i * 1.75;
+    const x = Math.sqrt(21.85 * 21.85 - z * z);
+    add(group, cylinderGeometry(0.45, 0.3, 14, 0, "x"), dark, [-x + 0.02, 0.35, z]);
+  }
 
   return settle(group, part);
 }
@@ -818,15 +924,17 @@ export function buildWatchButtons(part: Part): Group {
   const metal = watchMetal("#34373c");
   const dark = mat("plasticShell", "#0b0c0d");
 
-  // Two low pill caps in the case's raised housings.
-  add(group, roundedBoxGeometry([2.4, 3.4, 6.0], 1.6, 6), metal, [21.65, 0.1, -5.4]);
-  add(group, roundedBoxGeometry([2.4, 3.2, 5.4], 1.5, 6), metal, [21.65, 0.1, 4.6]);
+  // Curved pill caps, seated in the case's recessed housings. The long axis is
+  // the band axis, and each cap follows the 43.7 mm flank.
+  for (const [z, length] of [[-6.7, 10.2], [6.0, 9.4]] as const) {
+    addCaseCapsule(group, length, 3.4, 1.3, 22.1, z, -0.3, metal);
+  }
 
   // The O-rings on the shafts, and the switch flex behind them.
-  for (const z of [-5.4, 4.6]) {
-    add(group, cylinderGeometry(1.3, 0.5, 20, 0, "x"), mat("rubber", "#0c0d0e"), [20.4, 0.0, z]);
+  for (const z of [-6.7, 6.0]) {
+    add(group, cylinderGeometry(1.3, 0.5, 20, 0, "x"), mat("rubber", "#0c0d0e"), [20.4, -0.3, z]);
   }
-  add(group, roundedBoxGeometry([0.15, 3.6, 13.5], 0.06, 2), mat("polyimide"), [19.0, 0.0, -1]);
+  add(group, roundedBoxGeometry([0.15, 3.4, 16], 0.06, 2), mat("polyimide"), [19.0, -0.3, -0.35]);
 
   return settle(group, part);
 }
