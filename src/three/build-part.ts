@@ -69,9 +69,11 @@ export function superellipsePoints(
     const xn = Math.pow(Math.abs(cs), exp);
     const yn = Math.pow(Math.abs(sn), exp);
     const denom = Math.pow(xn + yn, 1 / exp);
+    // Both signs matter: without them the loop traces the first quadrant four
+    // times and every section collapses into a quarter arc.
     out.push([
-      signX * a * xn / Math.max(1e-6, denom),
-      signY * b * yn / Math.max(1e-6, denom),
+      signX * a * Math.sign(cs) * xn / Math.max(1e-6, denom),
+      signY * b * Math.sign(sn) * yn / Math.max(1e-6, denom),
     ]);
   }
   return out;

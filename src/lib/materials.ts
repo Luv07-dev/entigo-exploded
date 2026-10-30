@@ -363,11 +363,11 @@ export const MATERIALS: Record<MaterialId, MaterialSpec> = {
   sapphireGlass: {
     label: "Sapphire crystal",
     note: "2.5D, anti-reflective coated",
-    color: "#0b0e13",
+    color: "#151922",
     metalness: 0,
     roughness: 0.05,
     transparent: true,
-    opacity: 0.5,
+    opacity: 0.24,
     clearcoat: 1,
     clearcoatRoughness: 0.02,
     envMapIntensity: 1.7,
