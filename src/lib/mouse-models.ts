@@ -749,25 +749,34 @@ function buildParts(meta: MouseModelMeta, kind: DeviceKind = "mouse"): Part[] {
     .map((entry) => entry.index);
   const rank = new Map(order.map((index, step) => [index, step + 1]));
 
-  return meta.parts.map((part, index) => {
-    const copy = copyFor(part.name, kind);
-    return {
-      id: `p${index}`,
-      name: part.name,
-      spec: part.group,
-      material: copy.material,
-      materialUse: copy.use,
-      summary: copy.summary,
-      detail: copy.detail,
-      connectsTo: copy.connects,
-      ...faultForPart(part.name, kind),
-      features: copy.features,
-      position: [0, 0, 0],
-      explode: [part.off[0], part.off[1], part.off[2]],
-      teardownOrder: rank.get(index) ?? index + 1,
-      shape: { kind: "box", size: [1, 1, 1] },
-    };
-  });
+  return meta.parts
+    // A printed marking belongs to the surface it is printed on. The scan
+    // carries the Buds lid's wordmark as a mesh of its own, but it is not a
+    // teardown part: the viewer attaches it to the lid, so it stays out of this
+    // list. The entry is kept in the meta (its index lines up with the scan's
+    // meshes one-to-one) and dropped only here, after the id has been taken
+    // from that index, so every remaining part still addresses its own mesh.
+    .map((part, index) => ({ part, index }))
+    .filter(({ part }) => !/wordmark/i.test(part.name))
+    .map(({ part, index }) => {
+      const copy = copyFor(part.name, kind);
+      return {
+        id: `p${index}`,
+        name: part.name,
+        spec: part.group,
+        material: copy.material,
+        materialUse: copy.use,
+        summary: copy.summary,
+        detail: copy.detail,
+        connectsTo: copy.connects,
+        ...faultForPart(part.name, kind),
+        features: copy.features,
+        position: [0, 0, 0],
+        explode: [part.off[0], part.off[1], part.off[2]],
+        teardownOrder: rank.get(index) ?? index + 1,
+        shape: { kind: "box", size: [1, 1, 1] },
+      };
+    });
 }
 
 function buildDevice(info: MouseInfo): Device {

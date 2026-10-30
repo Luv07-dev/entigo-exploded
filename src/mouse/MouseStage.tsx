@@ -97,9 +97,15 @@ const SCAN_GEOMETRY_FIXES: Record<string, Record<string, [number, number]>> = {
  * latch magnets are baked beside the hinge; the latch they meet is at the front
  * of the case, so the whole pair moves to the front edge of the lid. Their
  * explode vector and the lid's opening rotation travel with them.
+ *
+ * The pair also drops 2.25 mm: the lid dives towards its front lip, so a block
+ * left at the height it was scanned at broke the top surface just behind the
+ * front edge — two rectangles showing through the outside of the case. A ray
+ * cast from every vertex in fourteen directions now meets the lid shell first,
+ * so the magnets sit buried in the lid's front wall instead of proud of it.
  */
 const SCAN_PART_SHIFTS: Record<string, Record<string, [number, number, number]>> = {
-  buds: { "Lid magnets": [0, 0, 38] },
+  buds: { "Lid magnets": [0, -2.25, 38] },
 };
 
 function applyScanMaterials(viewer: EntigoMouseViewer, file: string) {

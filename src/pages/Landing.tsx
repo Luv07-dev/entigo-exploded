@@ -117,7 +117,7 @@ const HERO_STORIES: Record<string, HeroStory> = {
       {
         label: "Everything",
         title: "Thirty parts, one of them a coil.",
-        body: "The case carries a wireless charging coil on a ferrite sheet, a 472 mAh cell, its own board and a USB-C port. The teardown runs from the wordmark on the lid down to the base.",
+        body: "The case carries a wireless charging coil on a ferrite sheet, a 472 mAh cell, its own board and a USB-C port. The teardown runs from the lid down to the base.",
       },
     ],
   },

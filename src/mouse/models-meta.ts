@@ -271,6 +271,9 @@ export const MOUSE_MODEL_META: Record<MouseModelMeta["file"], MouseModelMeta> = 
       { name: "Hinge knuckles", group: "hinge", off: [0.00, 110.67, 0.00] },
       { name: "Lid magnets", group: "cradle", off: [0.00, 118.08, 0.00] },
       { name: "Lid", group: "shell", off: [0.00, 118.08, 0.00] },
+      // Kept only so these indices line up with the scan's meshes one-to-one:
+      // the viewer attaches the wordmark to the lid as a printed detail and
+      // buildParts drops it from the part list, so it is never a selectable part.
       { name: "Samsung wordmark", group: "shell", off: [0.00, 123.08, 0.00] },
       { name: "USB-C receptacle", group: "port", off: [0.00, 0.00, -17.00] },
       { name: "USB-C tongue", group: "port", off: [0.00, 0.00, -17.00] },

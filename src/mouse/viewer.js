@@ -164,6 +164,26 @@ class EntigoMouseViewer{
     }
     // A lid that swings open: the model names the parts that ride the lid and the hinge axis they turn on.
     this.openCfg=model.open||null;for(const q of this.parts)q.opens=!!(this.openCfg&&this.openCfg.parts.includes(q.name));
+    // A printed marking is not a part of its own. The Buds scan ships the
+    // SAMSUNG wordmark as a teardown part — listed, pickable, with an explode
+    // vector five millimetres longer than the lid's, so it drifted off the
+    // surface it is printed on. Attach it to its host instead: same mesh, same
+    // material and position, but a detail now — out of the part list, not
+    // pickable, and it travels with the lid through explode, hide, isolate and
+    // the opening rotation rather than exploring separately.
+    for(const p of this.parts){
+      if(p.detail||!/wordmark/i.test(p.name)||!p.box)continue;
+      // The nearest surface wins: a mark sits on its own host, so the smallest
+      // box-to-box gap identifies it without hard-coding a part name.
+      let host=null,best=Infinity;
+      for(const other of this.parts){
+        if(other===p||other.detail||!other.box)continue;
+        let g=0;for(let k=0;k<3;k++)g+=Math.max(0,other.box.min[k]-p.box.max[k],p.box.min[k]-other.box.max[k])**2;
+        g=Math.sqrt(g);if(g<best){best=g;host=other}
+      }
+      if(!host)continue;
+      p.detail=true;p.follows=host.name;p.off=host.off;p.delay=host.delay;p.opens=host.opens;
+    }
     // A pressed button or an unplugged cable belongs to the model, so a new
     // model starts with no gesture attached — the host configures its own.
     this.pressCfg=null;this._pressParts=null;this.pressT=0;
