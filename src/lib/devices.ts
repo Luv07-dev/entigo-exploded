@@ -1,6 +1,7 @@
 import { PENDRIVE_DEVICES } from "./pendrive";
 import { DRIVE_FAULTS } from "./faults";
 import { HDB630 } from "./headphone";
+import { GALAXY_WATCH_8 } from "./watch";
 import { MOUSE_MODEL_DEVICES } from "./mouse-models";
 import { USB_A_PLUG, USB_A_PLUG_TONGUE_DROP, usbAPlugContacts, usbAPlugShell, usbAPlugTongue } from "./usb-a-plug";
 import type { MaterialId } from "./materials";
@@ -610,7 +611,7 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
     label: "Smartwatch",
     blurb:
       "A display, a battery and a heart-rate sensor in a sealed case, with a strap that is meant to come off.",
-    partCount: "13 parts",
+    partCount: "16 parts",
   },
   {
     id: "webcam",
@@ -1049,16 +1050,6 @@ const COMING_SOON: Device[] = [
       { label: "focus", value: "sticks + rumble" },
     ],
   ),
-  comingSoon(
-    "smartwatch",
-    "Smartwatch",
-    "smartwatch",
-    "A display, a battery and a sensor stack under one sheet of glass.",
-    [
-      { label: "parts", value: "13 planned" },
-      { label: "focus", value: "display + sensor" },
-    ],
-  ),
 ];
 
 export const DEVICE_LIBRARY: DeviceLibrary = {
@@ -1078,6 +1069,7 @@ export const DEVICE_LIBRARY: DeviceLibrary = {
     ...PENDRIVE_DEVICES,
     ...MOUSE_MODEL_DEVICES,
     HDB630,
+    GALAXY_WATCH_8,
     ...COMING_SOON,
   ],
 };

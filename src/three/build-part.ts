@@ -4,6 +4,7 @@ import { createMaterial, type MaterialId, type MaterialMaps } from "@/lib/materi
 import { MOUSE_BUILDERS } from "./mouse-parts";
 import { HEADSET_BUILDERS } from "./headset-parts";
 import { HDB630_BUILDERS } from "./headphone-parts";
+import { WATCH_BUILDERS } from "./watch-parts";
 import type { Device, Part, PartShape } from "@/lib/devices";
 import {
   PCB_FACE_HEIGHT,
@@ -2292,6 +2293,7 @@ export function at(m: Mesh, x: number, y: number, z: number): Mesh {
  */
 const DEVICE_BUILDERS: Record<string, Record<string, (part: Part, device: Device) => Group>> = {
   "headphone-hdb630": HDB630_BUILDERS,
+  "watch-galaxy-8": WATCH_BUILDERS,
 };
 
 export function buildPart(part: Part, device: Device): Group {

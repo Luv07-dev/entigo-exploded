@@ -49,7 +49,9 @@ export type MaterialId =
   | "leatherette"
   | "acousticWeave"
   | "mylar"
-  | "neodymium";
+  | "neodymium"
+  | "sapphireGlass"
+  | "anodizedAluminium";
 
 /** Maps generated for a part, attached at build time. */
 export interface MaterialMaps {
@@ -349,6 +351,40 @@ export const MATERIALS: Record<MaterialId, MaterialSpec> = {
     clearcoatRoughness: 0.18,
     sheen: 0.4,
     sheenRoughness: 0.5,
+  },
+  /*
+   * A watch crystal is the one transparent part in the library that is seen
+   * straight through: the dial is a few tenths of a millimetre behind it, so a
+   * milky transmission would hide the thing the glass exists to protect. It is
+   * kept in the transparent pass with a low opacity and a hard clearcoat, which
+   * is what a polished sapphire actually reflects — the surface, not the body.
+   */
+  sapphireGlass: {
+    label: "Sapphire crystal",
+    note: "2.5D, anti-reflective coated",
+    color: "#0b0e13",
+    metalness: 0,
+    roughness: 0.05,
+    transparent: true,
+    opacity: 0.5,
+    clearcoat: 1,
+    clearcoatRoughness: 0.02,
+    envMapIntensity: 1.7,
+  },
+  /*
+   * Bead-blasted then anodized: aluminium is a metal, but the oxide layer takes
+   * the shine off it. High metalness with a mid roughness and a thin clearcoat
+   * gives the soft, even sheen of a watch case rather than a chrome bumper.
+   */
+  anodizedAluminium: {
+    label: "Anodized aluminium",
+    note: "6000-series, bead-blasted",
+    color: "#3c3f44",
+    metalness: 0.86,
+    roughness: 0.4,
+    clearcoat: 0.28,
+    clearcoatRoughness: 0.42,
+    envMapIntensity: 1.15,
   },
   neodymium: {
     label: "Neodymium magnet",

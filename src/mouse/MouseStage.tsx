@@ -98,14 +98,15 @@ const SCAN_GEOMETRY_FIXES: Record<string, Record<string, [number, number]>> = {
  * of the case, so the whole pair moves to the front edge of the lid. Their
  * explode vector and the lid's opening rotation travel with them.
  *
- * The pair also drops 2.25 mm: the lid dives towards its front lip, so a block
+ * The pair also drops 4 mm: the lid dives towards its front lip, so a block
  * left at the height it was scanned at broke the top surface just behind the
- * front edge — two rectangles showing through the outside of the case. A ray
- * cast from every vertex in fourteen directions now meets the lid shell first,
- * so the magnets sit buried in the lid's front wall instead of proud of it.
+ * front edge — two rectangles showing through the outside of the case. Four
+ * millimetres is past the lid's inner skin, not just under the paint: the
+ * magnets hang inside the lid's cavity where nothing can catch a highlight on
+ * them, and they still travel with the lid when it opens.
  */
 const SCAN_PART_SHIFTS: Record<string, Record<string, [number, number, number]>> = {
-  buds: { "Lid magnets": [0, -2.25, 38] },
+  buds: { "Lid magnets": [0, -4, 38] },
 };
 
 function applyScanMaterials(viewer: EntigoMouseViewer, file: string) {
