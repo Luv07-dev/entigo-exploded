@@ -41,7 +41,7 @@ const WATCH: Part[] = [
     materialUse: "Fluoroelastomer, moulded over a fabric core",
     summary: "The 12 o'clock half of the band, and the half you pull through the buckle.",
     detail:
-      "A single moulding with a slight taper: 20 mm at the lug, 14 mm at the tail, and a rounded edge so it does not cut into the wrist. It is fluoroelastomer rather than silicone because it has to resist sweat and sunscreen without going tacky. The five holes are punched, not moulded, which leaves a clean edge and lets the buckle's tang sit all the way through. A moulded keeper near the lug stops the tail flapping.",
+      "A single moulding with a slight taper: 20 mm at the lug, 14 mm at the tail, and a rounded edge so it does not cut into the wrist. It is fluoroelastomer rather than silicone because it has to resist sweat and sunscreen without going tacky. The five holes are punched, not moulded, which leaves a clean edge and lets the buckle's tang sit all the way through.",
     connectsTo:
       "Slides onto the 12 o'clock lugs on a quick-release spring bar. Touches nothing electrical; the antenna sits in the case, not the band.",
     features: ["20 mm lug", "punched holes", "tapered tail", "moulded keeper"],
@@ -61,7 +61,7 @@ const WATCH: Part[] = [
     materialUse: "Fluoroelastomer, moulded over a fabric core",
     summary: "The 6 o'clock half, and the half the buckle is pinned to.",
     detail:
-      "The same moulding as the upper band, minus the holes, with a slot at the end for the buckle's hinge bar. Its tail is cut square rather than tapered because it never has to pass through anything. The inside is textured with a shallow diamond pattern: that is not decoration, it is what stops a wet band sliding around on the wrist.",
+      "The same moulding as the upper band, minus the holes, with a slot at the end for the buckle's hinge bar. Its tail is cut square rather than tapered because it never has to pass through anything, and a moulded keeper near the buckle holds the tail flat. The inside is textured with a shallow diamond pattern: that is not decoration, it is what stops a wet band sliding around on the wrist.",
     connectsTo:
       "Slides onto the 6 o'clock lugs on its own spring bar. The buckle is pinned through the slot at its far end.",
     features: ["20 mm lug", "hinge slot", "textured underside", "spring bar"],
@@ -75,16 +75,16 @@ const WATCH: Part[] = [
   {
     id: "w8-buckle",
     name: "Buckle",
-    spec: "Stainless steel · 20 mm · pin and frame",
-    material: "steelBrushed",
-    tint: "#8a8d92",
-    materialUse: "Stamped 304 stainless, brushed",
+    spec: "Anodized aluminium · 20 mm · pin and frame",
+    material: "anodizedAluminium",
+    tint: "#313338",
+    materialUse: "Machined aluminium frame with a stainless tang",
     summary: "The frame and pin that hold the band at the size you set.",
     detail:
-      "A folded stainless frame with a separate hinge bar, a tang and a spring-loaded keeper. The tang is what carries the load: it passes through one of the punched holes and the frame takes the rest of the pull across the full width of the band. The hinge bar is the part that wears, which is why it is a removable pin rather than a rivet.",
+      "A machined aluminium frame with a separate hinge bar and a steel tang. The tang is what carries the load: it passes through one of the punched holes and the frame takes the rest of the pull across the full width of the band. The hinge bar is the part that wears, which is why it is a removable pin rather than a rivet.",
     connectsTo:
       "The hinge bar runs through the lower strap's end slot; the tang passes through a hole in the upper strap.",
-    features: ["folded frame", "hinge bar", "tang", "brushed finish"],
+    features: ["rounded frame", "hinge bar", "tang", "anodized finish"],
     failure: "The hinge bar walks out and the buckle drops off the end of the band.",
     check: "Push the hinge bar sideways: any movement means the frame's ears have opened.",
     position: [0, -7, 79],
@@ -106,7 +106,7 @@ const WATCH: Part[] = [
     features: ["synthetic sapphire", "2.5D edge", "AR coating", "adhesive bead"],
     failure: "A hard knock chips the 2.5D edge, and the chip becomes a crack across the dial.",
     check: "Look along the rim at a low angle: a bright line at the edge is a chip, not a reflection.",
-    position: [0, 3.35, 0],
+    position: [0, 3.44, 0],
     explode: [0, 66, 0],
     teardownOrder: 4,
     shape: { kind: "cylinder", radius: 20.4, height: 0.9 },
@@ -212,22 +212,22 @@ const WATCH: Part[] = [
   {
     id: "w8-back",
     name: "Back cover",
-    spec: "Aluminium + polymer · 41.4 × 40.6 mm · 0.9 mm",
+    spec: "Aluminium + polymer · 42.2 × 41.2 mm · 0.9 mm",
     material: "anodizedAluminium",
     tint: "#2b2d31",
     materialUse: "Anodized aluminium plate with a polymer sensor window",
     summary: "The sealed back of the case, and the surface that touches your skin.",
     detail:
-      "A single plate with a raised boss in the middle for the sensor and four small pads around it. The plate is the watch's second water seal, pressed onto a rubber gasket with four screws, and it is also the electrode for the ECG: the aluminium is part of the circuit, not just the lid. The polymer window in the boss lets the optical sensor's light through and is the only part of the back that is not metal.",
+      "A single plate with a raised boss in the middle for the sensor and two body-composition pads set into its face. The plate is the watch's second water seal, pressed onto a rubber gasket with four screws, and it is also the electrode for the ECG: the aluminium is part of the circuit, not just the lid. The polymer window in the boss lets the optical sensor's light through and is the only part of the back that is not metal.",
     connectsTo:
       "Screwed to the mid-frame over a gasket. The sensor sits inside its boss, and the coil and its magnet press against its inner face.",
     features: ["screwed seal", "sensor boss", "ECG electrode", "polymer window"],
     failure: "The gasket flattens and the watch fogs after a swim.",
     check: "Look for a water line under the crystal after a swim: that is the gasket, not the glass.",
-    position: [0, -4.1, 0],
+    position: [0, -3.5, 0],
     explode: [0, -48, 0],
     teardownOrder: 10,
-    shape: { kind: "plate", size: [41.4, 40.6], thickness: 0.9, corner: 11.5 },
+    shape: { kind: "plate", size: [42.2, 41.2], thickness: 0.9, corner: 12.2 },
   },
   {
     id: "w8-buttons",
@@ -323,10 +323,10 @@ const WATCH: Part[] = [
     features: ["copper loop", "polyimide carrier", "matching network", "13.56 MHz"],
     failure: "A creased loop detunes and contactless payment stops working at a distance.",
     check: "Tap a known tag: a payment that only works touching the reader is a detuned loop.",
-    position: [0, -2.76, -4],
+    position: [0, -2.76, -3],
     explode: [0, -16, -34],
     teardownOrder: 15,
-    shape: { kind: "plate", size: [38, 36], thickness: 0.3, corner: 10 },
+    shape: { kind: "plate", size: [36, 34], thickness: 0.3, corner: 9.5 },
   },
   {
     id: "w8-case",

@@ -51,7 +51,8 @@ export type MaterialId =
   | "mylar"
   | "neodymium"
   | "sapphireGlass"
-  | "anodizedAluminium";
+  | "anodizedAluminium"
+  | "sensorGlass";
 
 /** Maps generated for a part, attached at build time. */
 export interface MaterialMaps {
@@ -376,6 +377,25 @@ export const MATERIALS: Record<MaterialId, MaterialSpec> = {
    * the shine off it. High metalness with a mid roughness and a thin clearcoat
    * gives the soft, even sheen of a watch case rather than a chrome bumper.
    */
+  /*
+   * The window over a watch's optical sensor: dark, almost black, but glass.
+   * It has to pass the sensor's light both ways and still read as a sealed
+   * surface from the outside, which is why it is much darker and rougher than
+   * the crystal — a mirror there would show your fingerprint instead of the
+   * pod.
+   */
+  sensorGlass: {
+    label: "Sensor window glass",
+    note: "chemically strengthened, AR coated",
+    color: "#07100c",
+    metalness: 0,
+    roughness: 0.14,
+    transparent: true,
+    opacity: 0.92,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.08,
+    envMapIntensity: 1.2,
+  },
   anodizedAluminium: {
     label: "Anodized aluminium",
     note: "6000-series, bead-blasted",
