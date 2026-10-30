@@ -41,7 +41,7 @@ const WATCH: Part[] = [
     materialUse: "Silicone, moulded over a fabric core",
     summary: "The 12 o'clock half of the band, and the half you pull through the buckle.",
     detail:
-      "A single silicone moulding with a slight taper: 20 mm at the connector, 14 mm at the tail, and a rounded edge so it does not cut into the wrist. It does not hang from a spring bar: the rigid Dynamic Lug connector on its end slides into the case and locks with a button press, which is why there are no lugs on the outside. The eight round holes are punched, not moulded, which leaves a clean edge and lets the buckle's tang sit all the way through.",
+      "A single silicone moulding with a slight taper: 20 mm at the connector, 18 mm at the tail, and a rounded edge so it does not cut into the wrist. It does not hang from a spring bar: the rigid Dynamic Lug connector on its end slides 4 mm into a channel under the case and locks with a button press, which is why there are no lugs on the outside. The connector sits below the case's mid-plane, so the band leaves under the case edge and turns down towards the wrist instead of sticking straight out. The eight round holes are punched, not moulded, which leaves a clean edge and lets the buckle's tang sit all the way through.",
     connectsTo:
       "Its connector slides into the 12 o'clock channel on the case and locks with the band button. There is no spring bar; the case's channel is part of the water seal.",
     features: ["Dynamic Lug", "quick-release catch", "round holes", "tapered tail"],
@@ -87,7 +87,7 @@ const WATCH: Part[] = [
     features: ["rounded frame", "hinge bar", "tang", "anodized finish"],
     failure: "The hinge bar walks out and the buckle drops off the end of the band.",
     check: "Push the hinge bar sideways: any movement means the frame's ears have opened.",
-    position: [0, -4.2, 84],
+    position: [0, -4.55, 84],
     explode: [0, -14, 26],
     teardownOrder: 3,
     shape: { kind: "box", size: [20, 9, 16] },
@@ -331,21 +331,21 @@ const WATCH: Part[] = [
   {
     id: "w8-case",
     name: "Mid-frame",
-    spec: "Anodized aluminium · Ø43.7 × 5.9 mm (46.0 over the band tongues)",
+    spec: "Anodized aluminium · 43.7 × 46.0 × 5.9 mm cushion",
     material: "anodizedAluminium",
     materialUse: "Machined 6000-series aluminium, bead-blasted and anodized",
     summary: "The one piece every other part is mounted to and sealed against.",
     detail:
-      "A single machined block, not a shell snapped together: the round cushion body, the two Dynamic Lug openings at 12 and 6, the button housings and the speaker grille are all cut into it, and both the crystal and the back cover are bonded to its two faces. The case itself is a 43.7 mm circle — the published 46 mm is the length over the band tongues, not a square outline. There are no projecting lugs; the band's flat tongue slides into the case, which is what keeps the watch close to the wrist.",
+      "A single machined block, not a shell snapped together: the cushion body, the two Dynamic Lug openings at 12 and 6, the button housings and the speaker grille are all cut into it, and both the crystal and the back cover are bonded to its two faces. The 43.7 mm is across the flats: the plan is a cushion, not a circle, with four softly flattened sides and corners that stand slightly fuller than a circle, and the two band decks carry the 46 mm length. There are no spring bars; each band's flat tongue slides 4 mm into a channel under a deck and clips shut, which is what keeps the watch close to the wrist.",
     connectsTo:
       "The crystal is bonded under the bezel, the back cover is bonded under its taper, and the board, battery, coil and both band tongues all mount to it.",
-    features: ["round cushion", "Dynamic Lug openings", "speaker grille", "5ATM seal"],
+    features: ["cushion case", "Dynamic Lug channels", "speaker grille", "5ATM seal"],
     failure: "A dropped watch dents the case edge and the band tongue no longer seats squarely.",
     check: "Fit a new band and pull: movement at the case means the tongue or its catch has worn.",
     position: [0, -0.38, 0],
     explode: [0, -14, 0],
     teardownOrder: 16,
-    shape: { kind: "cylinder", radius: 21.85, height: 5.9 },
+    shape: { kind: "plate", size: [43.7, 46.0], thickness: 5.9, corner: 13 },
   },
 ];
 
