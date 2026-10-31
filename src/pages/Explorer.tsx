@@ -1603,7 +1603,7 @@ export default function Explorer() {
             *
             * The gesture is not an animation played at the visitor. It moves
             * parts the model keeps separate — the click plate, the cable plug,
-            * the headband sliders, the case lid — and springs back when the
+            * the case lid — and springs back when the
             * action is momentary, so the object answers the pointer rather than
             * performing beside it.
             */}
