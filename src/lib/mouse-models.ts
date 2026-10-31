@@ -161,6 +161,22 @@ const MOUSE_INFO: MouseInfo[] = [
       { label: "wired input", value: "3.5 mm" },
     ],
   },
+  {
+    id: "headset-qc35",
+    category: "headset",
+    file: "bose",
+    name: "Bose QuietComfort 35",
+    tagline: "Two cups, one battery, a spring-steel band.",
+    description:
+      "A wireless noise-cancelling over-ear headset in black. Pull it apart to see the cushions, the speaker cover and 40 mm driver in each cup, the battery in one cup and the main board in the other, and the steel core and wiring inside the headband.",
+    specs: [
+      { label: "connection", value: "Bluetooth" },
+      { label: "driver", value: "40 mm" },
+      { label: "battery", value: "495 mAh" },
+      { label: "charging", value: "Micro-USB" },
+      { label: "wired input", value: "2.5 mm" },
+    ],
+  },
 ];
 
 /* -------------------------------------------------------------------------- */
@@ -574,6 +590,40 @@ const COPY: Array<[RegExp, Copy]> = [
 /* -------------------------------------------------------------------------- */
 
 const AUDIO_COPY: Array<[RegExp, Copy]> = [
+  [/headband outer cover/i, { material: "plasticShell", use: "Moulded plastic with a soft-touch finish.", summary: "The visible top of the headband.",
+    detail: "A curved cover that gives the band its shape and carries the brand. It is the part you see and hold; the strength comes from the steel core under it.", connects: "Clips over the steel core and the padding." }],
+  [/spring steel core/i, { material: "steelBrushed", use: "Flat spring steel.", summary: "The springy strip that sets the clamping force.",
+    detail: "A thin steel band runs through the headband and bends when you put the headset on. Its spring is what holds the cups against your ears, and it is why the band keeps its shape for years.", connects: "Runs from one slider arm to the other, under the cover." }],
+  [/headband rivets|hinge screws/i, { material: "steelBrushed", use: "Small steel fasteners.", summary: "Hold the band and the pivots together.",
+    detail: "Tiny rivets and hex screws that pin the hinge parts and the band cover. They are the first things to work loose if the headset is bent or dropped.", connects: "Through the hinge barrels and the band ends." }],
+  [/hinge pins/i, { material: "steelBrushed", use: "Steel pins in plastic barrels.", summary: "The pivot each cup swings on.",
+    detail: "A short pin through a barrel lets the cup tilt so it can sit flat on your ear. It is the part that wears most with daily use.", connects: "Joins the slider arm to the cup's fork arm." }],
+  [/bose logo/i, { material: "steelBrushed", use: "Metal lettering.", summary: "The brand name on the outside of each cup.",
+    detail: "Raised letters on the cup's back. They do no work, and they are the first thing to scratch.", connects: "Sits in a recess on the cup shell." }],
+  [/cup fork arm/i, { material: "plasticBody", use: "Moulded plastic arm.", summary: "The arm that holds each cup to the headband.",
+    detail: "A curved arm wraps around the back of the cup and ends in the pivot. The perforated pattern saves weight without losing stiffness.", connects: "Pivots on the cup and slides in the headband." }],
+  [/cushion mounting ring/i, { material: "plasticBody", use: "Moulded plastic ring.", summary: "The ring the ear cushion clips onto.",
+    detail: "A stiff oval frame around the speaker opening. The cushion snaps onto it, which is how worn cushions are replaced without tools.", connects: "Fixed to the cup shell; the cushion clips over it." }],
+  [/noise-cancelling microphone/i, { material: "epoxy", use: "MEMS microphone in a rubber boot.", summary: "Listens to outside noise so it can be cancelled.",
+    detail: "A tiny microphone in each cup picks up the sound around you. The board makes the opposite wave and plays it through the driver, so the two cancel. The rubber boot keeps the cup's own sound out of it.", connects: "Soldered to the board, under a small hole in the cup." }],
+  [/micro-usb (socket|port)/i, { material: "steelBrushed", use: "Steel shell with gold contacts.", summary: "The charging port.",
+    detail: "A micro-USB socket takes the charging cable. It carries the charge current to the battery, and it is soldered to the board, so a bent port is a board repair.", connects: "Soldered to the board, behind the opening in the cup." }],
+  [/2\.5 mm jack/i, { material: "steelBrushed", use: "Metal socket.", summary: "The wired audio input.",
+    detail: "A small 2.5 mm socket for the supplied cable. Plugging in lets the headset play with a flat battery.", connects: "Soldered to the board, behind the opening in the cup." }],
+  [/button flex board|^left pcb$/i, { material: "solderMask", use: "Glass-fibre or flexible circuit board.", summary: "A small board that carries the buttons or the left cup's parts.",
+    detail: "The cup that holds no battery has a smaller board. It joins the microphone, the speaker and the buttons to the main board through the headband wire.", connects: "Wired to the main board through the headband." }],
+  [/bluetooth antenna/i, { material: "copper", use: "Printed copper trace.", summary: "The antenna for the Bluetooth link.",
+    detail: "A curved copper trace follows the inside of the cup. Its shape and place set the range, which is why it sits near the outer edge, away from the battery.", connects: "Soldered to the main board." }],
+  [/action button switch/i, { material: "steelBrushed", use: "Tactile switch.", summary: "The switch under the Action button.",
+    detail: "A small metal-dome switch. Pressing the button presses it, and the chip reads the press as a noise-cancelling or voice-assistant command.", connects: "Soldered to the left board, under the button." }],
+  [/control bezel|action button bezel/i, { material: "plasticBody", use: "Moulded plastic frame.", summary: "The frame around the buttons.",
+    detail: "A recessed bezel guides the buttons and keeps dirt out of the opening in the cup.", connects: "Clips into the opening in the cup shell." }],
+  [/power and bluetooth slider/i, { material: "plasticBody", use: "Plastic slider with a metal contact.", summary: "The switch that turns the headset on and starts pairing.",
+    detail: "Sliding it one way powers the headset on, and further to hold it for Bluetooth pairing. It moves a contact on the board.", connects: "Rides in the control bezel, over the board's switch." }],
+  [/^action button$/i, { material: "plasticBody", use: "Plastic button cap.", summary: "The button for noise cancelling or the voice assistant.",
+    detail: "A single button on the left cup that you press to change noise-cancelling levels or call the assistant.", connects: "Sits in the action button bezel, over its switch." }],
+  [/battery, 495 mah/i, { material: "metalShell", use: "Lithium-polymer pouch cell.", summary: "Stores charge for the headset.",
+    detail: "A flat pouch cell, about 495 mAh, sits in one cup and runs the whole headset. It is soldered to the board, so replacing it is a repair job.", connects: "Soldered to the board and held in the cup." }],
   [/wordmark|logo plate/i, { material: "plasticShell", use: "Printed or inlaid trim.", summary: "The brand mark on the outside.",
     detail: "A thin inlay or print that carries the logo. It does no work, so it is the first thing to wear off.", connects: "Sits flush in a recess of the shell." }],
   [/wireless charging ferrite/i, { material: "ceramic", use: "Sintered ferrite sheet.", summary: "A thin magnetic sheet behind the charging coil.",
@@ -829,6 +879,9 @@ export async function loadMouseModelData(file: MouseFile): Promise<void> {
       break;
     case "jbl":
       await import("@/mouse/models/jbl.js");
+      break;
+    case "bose":
+      await import("@/mouse/models/bose.js");
       break;
   }
 }

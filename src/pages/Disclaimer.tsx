@@ -41,9 +41,9 @@ export default function DisclaimerPage() {
           title: "Model credits",
           body: (
             <p>
-              The outer shapes of three models start from 3D scans published on
+              The outer shapes of four models start from 3D scans published on
               Sketchfab under CC BY 4.0: “Samsung Galaxy Buds Live” by DatSketch,
-              “JBL Tune 720BT” by polyman, and “headphones” by Azzzzzik. The
+              “JBL Tune 720BT” by polyman, “headphones” by Azzzzzik, and “BOSE QC35 wireless headphone high poly” by ChristyHsu. The
               interiors were built for Entigo from published teardowns. Entigo is
               not endorsed by the authors.
             </p>
