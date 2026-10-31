@@ -110,6 +110,13 @@ const BY_MODEL: Record<string, GestureSpec> = {
     distance: 7,
     momentary: false,
   },
+  airpodspro3: {
+    kind: "lid",
+    label: "Open the lid",
+    hint: "The case lid swings on its hinge; the AirPods stay seated in their pockets.",
+    parts: [],
+    momentary: false,
+  },
   buds: {
     kind: "lid",
     label: "Open the lid",
