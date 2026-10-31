@@ -131,21 +131,6 @@ const MOUSE_INFO: MouseInfo[] = [
     ],
   },
   {
-    id: "earbuds-airpods",
-    category: "earbuds",
-    file: "airpods",
-    name: "Apple AirPods with Charging Case",
-    tagline: "Two stems, two magnets, one Lightning case.",
-    description:
-      "True wireless earbuds with a stem each and a flip-top case that charges them by Lightning. Pull it apart to see the lid and hinge, the magnets and contacts in the cradle, the case battery and board, then each earbud's shells, driver, cell and chips.",
-    specs: [
-      { label: "connection", value: "Bluetooth" },
-      { label: "earbud cell", value: "93 mWh" },
-      { label: "case cell", value: "1.54 Wh" },
-      { label: "charging", value: "Lightning" },
-    ],
-  },
-  {
     id: "headset-tune720",
     category: "headset",
     file: "jbl",

@@ -1,6 +1,5 @@
 import { PENDRIVE_DEVICES } from "./pendrive";
 import { DRIVE_FAULTS } from "./faults";
-import { HDB630 } from "./headphone";
 import { GALAXY_WATCH_8 } from "./watch";
 import { MOUSE_MODEL_DEVICES } from "./mouse-models";
 import { USB_A_PLUG, USB_A_PLUG_TONGUE_DROP, usbAPlugContacts, usbAPlugShell, usbAPlugTongue } from "./usb-a-plug";
@@ -1060,15 +1059,12 @@ export const DEVICE_LIBRARY: DeviceLibrary = {
   // generated from their configs in pendrive.ts and the mice from theirs in
   // mouse.ts. Another device is another config and nothing else.
   //
-  // The earbuds and the scanned JBL headset come in with the mice in
-  // MOUSE_MODEL_DEVICES. The HDB 630 is hand-authored from its published frame
-  // in headphone.ts, with its own geometry in three/headphone-parts.ts. The
-  // procedural AirPods in headset.ts stay retired.
+  // The earbuds and the scanned headphones come in with the mice in
+  // MOUSE_MODEL_DEVICES. The procedural AirPods in headset.ts stay retired.
   devices: [
     PENDRIVE,
     ...PENDRIVE_DEVICES,
     ...MOUSE_MODEL_DEVICES,
-    HDB630,
     GALAXY_WATCH_8,
     ...COMING_SOON,
   ],
