@@ -102,6 +102,14 @@ const BY_MODEL: Record<string, GestureSpec> = {
     distance: 7,
     momentary: false,
   },
+  bose: {
+    kind: "spread",
+    label: "Extend the headband",
+    hint: "Each side slides out of the headband, the way you size the headset to your head.",
+    parts: ["Headband slider arm (left)", "Headband slider arm (right)"],
+    distance: 7,
+    momentary: false,
+  },
   buds: {
     kind: "lid",
     label: "Open the lid",
