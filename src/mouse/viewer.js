@@ -162,6 +162,15 @@ class EntigoMouseViewer{
     for(const fix of [()=>this._upgradeKeyboardCord(),()=>this._upgradePlug(),()=>this._upgradeCord(),()=>this._upgradeLegends(),()=>this._addBoardMarks(),()=>this._alignMarkings()]){
       try{fix()}catch(err){console.warn('[entigo] part upgrade skipped',err)}
     }
+    // A scan can carry a second copy of a part that belongs to a different
+    // group. Retire that mesh completely: it is not listed, picked or drawn.
+    // The Magic Mouse's base has a stray "Sensor lens" under its plate; the
+    // real lens is the interior part, and the stray one leaked below the base.
+    for(const p of this.parts){
+      if(this.opts.retireParts&&this.opts.retireParts.some(q=>q.name===p.name&&(!q.group||q.group===p.group)))p.retired=true;
+      const partOff=this.opts.partOff&&this.opts.partOff[p.name];
+      if(partOff)p.off=partOff;
+    }
     // A lid that swings open: the model names the parts that ride the lid and the hinge axis they turn on.
     this.openCfg=model.open||null;for(const q of this.parts)q.opens=!!(this.openCfg&&this.openCfg.parts.includes(q.name));
     // A printed marking is not a part of its own. The Buds scan ships the
@@ -181,6 +190,17 @@ class EntigoMouseViewer{
         let g=0;for(let k=0;k<3;k++)g+=Math.max(0,other.box.min[k]-p.box.max[k],p.box.min[k]-other.box.max[k])**2;
         g=Math.sqrt(g);if(g<best){best=g;host=other}
       }
+      if(!host)continue;
+      p.detail=true;p.follows=host.name;p.off=host.off;p.delay=host.delay;p.opens=host.opens;
+    }
+    // A scanned button can be split into its body and a separate face plate.
+    // The face is not a second control; attach it to the button it caps so it
+    // moves and hides with it and never appears twice in the parts list.
+    for(const p of this.parts){
+      if(p.detail)continue;
+      const m=/^(.*) button face$/i.exec(p.name);
+      if(!m)continue;
+      const host=this.parts.find(q=>q.name.toLowerCase()===`${m[1]} button`.toLowerCase());
       if(!host)continue;
       p.detail=true;p.follows=host.name;p.off=host.off;p.delay=host.delay;p.opens=host.opens;
     }
@@ -417,9 +437,12 @@ class EntigoMouseViewer{
   setSelected(i){this.selected=i;this._dirty=true}
   setHover(i){if(this.hover!==i){this.hover=i;this._dirty=true}}
   // Printed details are not parts of the teardown, so they stay out of the list.
-  getParts(){return this.parts.filter(p=>!p.detail).map(p=>({id:p.id,name:p.name,group:p.group,hidden:p.hidden}))}
+  getParts(){return this.parts.filter(p=>!p.detail&&!p.retired).map(p=>({id:p.id,name:p.name,group:p.group,hidden:p.hidden}))}
   /** Where a part's centre sits on the canvas right now, in CSS pixels, or null when it is behind the camera. */
-  projectPart(i){const p=this.parts[i];if(!this.model||!p)return null;const o=this._offsets(p);const po=this._pressOffset(p);o[0]+=po[0];o[1]+=po[1];o[2]+=po[2];let cx0=p.center[0],cy0=p.center[1],cz0=p.center[2];const rk=this._rot(p,this._openK());if(rk){const pv=this.openCfg.pivot,dx=cx0-pv[0],dy=cy0-pv[1],dz=cz0-pv[2];cx0=pv[0]+rk[0]*dx+rk[3]*dy+rk[6]*dz;cy0=pv[1]+rk[1]*dx+rk[4]*dy+rk[7]*dz;cz0=pv[2]+rk[2]*dx+rk[5]*dy+rk[8]*dz}
+  projectPart(i){const p=this.parts[i];if(!this.model||!p)return null;const o=this._offsets(p);const po=this._pressOffset(p);o[0]+=po[0];o[1]+=po[1];o[2]+=po[2];let cx0=p.center[0],cy0=p.center[1],cz0=p.center[2];
+    const rot=(centre,pivot,m)=>{const dx=centre[0]-pivot[0],dy=centre[1]-pivot[1],dz=centre[2]-pivot[2];return [pivot[0]+m[0]*dx+m[3]*dy+m[6]*dz,pivot[1]+m[1]*dx+m[4]*dy+m[7]*dz,pivot[2]+m[2]*dx+m[5]*dy+m[8]*dz]};
+    const rk=this._rot(p,this._openK());if(rk)[cx0,cy0,cz0]=rot([cx0,cy0,cz0],this.openCfg.pivot,rk);
+    const pr=this._pressRot(p);if(pr)[cx0,cy0,cz0]=rot([cx0,cy0,cz0],p.pressHinge,pr);
     const x=cx0+o[0],y=cy0+o[1],z=cz0+o[2];const {vp}=this._vp();
     const cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15];if(cw<=0.001)return null;
     const cx=vp[0]*x+vp[4]*y+vp[8]*z+vp[12],cy=vp[1]*x+vp[5]*y+vp[9]*z+vp[13];
@@ -505,9 +528,17 @@ class EntigoMouseViewer{
   }
   /** How far the lid is open right now, 0..1. Exploding closes it again, so the two never fight. */
   _openK(){return this.openCfg?this.openT*(1-this.explode):0}
-  /** Rotation (column-major 3x3) that swings a lid part about the hinge axis, or null when the part stays put. */
-  _rot(p,k){if(!p.opens||k<=0.0001)return null;const c=this.openCfg,a=c.axis,l=Math.hypot(a[0],a[1],a[2]),x=a[0]/l,y=a[1]/l,z=a[2]/l,t=c.angle*Math.PI/180*k,co=Math.cos(t),si=Math.sin(t),v=1-co;
+  /** Rotation (column-major 3x3) about a unit-ish model-space axis. */
+  _axisRot(a,t){const l=Math.hypot(a[0],a[1],a[2])||1,x=a[0]/l,y=a[1]/l,z=a[2]/l,co=Math.cos(t),si=Math.sin(t),v=1-co;
     return [co+x*x*v,y*x*v+z*si,z*x*v-y*si, x*y*v-z*si,co+y*y*v,z*y*v+x*si, x*z*v+y*si,y*z*v-x*si,co+z*z*v]}
+  /** Rotation that swings a lid part about the hinge axis, or null when the part stays put. */
+  _rot(p,k){if(!p.opens||k<=0.0001)return null;const c=this.openCfg;return this._axisRot(c.axis,c.angle*Math.PI/180*k)}
+  /**
+   * Rotation that presses the front of a click plate down while its rear edge
+   * stays on the hinge. The pivot and angle are taken from the part's own box
+   * in `setPressConfig`; the sign is negative because the front is at -Z.
+   */
+  _pressRot(p){if(!p.pressHinge||!p.pressAngle||this.pressT<=0.0001)return null;return this._axisRot([1,0,0],-p.pressAngle*this.pressT)}
   setOpen(t){this.openT=Math.max(0,Math.min(1,t));this._dirty=true}
   /**
    * Attach a physical gesture to the model's own parts.
@@ -517,13 +548,21 @@ class EntigoMouseViewer{
    * directions from a single control.
    */
   setPressConfig(cfg){
-    this._pressParts=new Set();this.pressCfg=cfg?{parts:cfg.parts||[],axis:cfg.axis||[0,-1,0],distance:cfg.distance||0,spread:!!cfg.spread}:null;
+    this._pressParts=new Set();this.pressCfg=cfg?{parts:cfg.parts||[],axis:cfg.axis||[0,-1,0],distance:cfg.distance||0,spread:!!cfg.spread,hinge:!!cfg.hinge}:null;
+    for(const p of this.parts){p.pressDir=null;p.pressHinge=null;p.pressAngle=0}
     if(this.pressCfg&&this.model){
       const names=new Set(this.pressCfg.parts);const centre=this.model.mn[0]+this.model.sz[0]/2;
       for(const p of this.parts){
         if(!names.has(p.name))continue;
         const cx=p.center?p.center[0]:centre;
         p.pressDir=this.pressCfg.spread?[Math.sign(cx-centre)||1,0,0]:this.pressCfg.axis;
+        if(this.pressCfg.hinge&&p.box){
+          // The front edge is the -Z edge of a mouse part. Keep the rear edge
+          // fixed and choose the angle that drops the front by `distance`.
+          const depth=Math.max(1,p.box.max[2]-p.box.min[2]);
+          p.pressHinge=[0,p.box.min[1],p.box.max[2]];
+          p.pressAngle=Math.asin(Math.min(1,this.pressCfg.distance/depth));
+        }
         this._pressParts.add(p);
       }
       // A detail part (the plug's moulded boot, a printed overlay) follows its
@@ -535,6 +574,7 @@ class EntigoMouseViewer{
         const host=this.parts.find(q=>q.name===p.follows);
         if(!host||!this._pressParts.has(host))continue;
         p.pressDir=host.pressDir;
+        if(host.pressHinge){p.pressHinge=host.pressHinge;p.pressAngle=host.pressAngle}
         this._pressParts.add(p);
       }
     }
@@ -543,6 +583,7 @@ class EntigoMouseViewer{
   setPress(t){const next=Math.max(0,Math.min(1,t));if(next!==this.pressT){this.pressT=next;this._dirty=true}}
   _pressOffset(p){
     if(!this.pressCfg||!this._pressParts||!this._pressParts.has(p))return [0,0,0];
+    if(p.pressHinge)return [0,0,0];
     const d=this.pressCfg.distance*this.pressT;if(d<=0.00001)return [0,0,0];
     const a=p.pressDir||this.pressCfg.axis;return [a[0]*d,a[1]*d,a[2]*d];
   }
@@ -565,7 +606,7 @@ class EntigoMouseViewer{
     const sourceIsEnclosure=enclosure.test(a.name);
     return this.parts
       .map((p,j)=>({j,p,d:p===a||!p.box?Infinity:gap(a.box,p.box)}))
-      .filter(x=>x.j!==i&&Number.isFinite(x.d)&&!x.p.hidden&&!x.p.detail)
+      .filter(x=>x.j!==i&&Number.isFinite(x.d)&&!x.p.hidden&&!x.p.retired&&!x.p.detail)
       .filter(x=>!contains(x.p.box,a.box))
       .filter(x=>sourceIsEnclosure||!enclosure.test(x.p.name))
       .sort((x,y)=>x.d-y.d||from(x.p)-from(y.p))
@@ -577,7 +618,7 @@ class EntigoMouseViewer{
     if(c.width!==w||c.height!==h){c.width=w;c.height=h}
     const D=this.dist*(1+(this.model&&this.model.exZoom!=null?this.model.exZoom:0.42)*this.explode+(this.openCfg&&this.openCfg.zoom?this.openCfg.zoom:0)*this._openK()),ty=this.target[1]-(this.model&&this.model.exLift!=null?this.model.exLift:10)*this.explode+(this.openCfg&&this.openCfg.lift?this.openCfg.lift:0)*this._openK();const tg=[this.target[0],ty,this.target[2]];const cp=Math.cos(this.pitch),sp=Math.sin(this.pitch);const cam=[tg[0]+D*cp*Math.sin(this.yaw),tg[1]+D*sp,tg[2]+D*cp*Math.cos(this.yaw)];
     const P=M4.persp(this.opts.fov*Math.PI/180,w/h,10,3000),V=M4.look(cam,tg,[0,1,0]);this._cam=cam;return {vp:M4.mul(P,V),w,h}}
-  _draw(prog,id){const gl=this.gl;const openK=this._openK();for(const p of this.parts){if(p.hidden)continue;if(id&&p.detail)continue;
+  _draw(prog,id){const gl=this.gl;const openK=this._openK();for(const p of this.parts){if(p.hidden||p.retired)continue;if(id&&p.detail)continue;
       // A printed detail is not a teardown part, but it lives on one; hiding or
       // isolating that part has to take the badge, the lamps or the boot with it.
       if(p.follows){const host=this.parts.find(q=>q.name===p.follows);if(host&&host.hidden)continue}
@@ -586,7 +627,7 @@ class EntigoMouseViewer{
       // plug uses millimetres directly, so its small features survive).
       const mn=p.mn||this.model.mn,sz=p.sz||this.model.sz;gl.uniform3f(prog.u.uMin,mn[0],mn[1],mn[2]);gl.uniform3f(prog.u.uSize,sz[0],sz[1],sz[2]);
       gl.uniform3f(prog.u.uOff,o[0],o[1],o[2]);
-      const rk=this._rot(p,openK);gl.uniformMatrix3fv(prog.u.uRot,false,rk||IDENT3);const pv=this.openCfg?this.openCfg.pivot:ZERO3;gl.uniform3f(prog.u.uPiv,pv[0],pv[1],pv[2]);
+      const pr=this._pressRot(p);const rk=pr||this._rot(p,openK);gl.uniformMatrix3fv(prog.u.uRot,false,rk||IDENT3);const pv=pr?p.pressHinge:(this.openCfg?this.openCfg.pivot:ZERO3);gl.uniform3f(prog.u.uPiv,pv[0],pv[1],pv[2]);
       if(id){const k=p.id+1;gl.uniform3f(prog.u.uId,(k&255)/255,((k>>8)&255)/255,((k>>16)&255)/255)}
       else{const m=p.mat;gl.uniform3f(prog.u.uCol,m.c[0],m.c[1],m.c[2]);gl.uniform1f(prog.u.uMetal,m.m);gl.uniform1f(prog.u.uRough,m.r);gl.uniform1f(prog.u.uCC,m.cc);gl.uniform3f(prog.u.uEm,m.e[0],m.e[1],m.e[2]);gl.uniform1f(prog.u.uEmS,m.es);gl.uniform1f(prog.u.uHi,(p.id===this.hover||p.id===this.selected)?0.35:0)}
       gl.bindVertexArray(p.vao);gl.drawElements(gl.TRIANGLES,p.count,p.type,0)}}

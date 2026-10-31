@@ -107,6 +107,31 @@ const SCAN_GEOMETRY_FIXES: Record<string, Record<string, [number, number]>> = {
  */
 const SCAN_PART_SHIFTS: Record<string, Record<string, [number, number, number]>> = {
   buds: { "Lid magnets": [0, -4, 38] },
+  // The G203 scan baked its centre foot on top of the shell, where it showed
+  // as a handful of light specks beside the wheel. The foot belongs under the
+  // mouse, between the front pair and the sensor.
+  g203: { "Foot, centre": [0, -33.4, 0] },
+};
+
+/**
+ * Scan parts that are stale duplicates of another part.
+ *
+ * The Magic Mouse scan carries a second "Sensor lens" in the base group. The
+ * real lens is the interior one; the base copy sits below the base plate and
+ * pokes through the underside. Retiring it also removes the duplicate row from
+ * the parts list.
+ */
+const SCAN_RETIRED_PARTS: Record<string, Array<{ name: string; group?: string }>> = {
+  magic: [{ name: "Sensor lens", group: "base" }],
+};
+
+/**
+ * Explode vectors that are wrong for the part they belong to. The G203 centre
+ * foot is a floor part but the scan gave it the left-click plate's 219 mm lift,
+ * which would fire it through the mouse as soon as the model opens.
+ */
+const SCAN_PART_OFF_FIXES: Record<string, Record<string, [number, number, number]>> = {
+  g203: { "Foot, centre": [0, 0, 0] },
 };
 
 function applyScanMaterials(viewer: EntigoMouseViewer, file: string) {
@@ -460,6 +485,8 @@ export function MouseStage({
           distanceScale,
           partScale: SCAN_GEOMETRY_FIXES[file],
           partShift: SCAN_PART_SHIFTS[file],
+          partOff: SCAN_PART_OFF_FIXES[file],
+          retireParts: SCAN_RETIRED_PARTS[file],
         });
         await loadMouseModelData(file);
         const model = window.EntigoMice?.[file];
@@ -482,6 +509,7 @@ export function MouseStage({
             axis: gesture.axis,
             distance: gesture.distance ?? 0,
             spread: gesture.kind === "spread",
+            hinge: gesture.hinge,
           });
         } else {
           viewer.setPressConfig(null);

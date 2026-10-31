@@ -3,6 +3,8 @@ export interface MouseViewerPart {
   name: string;
   group: string;
   hidden: boolean;
+  /** Stale duplicate that is never drawn, listed or picked. */
+  retired?: boolean;
   /** Centre of the part in model space, in millimetres. */
   center?: [number, number, number];
 }
@@ -42,6 +44,10 @@ export interface MouseViewerOptions {
   partScale?: Record<string, [number, number]>;
   /** Per-part XYZ shift in model millimetres, keyed by the scan's part name. */
   partShift?: Record<string, [number, number, number]>;
+  /** Per-part explode vector overrides, keyed by the scan's part name. */
+  partOff?: Record<string, [number, number, number]>;
+  /** Scan duplicates whose meshes should be left out entirely. */
+  retireParts?: Array<{ name: string; group?: string }>;
 }
 
 export class EntigoMouseViewer {
@@ -75,6 +81,8 @@ export class EntigoMouseViewer {
       axis?: [number, number, number];
       distance: number;
       spread?: boolean;
+      /** Pivot the named parts about their rear edge instead of translating. */
+      hinge?: boolean;
     } | null,
   ): void;
   /** 0 = at rest, 1 = fully moved. Spring the host's value, not a duration. */

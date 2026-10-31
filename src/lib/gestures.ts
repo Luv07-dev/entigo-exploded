@@ -22,7 +22,13 @@ export interface GestureSpec {
   parts: string[];
   /** Direction of travel, in model space. Unused for a lid or a spread. */
   axis?: [number, number, number];
-  /** Travel in millimetres. */
+  /**
+   * Pivot the part around its rear edge instead of sliding the whole part.
+   * Used for click plates: the front edge drops onto the switch while the rear
+   * edge stays hinged, so the button does not sink into the body as a block.
+   */
+  hinge?: boolean;
+  /** Travel in millimetres, measured at the front edge for a hinge. */
   distance?: number;
   /**
    * Whether the gesture springs back when the button is released. A click is
@@ -42,46 +48,44 @@ const BY_MODEL: Record<string, GestureSpec> = {
   g502: {
     kind: "press",
     label: "Click",
-    hint: "Hold to press the left button — it drops onto its switch and slides forward off the palm rest, as the real plate does.",
+    hint: "Hold to press the front of the left button — it pivots on its rear hinge onto the switch.",
     parts: ["Left click button"],
-    // Straight down let the rear half of the plate disappear under the palm
-    // shell, so only its front edge looked like it moved. A real click swings
-    // the plate forward as it falls; the forward component opens the seam at
-    // the back too, and the whole button reads as one moving piece.
-    axis: [0, -1, -0.35],
+    // A click is a hinge, not a slide. Moving the whole plate downwards made
+    // the rear edge sink into the palm shell and the entire button read as a
+    // loose block. The viewer turns the plate about its rear edge instead, so
+    // only the front drops onto the switch.
+    hinge: true,
     distance: 1.7,
     momentary: true,
   },
   g203: {
     kind: "press",
     label: "Click",
-    hint: "Hold to press the left click plate — the front-left of the shell drops onto its switch.",
+    hint: "Hold to press the front of the left click plate — it pivots down onto its switch.",
     parts: ["Left click plate"],
-    axis: [0, -1, 0],
+    hinge: true,
     distance: 1.2,
     momentary: true,
   },
   magic: {
     kind: "press",
     label: "Click",
-    hint: "Hold to press the touch surface: the whole top shell travels down onto the switch in the base.",
-    // The whole mouse travels, not just the white top. On the real mouse the
-    // click compresses the entire shell onto the switch; moving only the touch
-    // surface left the aluminium sides and the base standing still, so the
-    // front edge was the only part of the press you could see. Casing, base and
-    // feet move together, which reads as the whole body sinking under the
-    // finger.
-    parts: ["Top touch surface", "Aluminium body walls", "Base plate", "Foot rails"],
-    axis: [0, -1, 0],
+    hint: "Hold to press the front of the touch surface — it pivots onto the switch while the aluminium base stays put.",
+    // Only the top shell is the button. Moving the body walls, base and feet
+    // with it made the whole mouse sink and let the fixed internals show at the
+    // bottom; the top pivots on its rear edge instead, so the front presses and
+    // the base stays planted on the desk.
+    parts: ["Top touch surface"],
+    hinge: true,
     distance: 1.15,
     momentary: true,
   },
   mxv: {
     kind: "press",
     label: "Click",
-    hint: "Hold to press the left button, a little under two millimetres onto its switch.",
+    hint: "Hold to press the front of the left button, a little under two millimetres onto its switch.",
     parts: ["Left button"],
-    axis: [0, -1, 0],
+    hinge: true,
     distance: 1.6,
     momentary: true,
   },

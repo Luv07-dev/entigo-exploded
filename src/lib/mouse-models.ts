@@ -899,7 +899,18 @@ function buildParts(meta: MouseModelMeta, kind: DeviceKind = "mouse"): Part[] {
     // meshes one-to-one) and dropped only here, after the id has been taken
     // from that index, so every remaining part still addresses its own mesh.
     .map((part, index) => ({ part, index }))
-    .filter(({ part }) => !/wordmark/i.test(part.name))
+    .filter(
+      ({ part }) =>
+        !/wordmark/i.test(part.name) &&
+        // A button's separate face plate is part of that button, not a second
+        // control. The viewer attaches it to its host and keeps the id from the
+        // original scan index here, so the remaining rows stay aligned.
+        !/ button face$/i.test(part.name) &&
+        // The Magic Mouse scan has a stray base copy of its sensor lens; the
+        // real one is the interior part. The viewer retires the mesh and this
+        // drops the duplicate row from the parts list without renumbering it.
+        !(meta.file === "magic" && part.name === "Sensor lens" && part.group === "base"),
+    )
     .map(({ part, index }) => {
       const copy = copyFor(part.name, kind);
       return {
