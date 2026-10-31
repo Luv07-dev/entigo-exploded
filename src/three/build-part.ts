@@ -4,6 +4,7 @@ import { createMaterial, type MaterialId, type MaterialMaps } from "@/lib/materi
 import { MOUSE_BUILDERS } from "./mouse-parts";
 import { HEADSET_BUILDERS } from "./headset-parts";
 import { HDB630_BUILDERS } from "./headphone-parts";
+import { WATCH_BUILDERS } from "./watch-parts";
 import type { Device, Part, PartShape } from "@/lib/devices";
 import {
   PCB_FACE_HEIGHT,
@@ -68,9 +69,11 @@ export function superellipsePoints(
     const xn = Math.pow(Math.abs(cs), exp);
     const yn = Math.pow(Math.abs(sn), exp);
     const denom = Math.pow(xn + yn, 1 / exp);
+    // Both signs matter: without them the loop traces the first quadrant four
+    // times and every section collapses into a quarter arc.
     out.push([
-      signX * a * xn / Math.max(1e-6, denom),
-      signY * b * yn / Math.max(1e-6, denom),
+      signX * a * Math.sign(cs) * xn / Math.max(1e-6, denom),
+      signY * b * Math.sign(sn) * yn / Math.max(1e-6, denom),
     ]);
   }
   return out;
@@ -2292,6 +2295,7 @@ export function at(m: Mesh, x: number, y: number, z: number): Mesh {
  */
 const DEVICE_BUILDERS: Record<string, Record<string, (part: Part, device: Device) => Group>> = {
   "headphone-hdb630": HDB630_BUILDERS,
+  "watch-galaxy-8": WATCH_BUILDERS,
 };
 
 export function buildPart(part: Part, device: Device): Group {

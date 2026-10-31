@@ -998,6 +998,68 @@ const KIND_FACTS: Partial<Record<Device["category"], Fact[]>> = {
       why: "The legends are their own layer above the caps — which is why they lift off separately when the board explodes.",
     },
   ],
+  smartwatch: [
+    {
+      prompt: "How does a watch read your heart rate without touching a pulse?",
+      options: [
+        "It shines light into the skin and measures what reflects back",
+        "It listens for the beat with a microphone",
+        "It measures the wrist's temperature",
+        "It reads the movement of the strap",
+      ],
+      why: "The green LEDs light the capillaries under the skin; the photodiodes beside them count the tiny changes in reflected light with every beat.",
+    },
+    {
+      prompt: "What is the ECG measurement actually measuring?",
+      options: [
+        "A tiny electrical signal, through two electrodes and your body",
+        "The pressure of the watch on your wrist",
+        "The colour of your skin",
+        "The sound the heart makes",
+      ],
+      why: "The back electrode and the one under your finger complete a circuit. The heart's electrical activity is what changes the voltage across it.",
+    },
+    {
+      prompt: "Why can a watch charge without a cable?",
+      options: [
+        "A coil in the watch picks up the changing field of a coil in the pad",
+        "A solar cell under the dial",
+        "The strap carries the current",
+        "The case is a capacitor",
+      ],
+      why: "The pad's coil drives an alternating field; the watch's coil turns that field back into current. The magnets are only there to line the two coils up.",
+    },
+    {
+      prompt: "The watch is 5ATM and IP68. What is the seal that keeps water out of the case?",
+      options: [
+        "A compressed gasket under the back cover",
+        "A coat of paint inside the case",
+        "The battery, which blocks the opening",
+        "The strap, which covers the seam",
+      ],
+      why: "The back cover is screwed down onto a rubber gasket. Every button shaft and the crown have their own small O-ring for the same reason.",
+    },
+    {
+      prompt: "What makes the watch tap your wrist instead of buzzing?",
+      options: [
+        "A linear actuator that drives a small mass along one axis",
+        "A spinning motor with an off-centre weight",
+        "The speaker, played very low",
+        "The charging magnet releasing",
+      ],
+      why: "A linear resonant actuator moves a sprung mass back and forth. It starts and stops in milliseconds, so it can make a sharp tap rather than a buzz.",
+    },
+    {
+      prompt: "Why does the watch have a plastic window in one side of its aluminium case?",
+      options: [
+        "Radio waves pass through plastic and not through metal",
+        "It is a spare button",
+        "It lets light in to charge the battery",
+        "It is where the microphone listens",
+      ],
+      why: "The case is the antenna's ground plane, but it is also a shield. A window of plastic leaves a gap the Wi-Fi and Bluetooth signals can get out through.",
+    },
+  ],
 };
 
 /* -------------------------------------------------------------------------- */

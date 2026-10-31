@@ -323,8 +323,8 @@ export default function Library() {
                 The flash drives and the new over-ear headphone are drawn procedurally from real
                 component dimensions; the mice, keyboards, earbuds and the scanned headset are
                 detailed models loaded when you open them. Thirteen flash drives, four mice, two
-                keyboards, two earbud sets and two over-ear headphones — the JBL Tune 720BT scan
-                and the new HDB 630 — are finished. Smartwatches are the next section.
+                keyboards, two earbud sets, two over-ear headphones and the Galaxy Watch 8 are
+                finished. Webcams and controllers are the next section.
               </p>
               <Link to="/compare" className="btn btn-ghost btn-sm mt-5">
                 Put two on the compare bench

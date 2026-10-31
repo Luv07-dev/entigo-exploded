@@ -54,9 +54,9 @@ const ROADMAP = [
     body: "Two bud-and-case sets, the JBL Tune 720BT scan, and the HDB 630: a 42 mm driver in each silver cup, a 700 mAh cell, four ANC microphones and a guided teardown down to the yoke pivot.",
   },
   {
-    status: "later" as const,
+    status: "shipped" as const,
     title: "Smartwatch",
-    body: "The next section: a display stack, a battery, a heart-rate sensor and a strap that comes off with two sliders.",
+    body: "The Galaxy Watch 8: a sapphire crystal over a 480 × 480 AMOLED, a 435 mAh pouch cell, the BioActive sensor stack and a band that comes off on two spring bars.",
   },
   {
     status: "later" as const,

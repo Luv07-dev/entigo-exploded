@@ -338,7 +338,9 @@ export function HeroStage({
         device={device}
         target={explode}
         interactive={!isPanel}
-        graphiteLift
+        // A graphite watch is meant to be black on the page. The lift that
+        // keeps a phone's casing legible turns its rubber and anodizing grey.
+        graphiteLift={device.category !== "smartwatch"}
         onSelectPart={(id) => {
           // A drag that ends on a part should rotate, not select it.
           if (isPanel) return;
