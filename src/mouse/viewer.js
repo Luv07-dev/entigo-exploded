@@ -526,6 +526,17 @@ class EntigoMouseViewer{
         p.pressDir=this.pressCfg.spread?[Math.sign(cx-centre)||1,0,0]:this.pressCfg.axis;
         this._pressParts.add(p);
       }
+      // A detail part (the plug's moulded boot, a printed overlay) follows its
+      // host for visibility. It has to follow the host's gesture too, or the
+      // host slides out of it — the keyboard plug's overmold was left behind
+      // when the shell and cable unplugged, so the port looked torn off.
+      for(const p of this.parts){
+        if(!p.follows||this._pressParts.has(p))continue;
+        const host=this.parts.find(q=>q.name===p.follows);
+        if(!host||!this._pressParts.has(host))continue;
+        p.pressDir=host.pressDir;
+        this._pressParts.add(p);
+      }
     }
     this._dirty=true;
   }

@@ -966,9 +966,6 @@ export async function loadMouseModelData(file: MouseFile): Promise<void> {
     case "buds":
       await import("@/mouse/models/buds.js");
       break;
-    case "airpods":
-      await import("@/mouse/models/airpods.js");
-      break;
     case "jbl":
       await import("@/mouse/models/jbl.js");
       break;

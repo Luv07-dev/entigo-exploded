@@ -1053,7 +1053,7 @@ const COMING_SOON: Device[] = [
 
 export const DEVICE_LIBRARY: DeviceLibrary = {
   version: 2,
-  updated: "2026-10-28",
+  updated: "2026-10-31",
   categories: CATEGORIES,
   // The Kingston DataTraveler is the hand-authored model; the pendrives are
   // generated from their configs in pendrive.ts and the mice from theirs in

@@ -710,9 +710,8 @@ function HowItWorks({ device }: { device: Device }) {
           </p>
           <p className="body-quiet mt-6 max-w-lg">
             The flash drives have no model files: each part is generated at load
-            time from those measurements. The mice are detailed models with a
-            full interior, loaded only when you open one, and the AirPods are
-            rebuilt from Apple's published dimensions and teardown reports.
+            time from those measurements. The mice, earbuds and headphones are
+            detailed models with full interiors, loaded only when you open one.
           </p>
           <div
             className="mono mt-10 flex flex-wrap gap-x-6 gap-y-2 text-[11px] uppercase tracking-widest"
