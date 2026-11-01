@@ -885,11 +885,11 @@
 }
 
 /*
- * On a phone the home-page model is a pinned cover, not a control. The canvas
- * sets `touch-action: none` for the desktop drag, which would swallow the
- * swipe that is trying to scroll the story past it; taking the canvas out of
- * pointer events hands the gesture back to the page. The model still turns on
- * its own and still opens as the story scrolls.
+ * On a phone the home-page model is a cover at the top of the hero, not a
+ * control. The canvas sets `touch-action: none` for the desktop drag, which
+ * would swallow the swipe that is trying to scroll past it; taking the canvas
+ * out of pointer events hands the gesture back to the page. The model still
+ * turns on its own above the copy.
  */
 @media (max-width: 899px) {
   .hero-stage canvas {
@@ -1016,19 +1016,22 @@
 
 /*
  * On a phone the hero is a short, full-width plate, so the desktop square glow
- * is taller than the space it sits in. Its tail is still lit when the pinned
- * stage clips it, which paints a hard-edged rectangle around the model.
+ * is taller than the space it sits in. Its tail is still lit when the stage
+ * clips it, which paints a hard-edged rectangle around the model.
  *
  * Fill the stage instead and let the gradient reach zero at every edge. The
  * ellipse ends with the box, so there is no edge left to clip: the light falls
- * away to black before it can meet a corner.
+ * away to black before it can meet a corner. Both dimensions are explicit:
+ * resetting the desktop width and aspect ratio to `auto` without a height left
+ * this element zero-sized, which is why the phone had no glow at all.
  */
 @media (max-width: 899px) {
   .stage-glow-hero {
     inset: 0;
-    left: auto;
-    top: auto;
-    width: auto;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
     aspect-ratio: auto;
     transform: none;
     background: radial-gradient(

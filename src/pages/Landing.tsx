@@ -385,11 +385,13 @@ function Hero({
       className="relative mx-auto flex w-full max-w-[1680px] flex-col px-[clamp(24px,2.4vw,56px)] min-[900px]:grid min-[900px]:grid-cols-12 min-[900px]:gap-x-12"
     >
       {/*
-       * The model column: 6 of 12, sticky for as long as the story beside it
-       * runs. It is first in the source so a phone gets the model above the
-       * text, and put back on the right by the grid's own order.
+       * The model column: 6 of 12, sticky on desktop for as long as the story
+       * beside it runs. It is first in the source so a phone gets the model above
+       * the text, and put back on the right by the grid's own order. On a phone
+       * it stays in flow: a pinned black stage as tall as this one would sit on
+       * top of the story and slice the headlines as they scrolled under it.
        */}
-      <div className="sticky top-[var(--nav-height)] z-30 -mx-[clamp(24px,2.4vw,56px)] h-[clamp(200px,32svh,340px)] overflow-hidden bg-black min-[900px]:relative min-[900px]:top-auto min-[900px]:order-2 min-[900px]:z-0 min-[900px]:col-span-6 min-[900px]:mx-0 min-[900px]:h-auto min-[900px]:overflow-visible min-[900px]:bg-transparent">
+      <div className="relative -mx-[clamp(24px,2.4vw,56px)] h-[clamp(200px,32svh,340px)] overflow-hidden bg-black min-[900px]:order-2 min-[900px]:col-span-6 min-[900px]:mx-0 min-[900px]:h-auto min-[900px]:overflow-visible min-[900px]:bg-transparent">
         <div className="relative h-full min-[900px]:sticky min-[900px]:top-[var(--nav-height)] min-[900px]:h-[calc(100vh-64px)]">
           <StageSwitcher
             device={device}
