@@ -44,6 +44,12 @@ export interface MouseViewerOptions {
   partScale?: Record<string, [number, number]>;
   /** Per-part XYZ shift in model millimetres, keyed by the scan's part name. */
   partShift?: Record<string, [number, number, number]>;
+  /**
+   * Per-part scale about the part's own centre, keyed by the scan's part name.
+   * One number grows every axis; three grow X, Y and Z independently. Used to
+   * overlap a seam that was captured with a sub-millimetre slit in it.
+   */
+  partGrow?: Record<string, number | [number, number, number]>;
   /** Per-part explode vector overrides, keyed by the scan's part name. */
   partOff?: Record<string, [number, number, number]>;
   /** Scan duplicates whose meshes should be left out entirely. */

@@ -125,6 +125,19 @@ class EntigoMouseViewer{
         const d=partShift[k]/this.model.sz[k]*65535;
         if(d)Q[j*3+k]=Math.max(0,Math.min(65535,Math.round(Q[j*3+k]+d)));
       }}}
+      // A captured panel can stop a fraction of a millimetre short of the
+      // shell it is fitted to. The slit is invisible on the real part, but in
+      // the viewer it is a window straight onto the bright interior. Grow the
+      // part about its own centre to close the seam; this changes no part's
+      // explode vector and leaves the scan on disk untouched.
+      const partGrow=this.opts.partGrow&&this.opts.partGrow[pt.n];
+      if(partGrow){const g=Array.isArray(partGrow)?partGrow:[partGrow,partGrow,partGrow];
+        const lo=[65535,65535,65535],hi=[0,0,0];
+        for(let j=0;j<nv;j++)for(let k=0;k<3;k++){const v=Q[j*3+k];if(v<lo[k])lo[k]=v;if(v>hi[k])hi[k]=v}
+        for(let j=0;j<nv;j++)for(let k=0;k<3;k++){
+          const c=(lo[k]+hi[k])/2;
+          Q[j*3+k]=Math.max(0,Math.min(65535,Math.round(c+(Q[j*3+k]-c)*g[k])));
+        }}
       const ib=new Uint8Array(dv,pt.i[0],pt.i[1]);const T=new Uint32Array(pt.nt*3);let max=-1,bp=0;
       for(let k=0;k<T.length;k++){let code=0,sh=0,b;do{b=ib[bp++];code|=(b&127)<<sh;sh+=7}while(b&128);const v=max+1-code;if(v>max)max=v;T[k]=v}
       const nb8=new Int8Array(dv,pt.q[0],nv*2);const NR=new Int8Array(nv*3);

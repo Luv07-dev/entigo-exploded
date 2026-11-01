@@ -27,7 +27,8 @@ type ViewerMaterial = { c: number[]; m: number; r: number; cc: number; e: number
  * into hard bright rectangles sliding along the bottom edge, which reads as a
  * little wireframe box floating under the mouse. The real mouse is white
  * acrylic over a matte base, so those two parts are re-materialled here. The
- * geometry, the part list and every explode vector are left alone.
+ * part list and every explode vector are left alone; geometry tweaks, when a
+ * scan needs one, live in the tables below.
  */
 const SCAN_MATERIAL_FIXES: Record<
   string,
@@ -63,49 +64,49 @@ const SCAN_MATERIAL_FIXES: Record<
    * satin plastic, the trim is dark satin and only the scroll wheel stays
    * metal. The boards are taken down to a deep PCB green as well: the scan
    * baked them bright enough that the edge of the main board read as a green
-   * line through the seam beside the right button. Geometry, part list and
-   * every explode vector are untouched.
+   * line through the seam beside the right button. Materials only here; the
+   * part list and every explode vector are untouched.
    */
   mxv: [
     {
       part: "Main body shell",
-      mat: { c: [0.045, 0.047, 0.052], m: 0, r: 0.72, cc: 0.02 },
+      mat: { c: [0.045, 0.047, 0.052], m: 0, r: 0.78, cc: 0.01 },
     },
     {
       part: "Thumb-rest panel",
-      mat: { c: [0.033, 0.035, 0.039], m: 0, r: 0.82, cc: 0 },
+      mat: { c: [0.033, 0.035, 0.039], m: 0, r: 0.86, cc: 0 },
     },
     {
       part: "Side trim strip",
-      mat: { c: [0.028, 0.029, 0.033], m: 0, r: 0.55, cc: 0.05 },
+      mat: { c: [0.028, 0.029, 0.033], m: 0, r: 0.65, cc: 0.03 },
     },
     {
       part: "Top plate",
-      mat: { c: [0.06, 0.062, 0.068], m: 0, r: 0.55, cc: 0.06 },
+      mat: { c: [0.06, 0.062, 0.068], m: 0, r: 0.62, cc: 0.03 },
     },
     {
       part: "Left button",
-      mat: { c: [0.057, 0.059, 0.065], m: 0, r: 0.55, cc: 0.06 },
+      mat: { c: [0.057, 0.059, 0.065], m: 0, r: 0.62, cc: 0.03 },
     },
     {
       part: "Right button",
-      mat: { c: [0.057, 0.059, 0.065], m: 0, r: 0.55, cc: 0.06 },
+      mat: { c: [0.057, 0.059, 0.065], m: 0, r: 0.62, cc: 0.03 },
     },
     {
       part: "Top accent",
-      mat: { c: [0.02, 0.021, 0.024], m: 0, r: 0.4, cc: 0.22 },
+      mat: { c: [0.02, 0.021, 0.024], m: 0, r: 0.45, cc: 0.15 },
     },
     {
       part: "Side buttons",
-      mat: { c: [0.048, 0.05, 0.055], m: 0, r: 0.62, cc: 0.03 },
+      mat: { c: [0.048, 0.05, 0.055], m: 0, r: 0.7, cc: 0.02 },
     },
     {
       part: "Base chassis",
-      mat: { c: [0.042, 0.044, 0.049], m: 0, r: 0.7, cc: 0.02 },
+      mat: { c: [0.042, 0.044, 0.049], m: 0, r: 0.75, cc: 0.01 },
     },
     {
       part: "Base trim ring",
-      mat: { c: [0.06, 0.062, 0.068], m: 0, r: 0.48, cc: 0.05 },
+      mat: { c: [0.06, 0.062, 0.068], m: 0, r: 0.58, cc: 0.03 },
     },
     {
       part: "Sensor window",
@@ -113,7 +114,7 @@ const SCAN_MATERIAL_FIXES: Record<
     },
     {
       part: "Scroll wheel",
-      mat: { c: [0.62, 0.64, 0.68], m: 1, r: 0.36, cc: 0 },
+      mat: { c: [0.62, 0.64, 0.68], m: 1, r: 0.4, cc: 0 },
     },
     {
       part: "Wheel rubber grip",
@@ -177,6 +178,33 @@ const SCAN_GEOMETRY_FIXES: Record<string, Record<string, [number, number]>> = {
 };
 
 /**
+ * Parts that stop a fraction of a millimetre short of the shell they meet, and
+ * the factor to grow them by about their own centre to close the slit.
+ *
+ * The MX Vertical scan was cut into separate panels at the seams. Most of them
+ * are within a third of a millimetre, but a slit that narrow is still a window
+ * onto the brightly lit boards inside, and the narrow bright line reads as a
+ * gap rather than as the shadow line a real panel gap has. The casing panels
+ * are grown just enough to overlap their neighbours: the seam becomes an
+ * intersection instead of a hole. Unlike `partScale` this is about each
+ * part's own centre, so a panel expands evenly instead of sliding off the
+ * model, and it leaves the explode vectors alone.
+ *
+ * Only the panels grow, not the shell underneath them: the body and the
+ * thumb-rest overmould already share a surface, and expanding the body would
+ * push it through the overmould rather than close a slit. The panels are the
+ * parts that sit proud of the shell, so growing them closes the seam from the
+ * outside instead of moving the shell.
+ */
+const SCAN_PART_GROW: Record<string, Record<string, number | [number, number, number]>> = {
+  mxv: {
+    "Top plate": 1.015,
+    "Left button": 1.03,
+    "Right button": 1.025,
+  },
+};
+
+/**
  * Parts that were captured on the wrong side of their own mechanism, and the
  * millimetre shift that puts them where they belong. The Buds Live lid's two
  * latch magnets are baked beside the hinge; the latch they meet is at the front
@@ -196,6 +224,10 @@ const SCAN_PART_SHIFTS: Record<string, Record<string, [number, number, number]>>
   // as a handful of light specks beside the wheel. The foot belongs under the
   // mouse, between the front pair and the sensor.
   g203: { "Foot, centre": [0, -33.4, 0] },
+  // The MX Vertical side trim was captured more than a millimetre proud of the
+  // shell, so it stood off the side as a loose blade. Tuck it back until it
+  // touches the body; the small upward component follows the shell's slope.
+  mxv: { "Side trim strip": [-1.05, 0.54, 0] },
 };
 
 /**
@@ -570,6 +602,7 @@ export function MouseStage({
           distanceScale,
           partScale: SCAN_GEOMETRY_FIXES[file],
           partShift: SCAN_PART_SHIFTS[file],
+          partGrow: SCAN_PART_GROW[file],
           partOff: SCAN_PART_OFF_FIXES[file],
           retireParts: SCAN_RETIRED_PARTS[file],
         });
