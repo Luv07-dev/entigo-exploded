@@ -46,7 +46,8 @@ export function DriveSearchPanel({
   const initialQuery =
     device.category === "mouse" ||
     device.category === "keyboard" ||
-    device.category === "headset"
+    device.category === "headset" ||
+    device.category === "phone"
       ? `${device.name.replace(/\s*\(.*\)\s*/, " ").trim()} inside teardown`
       : `${device.name} USB flash drive`;
   const [query, setQuery] = useState(initialQuery);

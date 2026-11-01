@@ -16,7 +16,7 @@ export type MouseFile = MouseModelMeta["file"];
 
 interface MouseInfo {
   id: string;
-  category?: "mouse" | "keyboard" | "headset" | "earbuds";
+  category?: "mouse" | "keyboard" | "headset" | "earbuds" | "phone";
   file: MouseFile;
   name: string;
   tagline: string;
@@ -191,6 +191,22 @@ const MOUSE_INFO: MouseInfo[] = [
       { label: "battery", value: "two cells, ~20 h" },
       { label: "charging", value: "Lightning" },
       { label: "controls", value: "Digital Crown + button" },
+    ],
+  },
+  {
+    id: "phone-iphone-17-pro-max",
+    category: "phone",
+    file: "iphone17",
+    name: "Apple iPhone 17 Pro Max",
+    tagline: "A glass sandwich around a battery, three cameras and a vapor chamber.",
+    description:
+      "Apple's 6.9-inch Pro phone in white. Pull it apart to see the cover glass and OLED panel, the Face ID cluster, a stacked logic board under a vapor chamber, three 48 MP camera modules with a folded telephoto, the metal-cased battery on its shield, the Taptic Engine, and the MagSafe coil and magnets behind the back glass.",
+    specs: [
+      { label: "display", value: "6.9 in OLED, 120 Hz" },
+      { label: "chip", value: "A19 Pro, 12 GB" },
+      { label: "cameras", value: "3 x 48 MP" },
+      { label: "battery", value: "about 5,100 mAh" },
+      { label: "charging", value: "USB-C + MagSafe (Qi2)" },
     ],
   },
 ];
@@ -927,7 +943,244 @@ const AUDIO_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
   [/main pcb|chips/i, { failure: "Moisture or a drop breaks a joint, so a side goes silent or drops the link.", check: "Re-pair it: a side that still will not connect points to the board." }],
 ];
 
-type DeviceKind = "mouse" | "keyboard" | "headset" | "earbuds";
+type DeviceKind = "mouse" | "keyboard" | "headset" | "earbuds" | "phone";
+
+const PHONE_COPY: Array<[RegExp, Copy]> = [
+  [/^Aluminum unibody frame/i, { material: "anodizedAluminium", use: "Machined aluminum.", summary: "The one-piece frame that everything mounts to.",
+    detail: "Hot-forged aluminum forms the sides, the camera plateau and the mounting points for every screw. It is open at the front, which is why the display is the first thing a repairer lifts off. It also carries heat away from the vapor chamber, spreading it over the whole body.", connects: "Holds the display, the battery tray, the boards and the back glass." }],
+  [/^Antenna break strips/i, { material: "plasticBody", use: "Plastic-filled gaps.", summary: "The thin lines that split the frame into antennas.",
+    detail: "Metal blocks radio, so the frame is cut into separate bands with plastic in the gaps. Each band works as part of an antenna for cellular, Wi-Fi or Bluetooth.", connects: "Fills the splits in the aluminum frame." }],
+  [/^Camera ring/i, { material: "anodizedAluminium", use: "Raised aluminum ring.", summary: "The raised ring around one rear lens.",
+    detail: "Each ring is part of the camera plateau. It protects the glass cover from scratches and sets the lens a fixed height above the surface.", connects: "Part of the plateau, around one lens cover." }],
+  [/^Camera Control button/i, { material: "anodizedAluminium", use: "Pressable, touch-sensitive button.", summary: "Opens the camera and adjusts it by touch.",
+    detail: "Press to open the camera or take a photo, light-press for a preview and slide a finger along it to change zoom or other settings. A small sensor under the surface reads both force and touch.", connects: "Sits in the right-hand frame rail, wired to the board." }],
+  [/^Side button/i, { material: "anodizedAluminium", use: "Metal button.", summary: "The power button on the right rail.",
+    detail: "Press once to sleep or wake, hold for Siri or the power menu. A switch behind it senses the press.", connects: "Sits in a slot in the right-hand frame rail." }],
+  [/^Volume up button/i, { material: "anodizedAluminium", use: "Metal button.", summary: "Raises the volume.",
+    detail: "A switch behind the button registers each press, and holding it repeats.", connects: "Sits in the left-hand frame rail above the volume-down button." }],
+  [/^Volume down button/i, { material: "anodizedAluminium", use: "Metal button.", summary: "Lowers the volume.",
+    detail: "The same switch design as the volume-up button, one slot below it.", connects: "Sits in the left-hand frame rail." }],
+  [/^Action button/i, { material: "anodizedAluminium", use: "Metal button.", summary: "A programmable button above the volume keys.",
+    detail: "You choose what it does: silent mode, a camera, a flashlight or a shortcut. A switch behind it reads the press.", connects: "Sits at the top of the left-hand frame rail." }],
+  [/^SIM tray$/i, { material: "anodizedAluminium", use: "Metal tray.", summary: "Holds a nano-SIM card on models sold with one.",
+    detail: "The tray slides out of the left rail with a pin. A rubber seal keeps water out, and gold contacts inside read the card.", connects: "Slides into the SIM socket behind the left rail." }],
+  [/^Flash trim ring/i, { material: "anodizedAluminium", use: "Aluminum ring.", summary: "The ring around the flash window.",
+    detail: "It frames the LED and keeps light from leaking sideways into the lens area.", connects: "Fits into the camera plateau beside the flash module." }],
+  [/^Back glass panel/i, { material: "glossyShell", use: "Ceramic Shield glass.", summary: "The lower back panel, over the wireless-charging coil.",
+    detail: "A strong glass panel that radio and charging fields pass through. It can be replaced on its own without opening the phone from the front.", connects: "Bonded to the frame, over the MagSafe magnets and coil." }],
+  [/^Apple logo/i, { material: "glossyShell", use: "Printed mark.", summary: "The logo on the back glass.",
+    detail: "A thin mirrored layer that sits on the glass. It has no function other than identity.", connects: "Part of the back glass." }],
+  [/^Front cover glass/i, { material: "glossyShell", use: "Ceramic Shield glass.", summary: "The tough glass over the display.",
+    detail: "Ceramic crystals are grown into the glass to make it more scratch and crack resistant. It carries the touch signal from your finger through to the panel below.", connects: "Bonded to the front of the frame and the display." }],
+  [/^Camera cover glass/i, { material: "sensorGlass", use: "Glass lens covers.", summary: "Clear windows over the three rear lenses.",
+    detail: "Each cover protects its lens and lets light in without bending the image. Any scratch here shows up in photos.", connects: "Sit inside the camera rings." }],
+  [/^Display panel/i, { material: "plasticBody", use: "OLED panel.", summary: "The screen itself.",
+    detail: "A 6.9-inch Super Retina XDR OLED panel. Every pixel makes its own light, so black is truly off, and the panel can change its refresh rate up to 120 times a second.", connects: "Sits behind the cover glass and connects by a flex cable." }],
+  [/^Display black border/i, { material: "plasticBody", use: "Black print.", summary: "The black frame around the screen.",
+    detail: "A printed border hides the glue and the panel's edges so the screen looks like one clean surface.", connects: "Printed on the inside of the cover glass." }],
+  [/^Front camera and Face ID windows/i, { material: "sensorGlass", use: "Printed windows.", summary: "Small clear windows in the black border.",
+    detail: "They let the front camera and the Face ID infrared light pass through the border.", connects: "Printed on the cover glass over the sensor cluster." }],
+  [/^Dynamic Island glass cutout/i, { material: "plasticBody", use: "Black cutout.", summary: "The pill shape at the top of the screen.",
+    detail: "It hides the sensors behind the display. Software uses the area for alerts and live activity.", connects: "Sits over the Face ID cluster." }],
+  [/^Camera lens barrels/i, { material: "plasticBody", use: "Black lens barrels.", summary: "Black rings around the lens openings.",
+    detail: "They keep stray light off the lens and hold the lens stack at the right height.", connects: "Sit in the camera rings above each module." }],
+  [/^Camera lens elements/i, { material: "sensorGlass", use: "Glass lens elements.", summary: "The visible front lens of each camera.",
+    detail: "Each camera uses several shaped glass elements stacked to focus light onto its sensor. The telephoto uses a prism to fold its path sideways.", connects: "Sit above the modules and below the cover glass." }],
+  [/^Camera lens blackout rings/i, { material: "plasticBody", use: "Black rings.", summary: "Thin black masks around each lens.",
+    detail: "They stop light entering the edge of the lens and bouncing around inside, which would show up as flare.", connects: "Sit around the lens elements." }],
+  [/^Flash LED diffuser/i, { material: "plasticClear", use: "Clear diffuser.", summary: "Softens and spreads the flash light.",
+    detail: "Without it the flash would be a harsh spot. The diffuser shapes the light into a wide, even beam.", connects: "Sits over the flash LED module." }],
+  [/^Flash LED chip window/i, { material: "plasticClear", use: "Small clear window.", summary: "The bright dot inside the flash window.",
+    detail: "The window over the flash LEDs and the ambient light sensor next to them.", connects: "Sits in the flash diffuser." }],
+  [/^USB-C port opening and contacts/i, { material: "steelBrushed", use: "Steel and gold contacts.", summary: "The opening and metal pins of the charging port.",
+    detail: "The slot in the frame lines up the USB-C plug. The gold contacts carry power and data from the cable into the phone.", connects: "Fits in the bottom of the frame over the USB-C module." }],
+  [/^Bottom speaker and microphone grilles/i, { material: "steelBrushed", use: "Drilled metal.", summary: "The rows of holes on the bottom edge.",
+    detail: "The right grille lets the loudspeaker out and the left grille lets the microphone in. The holes are tiny to keep dust out.", connects: "Drilled into the frame in front of the speaker and microphones." }],
+  [/^Graphene thermal sheet/i, { material: "polyimide", use: "Black graphene film.", summary: "A thin heat spreader behind the display.",
+    detail: "Graphene moves heat sideways much faster than it moves it through, so hot spots spread out instead of burning a patch on the screen.", connects: "Sits between the display and the parts behind it." }],
+  [/^Display flex cable/i, { material: "polyimide", use: "Printed flex circuit.", summary: "The ribbon that carries the picture to the screen.",
+    detail: "A wide flex circuit carries the display signal and touch data between the logic board and the panel.", connects: "Clips into the board connector at one end and the panel at the other." }],
+  [/^Face ID bracket/i, { material: "steelBrushed", use: "Steel cage.", summary: "Holds the Face ID sensors in place.",
+    detail: "A small steel cage keeps the sensors aligned to a fraction of a millimetre, which Face ID depends on.", connects: "Screws to the frame behind the display." }],
+  [/^Front camera/i, { material: "sensorGlass", use: "Selfie camera.", summary: "The camera on the front of the phone.",
+    detail: "An 18 MP camera that supports Center Stage, which keeps you framed as you move. It sits right next to the Face ID sensors.", connects: "Sits in the Face ID bracket." }],
+  [/^Infrared camera/i, { material: "epoxy", use: "Infrared camera.", summary: "Reads the pattern Face ID projects on your face.",
+    detail: "Sees the infrared dots even in the dark, then the chip compares them to your stored face.", connects: "Sits in the Face ID bracket." }],
+  [/^Dot projector/i, { material: "epoxy", use: "Infrared projector.", summary: "Throws about thirty thousand invisible dots on your face.",
+    detail: "The dots land on your face and the infrared camera reads how they bend, building a depth map.", connects: "Sits in the Face ID bracket next to the infrared camera." }],
+  [/^Flood illuminator/i, { material: "epoxy", use: "Infrared light.", summary: "Lights your face for the infrared camera.",
+    detail: "Even infrared light lets Face ID recognise you in a dark room. The proximity sensor beside it turns the screen off when held to your ear.", connects: "Sits in the Face ID bracket." }],
+  [/^Earpiece speaker/i, { material: "acousticWeave", use: "Speaker with mesh.", summary: "The speaker you hold to your ear on a call.",
+    detail: "A larger earpiece than before, it also works as the top half of the stereo pair when you play music.", connects: "Fits at the top edge of the frame behind a slot in the glass." }],
+  [/^Logic board \(lower layer\)/i, { material: "solderMask", use: "Printed circuit board.", summary: "The bottom half of the stacked logic board.",
+    detail: "The main board is smaller than last year and stacked in two layers. The lower layer carries power and the connectors for the flex cables.", connects: "Sits under the interposer and above the display." }],
+  [/^Board interposer frame/i, { material: "solderMask", use: "Frame between boards.", summary: "The spacer that joins the two board layers.",
+    detail: "A frame with solder connections lets signals pass between the two layers and holds them apart so chips fit between them.", connects: "Sandwiched between the lower and upper boards." }],
+  [/^Logic board \(upper layer\)/i, { material: "solderMask", use: "Printed circuit board.", summary: "The top half of the stacked logic board.",
+    detail: "The upper layer carries the processor, memory, storage and radios, packed tighter than before.", connects: "Sits on the interposer, under the vapor chamber." }],
+  [/^A19 Pro chip/i, { material: "epoxy", use: "Apple A19 Pro processor.", summary: "The processor that runs everything.",
+    detail: "A 3-nanometre chip with a fast 6-core CPU and a GPU for graphics. The vapor chamber sits right on top of it, because this is where most of the heat is made.", connects: "Soldered to the upper board and cooled by the vapor chamber." }],
+  [/^12 GB LPDDR5X memory/i, { material: "epoxy", use: "Memory chip.", summary: "The working memory.",
+    detail: "Stacked on top of the processor so the data has the shortest path. Apps live here while you use them.", connects: "Stacked on the A19 Pro." }],
+  [/^NAND flash storage/i, { material: "epoxy", use: "Flash storage chip.", summary: "Where your photos, apps and files are stored.",
+    detail: "Holds the operating system and everything you keep. Apple builds in encryption so the data is useless without your passcode.", connects: "Soldered to the upper board beside the processor." }],
+  [/^Power management chips/i, { material: "epoxy", use: "Power chips.", summary: "Share the battery's power among the parts.",
+    detail: "Each part needs a different voltage. These chips turn the battery's voltage into the correct one, and manage charging.", connects: "Soldered to the upper board near the battery connector." }],
+  [/^Cellular modem/i, { material: "epoxy", use: "Modem chip.", summary: "Connects to the mobile network.",
+    detail: "Handles calls and 5G data, and works with the radio parts and antennas around the frame.", connects: "Soldered to the upper board, wired to the antennas." }],
+  [/^RF transceiver and front-end modules/i, { material: "epoxy", use: "Radio chips.", summary: "Filter and amplify the radio signals.",
+    detail: "These small chips choose the right radio band and boost signals to and from the antennas.", connects: "Soldered beside the modem." }],
+  [/^Apple N1 wireless chip/i, { material: "epoxy", use: "Wireless chip.", summary: "Handles Wi-Fi, Bluetooth and Thread.",
+    detail: "One Apple-designed chip for the short-range radios. It connects to AirPods, watches, speakers and your router.", connects: "Soldered to the upper board and wired to its antennas." }],
+  [/^Audio amplifier and codec/i, { material: "epoxy", use: "Audio chips.", summary: "Turn digital sound into a signal for the speakers.",
+    detail: "The codec converts audio and the amplifier gives the speakers the power to play it loudly.", connects: "Soldered to the upper board and wired to the speakers." }],
+  [/^NFC controller/i, { material: "epoxy", use: "NFC chip.", summary: "Handles tap-to-pay and tags.",
+    detail: "Talks to payment terminals and tags over a few centimetres using a small antenna.", connects: "Soldered to the upper board." }],
+  [/^U2 ultra wideband chip/i, { material: "epoxy", use: "Ultra wideband chip.", summary: "Finds nearby things by their direction.",
+    detail: "Measures the radio travel time to locate an AirTag or another phone with centimetre accuracy. It is close to an antenna band for a better signal.", connects: "Soldered to the upper board near a frame antenna." }],
+  [/^Motion sensors/i, { material: "epoxy", use: "Motion sensors.", summary: "Feel movement and rotation.",
+    detail: "The accelerometer and gyroscope measure how the phone moves, for screen rotation, steps, games and crash detection.", connects: "Soldered to the upper board." }],
+  [/^Barometer/i, { material: "epoxy", use: "Pressure sensor.", summary: "Measures air pressure.",
+    detail: "Used to track floors climbed and help the phone work out altitude.", connects: "Soldered to the upper board with a tiny vent." }],
+  [/^Board-to-board connectors/i, { material: "gold", use: "Small connectors.", summary: "Join flex cables to the board.",
+    detail: "Tiny connectors press the cables from the display, cameras and buttons onto the board.", connects: "On the edge of the lower board." }],
+  [/^Vapor chamber/i, { material: "steelBrushed", use: "Sealed steel plate.", summary: "Moves heat away from the processor.",
+    detail: "A thin sealed plate with a little water inside. Heat from the chip boils the water, the steam carries heat to the cooler side, then it condenses and flows back through a wick. It spreads heat into the aluminum frame so the phone throttles later.", connects: "Sits on top of the A19 Pro and touches the frame." }],
+  [/^Logic board screws/i, { material: "steelBrushed", use: "Small screws.", summary: "Hold the boards in place.",
+    detail: "Small Torx-style screws pin the stack to the frame and press the connectors home.", connects: "Through the boards into the frame." }],
+  [/^Main camera module/i, { material: "metalShell", use: "Camera module.", summary: "The 48 MP main camera.",
+    detail: "The sensor sits on a floating stage that moves to cancel hand shake. It is the camera you use most.", connects: "Sits under the top-left lens ring, wired to the board by a flex." }],
+  [/^Main camera lens barrel/i, { material: "plasticBody", use: "Lens barrel.", summary: "Holds the main camera's lens elements.",
+    detail: "A precise tube that keeps the lens glass at the right distance from the sensor.", connects: "Rests on the main camera module." }],
+  [/^Ultra wide camera module/i, { material: "metalShell", use: "Camera module.", summary: "The 48 MP ultra wide camera.",
+    detail: "A wider lens that fits more of the scene in. It also does close-up macro shots.", connects: "Sits under the bottom-left lens ring." }],
+  [/^Ultra wide lens barrel/i, { material: "plasticBody", use: "Lens barrel.", summary: "Holds the ultra wide lens.",
+    detail: "A short barrel that holds a wide-angle lens stack in place.", connects: "Rests on the ultra wide module." }],
+  [/^Telephoto module/i, { material: "metalShell", use: "Camera module.", summary: "The 48 MP telephoto camera, 4x.",
+    detail: "A long module lying sideways in the phone. Light enters at the lens, bends through a prism and travels along the body to the sensor, which makes a long zoom possible in a thin phone.", connects: "Sits under the right lens ring." }],
+  [/^Tetraprism/i, { material: "sensorGlass", use: "Glass prism.", summary: "Folds the telephoto light path.",
+    detail: "A glass block with several reflecting faces bends the light by 90 degrees, so the long lens can lie flat inside the phone.", connects: "Sits inside the telephoto module." }],
+  [/^Telephoto lens barrel/i, { material: "plasticBody", use: "Lens barrel.", summary: "Holds the telephoto lens.",
+    detail: "The front of the telephoto path, just before the prism.", connects: "Rests on the telephoto module." }],
+  [/^LiDAR scanner/i, { material: "epoxy", use: "Depth sensor.", summary: "Measures distance with infrared light.",
+    detail: "Sends out a flash of invisible light and times how long it takes to bounce back. It helps focus in the dark and builds a depth map for portraits and AR.", connects: "Sits below the camera cluster on the right." }],
+  [/^Flash LED module/i, { material: "epoxy", use: "LED array.", summary: "The flash and torch.",
+    detail: "A set of LEDs with different colour temperatures, mixed to match the scene. Also used as the torch.", connects: "Sits under the flash window." }],
+  [/^Rear microphone/i, { material: "epoxy", use: "Tiny microphone.", summary: "Records sound for video.",
+    detail: "A small microphone next to the camera plateau, picking up sound for videos and reducing noise.", connects: "Soldered to a flex under the plateau." }],
+  [/^Camera flex cables/i, { material: "polyimide", use: "Flex ribbons.", summary: "Carry the camera pictures to the board.",
+    detail: "Thin ribbons carry the huge amount of image data and power the cameras need.", connects: "Plug into the board and the modules." }],
+  [/^Battery cell/i, { material: "pouchCell", use: "Lithium-ion cell.", summary: "The battery, about 5,100 mAh.",
+    detail: "The cell is encased in metal for safety and sits in a tray that screws to the frame. This version can be swapped without adhesive, but you have to remove the display first.", connects: "Screwed to the frame under the shield plate." }],
+  [/^Battery shield plate/i, { material: "steelBrushed", use: "Steel tray.", summary: "The metal tray the battery sits on.",
+    detail: "A large plate holds the battery, protects it from the rest of the phone and carries heat from the chip to the frame.", connects: "Screws to the frame and holds the battery." }],
+  [/^Battery shield screws/i, { material: "steelBrushed", use: "Steel screws.", summary: "Hold the battery tray in place.",
+    detail: "Six screws pin the tray down so it does not move when you drop the phone.", connects: "Through the tray into the frame." }],
+  [/^Taptic Engine/i, { material: "steelBrushed", use: "Linear motor.", summary: "The part that gives the phone its taps.",
+    detail: "A weight slides back and forth along one line, driven by magnets and a coil. It makes the click of a keyboard and the tap of a notification.", connects: "Sits at the bottom right beside the speaker." }],
+  [/^Ferrite shield/i, { material: "polyimide", use: "Magnetic sheet.", summary: "Stops charging fields from reaching the battery.",
+    detail: "A thin ferrite layer keeps the charging field in the coil and shields the metal behind from heating.", connects: "Sits between the coil and the battery." }],
+  [/^Wireless charging coil/i, { material: "copper", use: "Copper coil.", summary: "Receives wireless power.",
+    detail: "When a charger's coil sends a changing field, this coil picks it up and turns it into power for the battery. It works with Qi2.", connects: "Sits behind the back glass, inside the magnet ring." }],
+  [/^MagSafe magnet array/i, { material: "neodymium", use: "Magnet ring.", summary: "Pulls chargers and cases into place.",
+    detail: "A ring of magnets centres the charger perfectly over the coil, which is why wireless charging is faster and cooler than loose pads. The ring has two gaps so the phone can tell which way up it is.", connects: "Sits behind the back glass around the coil." }],
+  [/^USB-C receptacle/i, { material: "steelBrushed", use: "Steel connector.", summary: "The socket for the charging cable.",
+    detail: "A reversible connector for charging and data, up to 10 Gbit/s on this Pro model.", connects: "Soldered to a flex at the bottom of the phone." }],
+  [/^USB-C tail board/i, { material: "solderMask", use: "Small circuit board.", summary: "Joins the USB-C socket to the flex.",
+    detail: "A tiny board the socket is soldered to, with the tracks that run to the main board.", connects: "Under the socket at the bottom." }],
+  [/^Bottom loudspeaker module/i, { material: "acousticWeave", use: "Speaker.", summary: "The main speaker.",
+    detail: "A speaker in a sealed box pushes air through the holes on the bottom edge. With the earpiece, it makes stereo.", connects: "Sits at the bottom right behind the grille." }],
+  [/^Bottom microphones/i, { material: "epoxy", use: "Tiny microphones.", summary: "Hear your voice on calls.",
+    detail: "Small microphones sit behind the holes on the left. Software compares them to cancel noise.", connects: "Sit behind the left grille." }],
+  [/^Bottom antenna flex/i, { material: "polyimide", use: "Antenna flex.", summary: "Carries signals to the bottom edge of the frame.",
+    detail: "A thin ribbon joins the frame bands, which act as antennas, to the radio chips.", connects: "Runs along the bottom of the frame." }],
+  [/^Top antenna flex/i, { material: "polyimide", use: "Antenna flex.", summary: "Carries signals to the top edge of the frame.",
+    detail: "A thin ribbon joins the top bands to the radios, sharing the job with the bottom one.", connects: "Runs along the top." }],
+  [/^USB-C flex cable/i, { material: "polyimide", use: "Flex ribbon.", summary: "Links the USB-C module to the board.",
+    detail: "A single flex cable assembly joins the charging port to the logic board.", connects: "Runs from the bottom up the left side." }],
+  [/^SIM tray socket/i, { material: "steelBrushed", use: "Socket.", summary: "Reads the SIM card.",
+    detail: "A small socket with spring contacts touches the gold pads on the SIM.", connects: "Sits behind the SIM tray slot." }],
+];
+
+const PHONE_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
+  [/^Aluminum unibody frame/i, { failure: "Dents from drops and scratching of the finish, especially on the camera plateau's sharp edge.", check: "Look along the rails for dents and check that the glass sits flush." }],
+  [/^Antenna break strips/i, { failure: "A cracked or lifting strip can weaken signal.", check: "Check for gaps or cracks along the lines, then test signal." }],
+  [/^Camera ring/i, { failure: "Scratches and chips from keys and tables.", check: "Look for chips around the ring and cracks in the glass." }],
+  [/^Camera Control button/i, { failure: "Dirt or wear makes it unresponsive.", check: "Clean around it, then test press and slide." }],
+  [/^Side button/i, { failure: "A stuck or mushy press.", check: "Press it slowly and listen for a click." }],
+  [/^Volume up button/i, { failure: "Gets sticky or stops responding.", check: "Press and hold, and check that it springs back." }],
+  [/^Volume down button/i, { failure: "Gets sticky or stops responding.", check: "Press and hold, and check that it springs back." }],
+  [/^Action button/i, { failure: "Stops responding or sticks.", check: "Press it and confirm the chosen action runs." }],
+  [/^SIM tray$/i, { failure: "A bent tray or dirty contacts show as no service.", check: "Eject it, clean the contacts and reseat the card." }],
+  [/^Flash trim ring/i, { failure: "Chips or loosening.", check: "Look for gaps around the ring." }],
+  [/^Back glass panel/i, { failure: "Cracks, and slower or failed wireless charging if it is damaged.", check: "Look for cracks and test wireless charging." }],
+  [/^Apple logo/i, { failure: "Rarely fails; wear shows as dull patches.", check: "None." }],
+  [/^Front cover glass/i, { failure: "Cracks and scratches; deep damage can cause dead touch zones.", check: "Check for cracks and test touch across the screen." }],
+  [/^Camera cover glass/i, { failure: "Scratches and cracks blur or flare photos.", check: "Look at the glass in a bright light and take a test photo." }],
+  [/^Display panel/i, { failure: "Burn-in, dead lines or dark patches after impact.", check: "Show a plain white and black screen and look for marks." }],
+  [/^Display black border/i, { failure: "Peeling at the corners after impact.", check: "Look at the edges for lifting." }],
+  [/^Front camera and Face ID windows/i, { failure: "A smudge or crack here can make Face ID fail.", check: "Clean the window and retry Face ID." }],
+  [/^Dynamic Island glass cutout/i, { failure: "Rarely fails.", check: "None." }],
+  [/^Camera lens barrels/i, { failure: "Dust or cracks cause glare.", check: "Look for dust inside the glass." }],
+  [/^Camera lens elements/i, { failure: "Fogging or scratches blur photos.", check: "Wipe the glass and take a photo." }],
+  [/^Camera lens blackout rings/i, { failure: "Flare in photos if one is damaged.", check: "Photograph a bright light and check for ghosting." }],
+  [/^Flash LED diffuser/i, { failure: "Yellowing or cracks.", check: "Fire the flash and look for an uneven beam." }],
+  [/^USB-C port opening and contacts/i, { failure: "Lint, bent pins or worn contacts stop charging.", check: "Shine a light in and look for lint or a bent contact." }],
+  [/^Bottom speaker and microphone grilles/i, { failure: "Clogged holes muffle sound.", check: "Brush the holes gently and test sound." }],
+  [/^Graphene thermal sheet/i, { failure: "Rarely fails; adhesive can fail after repair.", check: "None." }],
+  [/^Display flex cable/i, { failure: "A damaged cable gives lines, flicker or no touch.", check: "Check for creases and reseat the connector." }],
+  [/^Face ID bracket/i, { failure: "Misalignment after a drop disables Face ID.", check: "Retry Face ID after a drop." }],
+  [/^Front camera/i, { failure: "Blurry or black selfies.", check: "Wipe the glass and open the camera." }],
+  [/^Infrared camera/i, { failure: "Face ID stops working.", check: "Retry setup; a repeated failure points to a sensor." }],
+  [/^Dot projector/i, { failure: "Face ID stops working.", check: "Retry setup and clean the window." }],
+  [/^Flood illuminator/i, { failure: "Face ID fails in the dark.", check: "Test Face ID in a dim room." }],
+  [/^Earpiece speaker/i, { failure: "Clogged mesh gives quiet calls.", check: "Test a call and brush the mesh gently." }],
+  [/^Logic board \(lower layer\)/i, { failure: "Water or drops cause no power or random restarts.", check: "Check for liquid indicators and test a restart." }],
+  [/^Board interposer frame/i, { failure: "A broken joint makes the phone restart or lose parts of its functions.", check: "Look for restarts and lost features after a drop." }],
+  [/^Logic board \(upper layer\)/i, { failure: "Drops or heat can break joints.", check: "Run a heavy app and look for restarts." }],
+  [/^A19 Pro chip/i, { failure: "Overheating and slowdowns when cooling is damaged.", check: "Check that the phone does not overheat under load." }],
+  [/^12 GB LPDDR5X memory/i, { failure: "Random crashes and restarts.", check: "Look for crashes in heavy apps." }],
+  [/^NAND flash storage/i, { failure: "Failure to boot or lost files.", check: "Check the storage in settings and back up." }],
+  [/^Power management chips/i, { failure: "Failure to charge, or the phone does not turn on.", check: "Test with another cable and charger." }],
+  [/^Cellular modem/i, { failure: "No signal or dropped data.", check: "Test with another SIM and in another place." }],
+  [/^RF transceiver and front-end modules/i, { failure: "Weak signal.", check: "Compare signal with another phone." }],
+  [/^Apple N1 wireless chip/i, { failure: "Wi-Fi or Bluetooth problems.", check: "Forget and reconnect a Wi-Fi or Bluetooth device." }],
+  [/^Audio amplifier and codec/i, { failure: "Quiet, crackly or no sound.", check: "Test the speaker with a call and some music." }],
+  [/^NFC controller/i, { failure: "Tap-to-pay fails.", check: "Try a payment terminal or an NFC tag." }],
+  [/^U2 ultra wideband chip/i, { failure: "Precision Finding stops working.", check: "Try finding an AirTag." }],
+  [/^Motion sensors/i, { failure: "Wrong rotation or step counts.", check: "Rotate the phone and check the compass." }],
+  [/^Barometer/i, { failure: "Wrong altitude readings.", check: "Compare readings with a weather app." }],
+  [/^Board-to-board connectors/i, { failure: "Loose connectors cause missing features.", check: "Reseat the connectors carefully." }],
+  [/^Vapor chamber/i, { failure: "A dented chamber loses its cooling, so the phone gets hot and slows.", check: "Check for a dent or a hot spot under load." }],
+  [/^Logic board screws/i, { failure: "Loose or stripped screws cause intermittent faults.", check: "Look for stripped heads." }],
+  [/^Main camera module/i, { failure: "Blur, dust spots or no image.", check: "Take a photo and check for blur." }],
+  [/^Main camera lens barrel/i, { failure: "Dust or cracks make photos soft.", check: "Look for dust under the glass." }],
+  [/^Ultra wide camera module/i, { failure: "Soft or foggy photos.", check: "Take a wide photo and check the edges." }],
+  [/^Ultra wide lens barrel/i, { failure: "Dust or cracks make photos soft.", check: "Look for dust under the glass." }],
+  [/^Telephoto module/i, { failure: "Blurry zoomed photos.", check: "Zoom in and check the focus." }],
+  [/^Tetraprism/i, { failure: "Misalignment gives soft zoom photos.", check: "Test the zoom after a drop." }],
+  [/^Telephoto lens barrel/i, { failure: "Dust or cracks make photos soft.", check: "Look for dust under the glass." }],
+  [/^LiDAR scanner/i, { failure: "Slow focus in the dark.", check: "Test portrait mode in dim light." }],
+  [/^Flash LED module/i, { failure: "The flash does not fire.", check: "Turn on the torch." }],
+  [/^Rear microphone/i, { failure: "Muffled video audio.", check: "Record a video and listen." }],
+  [/^Camera flex cables/i, { failure: "A damaged cable gives a black screen in the camera.", check: "Reseat the connectors." }],
+  [/^Battery cell/i, { failure: "Capacity fades with age, and a swollen cell is dangerous.", check: "Check battery health in settings and look for a swollen back." }],
+  [/^Battery shield plate/i, { failure: "A bent plate can press on the battery.", check: "Look for dents." }],
+  [/^Battery shield screws/i, { failure: "Stripped screws make removal difficult.", check: "Use the right driver." }],
+  [/^Taptic Engine/i, { failure: "Weak or buzzing vibration.", check: "Turn on a haptic setting and feel the tap." }],
+  [/^Ferrite shield/i, { failure: "Overheating while wireless charging.", check: "Check for heat during wireless charging." }],
+  [/^Wireless charging coil/i, { failure: "Wireless charging stops or runs slowly.", check: "Try another charger." }],
+  [/^MagSafe magnet array/i, { failure: "A weak hold when the glass is damaged.", check: "Try a magnetic accessory." }],
+  [/^USB-C receptacle/i, { failure: "Lint or wear stops charging.", check: "Shine a light into the port." }],
+  [/^USB-C tail board/i, { failure: "A broken joint stops charging.", check: "Try another cable." }],
+  [/^Bottom loudspeaker module/i, { failure: "Crackly or quiet sound.", check: "Test with music at full volume." }],
+  [/^Bottom microphones/i, { failure: "Muffled calls.", check: "Record a voice memo." }],
+  [/^Bottom antenna flex/i, { failure: "Weak signal.", check: "Check signal bars." }],
+  [/^Top antenna flex/i, { failure: "Weak signal.", check: "Check signal bars." }],
+  [/^USB-C flex cable/i, { failure: "A torn cable stops charging.", check: "Check for creases." }],
+  [/^SIM tray socket/i, { failure: "No SIM detected.", check: "Reseat the SIM." }],
+];
+
 
 const FALLBACK: Copy = {
   material: "plasticBody",
@@ -938,6 +1191,12 @@ const FALLBACK: Copy = {
 };
 
 function copyFor(name: string, kind: DeviceKind = "mouse"): Copy {
+  if (kind === "phone") {
+    for (const [pattern, copy] of PHONE_COPY) {
+      if (pattern.test(name)) return copy;
+    }
+    return FALLBACK;
+  }
   if (kind === "headset" || kind === "earbuds") {
     for (const [pattern, copy] of AUDIO_COPY) {
       if (pattern.test(name)) return copy;
@@ -990,6 +1249,12 @@ function faultForPart(
   name: string,
   kind: DeviceKind = "mouse",
 ): { failure: string; check: string } | undefined {
+  if (kind === "phone") {
+    for (const [pattern, fault] of PHONE_FAULTS) {
+      if (pattern.test(name)) return fault;
+    }
+    return undefined;
+  }
   if (kind === "headset" || kind === "earbuds") {
     for (const [pattern, fault] of AUDIO_FAULTS) {
       if (pattern.test(name)) return fault;
@@ -1010,7 +1275,10 @@ function buildParts(meta: MouseModelMeta, kind: DeviceKind = "mouse"): Part[] {
   // Teardown works from the top down: whatever travels highest when exploded
   // is the first thing you would lift off.
   const order = meta.parts
-    .map((part, index) => ({ index, lift: part.off[1] }))
+    .map((part, index) => ({
+      index,
+      lift: meta.teardownBy === "distance" ? Math.hypot(part.off[0], part.off[1], part.off[2]) : part.off[1],
+    }))
     .sort((a, b) => b.lift - a.lift || a.index - b.index)
     .map((entry) => entry.index);
   const rank = new Map(order.map((index, step) => [index, step + 1]));
@@ -1112,6 +1380,9 @@ export async function loadMouseModelData(file: MouseFile): Promise<void> {
       break;
     case "airpodsmax":
       await import("@/mouse/models/airpodsmax.js");
+      break;
+    case "iphone17":
+      await import("@/mouse/models/iphone17.js");
       break;
   }
 }
