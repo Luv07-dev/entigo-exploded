@@ -15,6 +15,7 @@ export type DeviceCategory =
   | "keyboard"
   | "mouse"
   | "headset"
+  | "phone"
   | "smartwatch"
   | "webcam"
   | "controller";
@@ -554,7 +555,7 @@ export interface Device {
    * Set for devices drawn from a real model file by the standalone viewer in
    * src/mouse, rather than from the procedural part builders.
    */
-  model?: { file: "g502" | "g203" | "magic" | "mxv" | "razer" | "g413" | "buds" | "airpods" | "jbl" | "bose" | "airpodspro3" | "airpodsmax" };
+  model?: { file: "g502" | "g203" | "magic" | "mxv" | "razer" | "g413" | "buds" | "airpods" | "jbl" | "bose" | "airpodspro3" | "airpodsmax" | "iphone17" };
 }
 
 export interface DeviceCategoryInfo {
@@ -604,6 +605,13 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
     blurb:
       "Earbuds and headphones: a driver, a cell and a small board in each, and the case or wire that joins them.",
     partCount: "26–55 parts",
+  },
+  {
+    id: "phone",
+    label: "Phone",
+    blurb:
+      "A glass sandwich around a battery: a stacked logic board, three cameras, a wireless-charging coil and a vapor chamber, all held in one machined frame.",
+    partCount: "79 parts",
   },
   {
     id: "smartwatch",

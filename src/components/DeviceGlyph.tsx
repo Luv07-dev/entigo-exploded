@@ -74,6 +74,13 @@ export function DeviceGlyph({ category, className }: GlyphProps) {
           <path d="M34 62c0 8 8 10 16 10" {...detail} />
           <circle cx="52" cy="72" r="3" {...detail} />
         </g>
+      ) : category === "phone" ? (
+        <g>
+          <rect x="40" y="8" width="40" height="64" rx="8" {...common} />
+          <rect x="44" y="13" width="32" height="54" rx="5" {...detail} />
+          <rect x="54" y="15.5" width="12" height="3.4" rx="1.7" {...common} />
+          <path d="M54 72h12" {...detail} />
+        </g>
       ) : category === "smartwatch" ? (
         /*
          * A watch seen from above: a rounded square case, the crown on one

@@ -213,6 +213,7 @@ function heroStory(device: Device): HeroStory {
     mouse: "mouse",
     headset: "headset",
     smartwatch: "watch",
+    phone: "phone",
   };
 
   return {
