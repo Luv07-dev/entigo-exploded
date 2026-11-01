@@ -401,6 +401,13 @@ function Hero({
             onSelectPart={(id) => navigate(`/explorer/${device.id}?part=${id}`)}
           />
         </div>
+        {/* A hairline makes the pinned model read as a viewer above the story,
+            not as a hole in the page. Desktop has its own column edge. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-px min-[900px]:hidden"
+          style={{ background: "var(--hairline)" }}
+        />
       </div>
 
       {/*
@@ -446,8 +453,9 @@ function Hero({
           </div>
         </div>
 
-        {/* One step per stage of the teardown, each at least 70vh with its text
-            centred, so the model beside it keeps pace with the story. */}
+        {/* One step per stage of the teardown. On a phone the model is pinned
+            above the text, so each step only needs enough room to be read
+            before the next one; desktop keeps the taller 70vh pace. */}
         {story.stages.map((stage) => (
           <div
             key={stage.label}

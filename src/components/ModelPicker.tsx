@@ -387,7 +387,7 @@ export function ModelPicker() {
             transition={reduced ? { duration: 0.12 } : SPRING.ui}
             className="card overflow-hidden"
           >
-            <div className="grid grid-cols-[1fr_150px] items-stretch sm:grid-cols-[1fr_190px]">
+            <div className="grid grid-cols-1 items-stretch sm:grid-cols-[1fr_150px] md:grid-cols-[1fr_190px]">
               <div className="flex flex-col justify-center p-4">
                 <span className="label-mono" style={{ color: "var(--text-tertiary)" }}>
                   Preview
@@ -431,7 +431,7 @@ export function ModelPicker() {
                 </motion.div>
               </div>
 
-              <div className="relative" style={{ borderLeft: "1px solid var(--hairline)" }}>
+              <div className="relative border-t border-[var(--hairline)] sm:border-l sm:border-t-0">
                 <ModelPreviewStage key={selection} device={selectedDevice} reduced={reduced} />
               </div>
             </div>
@@ -472,7 +472,7 @@ function ModelPreviewStage({ device, reduced }: { device: Device; reduced: boole
 
   return (
     <ViewerCanvas
-      className="canvas-frame canvas-frame-plain h-[190px] w-full"
+      className="canvas-passive canvas-frame canvas-frame-plain h-[190px] w-full"
       ground={false}
       cameraPosition={[start.x, start.y, start.z]}
       fov={FRAMING.card.fov}

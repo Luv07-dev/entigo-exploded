@@ -32,8 +32,8 @@ export function SiteFooter() {
   return (
     <footer className="relative">
       <div aria-hidden className="rule-fade" />
-      <div className="shell grid gap-10 py-14 md:grid-cols-12 md:gap-8 md:py-16">
-        <div className="md:col-span-4">
+      <div className="shell grid grid-cols-2 gap-x-6 gap-y-10 py-14 md:grid-cols-12 md:gap-8 md:py-16">
+        <div className="col-span-2 md:col-span-4">
           <div className="text-white">
             <EntigoLogo size={20} withWordmark />
           </div>
@@ -82,7 +82,7 @@ export function SiteFooter() {
           </ul>
         </nav>
 
-        <div className="md:col-span-4">
+        <div className="col-span-2 md:col-span-4">
           <p className="label-mono">Devices</p>
           <ul className="mt-4 space-y-3">
             {DEVICES.map((device) => (

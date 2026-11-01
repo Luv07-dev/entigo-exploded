@@ -250,7 +250,7 @@ export function CompareStage({ a, b, explode, mode = "normal" }: CompareStagePro
 
   return (
     <ViewerCanvas
-      className="canvas-frame canvas-frame-plain relative z-10 h-full w-full"
+      className="scrollable-canvas canvas-frame canvas-frame-plain relative z-10 h-full w-full"
       cameraPosition={cameraStart}
       fov={FRAMING.explorer.fov}
       loadingLabel="Building both models"

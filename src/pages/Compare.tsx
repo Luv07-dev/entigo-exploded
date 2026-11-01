@@ -300,7 +300,7 @@ export default function Compare() {
           */}
         <div
           data-lenis-prevent-wheel
-          className="relative mt-4 h-[54vh] min-h-[360px] overflow-hidden rounded-xl"
+          className="relative mt-4 h-[48svh] min-h-[300px] overflow-hidden rounded-xl sm:h-[54vh] sm:min-h-[360px]"
           style={{ border: "1px solid var(--hairline)", background: "#050505" }}
         >
           <CompareStage a={a} b={b} explode={explodeRef} />

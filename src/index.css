@@ -906,6 +906,15 @@
   touch-action: auto;
 }
 
+/* The compare bench still orbits, but on a phone a vertical swipe belongs to
+   the page. `pan-y` keeps horizontal drags for the model and hands the rest to
+   the scroll. */
+@media (max-width: 767px) {
+  .scrollable-canvas canvas {
+    touch-action: pan-y !important;
+  }
+}
+
 /* The explorer fills the space between the site bar and the browser chrome.
    100dvh follows the URL bar as it hides; 100vh is the fallback for browsers
    that do not know the newer unit. */

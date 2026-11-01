@@ -41,7 +41,7 @@ function ScaleReference({ device }: { device: Device }) {
   const spanY = card.width * 1.5;
 
   return (
-    <div className="pointer-events-none absolute bottom-5 left-5 w-[150px]">
+    <div className="pointer-events-none absolute bottom-16 left-4 w-[120px] sm:bottom-5 sm:left-5 sm:w-[150px]">
       <svg
         viewBox={`${-spanX / 2} ${-spanY / 2} ${spanX} ${spanY}`}
         className="w-full"
@@ -200,7 +200,7 @@ function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
 
           <div className="pointer-events-none absolute bottom-5 right-5">
             <span className="code-chip">
-              {hovered ? "exploded" : "hover to open"}
+              {hovered ? "exploded" : "open in 3D"}
             </span>
           </div>
         </div>
@@ -409,7 +409,7 @@ function FilterButton({
     <button
       type="button"
       onClick={onClick}
-      className="rounded-lg px-3 py-2 text-xs transition-colors"
+      className="min-h-9 rounded-lg px-3 py-2 text-xs transition-colors"
       style={{
         border: `1px solid ${active ? "#4a4a4a" : "var(--hairline)"}`,
         background: active ? "#141414" : "transparent",

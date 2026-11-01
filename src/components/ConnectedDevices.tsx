@@ -415,7 +415,7 @@ export function ConnectedDevicesPanel({
             <p className="body-quiet mt-3">
               {scanning
                 ? "Pick a device in the browser dialog. Whatever you choose appears here and stays for the rest of the session."
-                : "Grant a device through one of the three routes on the left and it will be listed here. Devices you already allowed in this browser show up on their own."}
+                : "Grant a device through one of the three routes and it will be listed here. Devices you already allowed in this browser show up on their own."}
             </p>
           </div>
         )}

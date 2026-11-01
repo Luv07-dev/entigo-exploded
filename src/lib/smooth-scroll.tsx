@@ -33,7 +33,16 @@ export function resetScroll(): void {
  */
 export function SmoothScroll({ enabled }: { enabled: boolean }) {
   useEffect(() => {
-    if (!enabled) {
+    /*
+     * Phones keep their own scrolling. Lenis is tuned for a wheel and adds a
+     * frame of lag before the page follows a thumb; native momentum is both
+     * faster and what the operating system expects. The scroll-driven hero
+     * still works because ScrollTrigger reads the native scroll position too.
+     */
+    const touchOnly =
+      typeof window !== "undefined" &&
+      window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+    if (!enabled || touchOnly) {
       ScrollTrigger.refresh();
       return;
     }

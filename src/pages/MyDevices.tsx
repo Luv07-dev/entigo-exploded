@@ -227,8 +227,9 @@ function StatePanel({ state }: { state: ScanState }) {
           <SectionLabel>Nothing connected</SectionLabel>
           <h2 className="display-3 mt-5">No device selected yet.</h2>
           <p className="body-quiet mt-3">
-            Pick a route on the left. Entigo will ask the browser for one device
-            and only one — it never enumerates everything you have plugged in.
+            Pick one of the routes above. Entigo will ask the browser for one
+            device and only one — it never enumerates everything you have
+            plugged in.
           </p>
           <div className="mt-auto pt-6">
             <p className="mono text-[10px] leading-relaxed" style={{ color: "var(--text-tertiary)" }}>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
-import { AnimatePresence, motion, useSpring } from "motion/react";
+import { AnimatePresence, motion, useMotionValueEvent, useSpring } from "motion/react";
 import { ExplorerStage } from "@/three/ExplorerStage";
 import { RealSizeStage } from "@/three/RealSizeStage";
 import { MouseStage } from "@/mouse/MouseStage";
@@ -210,7 +210,7 @@ function ToolButton({
       title={title}
       disabled={disabled}
       onClick={onClick}
-      className="mono rounded-md px-2.5 py-1.5 text-[10px] uppercase tracking-wider transition-colors disabled:opacity-40"
+      className="mono min-h-8 rounded-md px-2.5 py-2 text-[10px] uppercase tracking-wider transition-colors disabled:opacity-40 md:py-1.5"
       style={{
         border: `1px solid ${active ? "var(--accent-live)" : "var(--hairline)"}`,
         background: active ? "rgba(91,157,255,0.1)" : "transparent",
@@ -735,16 +735,16 @@ const SHEET_FULL = 600;
  *
  * The old numbers were absolute pixels: a 600 px full sheet on a 568 px phone
  * put its own footer under the browser chrome, and the default 320 px left
- * only a sliver of model on a short screen. 55% of the visual viewport keeps
- * enough of the model visible to make the sheet feel like a drawer over the
- * working area rather than a replacement for it.
+ * only a sliver of model on a short screen. The full stop now subtracts the
+ * toolbar, the slider and a working strip of stage, so opening the details
+ * panel still leaves the model visible above it.
  */
 function sheetLimits() {
   const viewport =
     typeof window === "undefined"
       ? 800
       : (window.visualViewport?.height ?? window.innerHeight);
-  const full = Math.min(SHEET_FULL, Math.max(200, viewport * 0.55));
+  const full = Math.min(SHEET_FULL, Math.max(180, viewport - 300));
   const half = Math.min(SHEET_HALF, Math.max(150, full - 40));
   return { collapsed: SHEET_COLLAPSED, half, full };
 }
@@ -771,6 +771,14 @@ function BottomSheet({
   );
   const [expanded, setExpanded] = useState(false);
 
+  // The chevron and `aria-expanded` follow the drawer's actual height, whether
+  // it got there by a snap, a drag or a tap. Keeping this out of an effect
+  // lets the snap effect below change only the spring.
+  useMotionValueEvent(height, "change", (latest) => {
+    const open = latest > limits.collapsed + 16;
+    setExpanded((current) => (current === open ? current : open));
+  });
+
   // A phone's visual viewport changes when the URL bar hides or the handset
   // turns. Re-measure both rather than leaving a sheet taller than the space
   // between the toolbar and the chrome.
@@ -791,13 +799,7 @@ function BottomSheet({
   // the sheet must still be collapsible by hand without the next render
   // snapping it back to full.
   useEffect(() => {
-    if (snapTo > 0) {
-      setExpanded(true);
-      height.set(limits.full);
-    } else {
-      setExpanded(false);
-      height.set(limits.collapsed);
-    }
+    height.set(snapTo > 0 ? limits.full : limits.collapsed);
   }, [snapTo, limits.full, limits.collapsed, height]);
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -846,7 +848,6 @@ function BottomSheet({
     }
 
     height.set(target);
-    setExpanded(target !== limits.collapsed);
   };
 
   // A visible way out of the handle gesture: dragging is discoverable on a
@@ -854,7 +855,6 @@ function BottomSheet({
   // stop or puts the sheet away without changing which panel is showing.
   const toggleExpanded = () => {
     const open = height.get() > limits.collapsed + 40;
-    setExpanded(!open);
     height.set(open ? limits.collapsed : limits.half);
   };
 
@@ -903,7 +903,7 @@ function BottomSheet({
       </div>
       <div
         id="explorer-sheet-content"
-        className="flex-1 overflow-y-auto overscroll-contain"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
         style={{ background: "#000" }}
       >
         {children}
@@ -1183,9 +1183,13 @@ export default function Explorer() {
   }, []);
 
   // Selecting is done from a deep link too, so a hero callout can open a part.
+  // The sheet is opened here rather than only in the list row: tapping a part
+  // on the model is the other way in, and on a phone it should reveal the same
+  // details instead of highlighting a part with nowhere to read about it.
   const focusPart = useCallback((id: string) => {
     setSelectedId(id);
     setFocusNonce((n) => n + 1);
+    setSheetSnap(1);
     // The scan reports the new part's links a frame later; clearing here keeps
     // the previous part's list from being shown beside the new part's name.
     setScanLinks([]);
@@ -1193,6 +1197,7 @@ export default function Explorer() {
 
   const clearSelection = useCallback(() => {
     setSelectedId(null);
+    setSheetSnap(0);
     setScanLinks([]);
   }, []);
 

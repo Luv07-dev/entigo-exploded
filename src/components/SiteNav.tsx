@@ -21,25 +21,22 @@ const LINKS = [
  */
 export function SiteNav() {
   const { pathname } = useLocation();
-  const [open, setOpen] = useState(false);
+  // Store which route the menu was opened on. A navigation changes the path,
+  // so the menu closes without an effect that sets state after render.
+  const [openPath, setOpenPath] = useState<string | null>(null);
+  const open = openPath === pathname;
   const headerRef = useRef<HTMLElement | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
-
-  // A navigation is the end of the menu's job, not a state to carry across
-  // pages. The route change is also the moment the new page scrolls to top.
-  useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
 
     const onPointerDown = (event: PointerEvent) => {
-      if (!headerRef.current?.contains(event.target as Node)) setOpen(false);
+      if (!headerRef.current?.contains(event.target as Node)) setOpenPath(null);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      setOpen(false);
+      setOpenPath(null);
       menuButtonRef.current?.focus();
     };
 
@@ -102,7 +99,7 @@ export function SiteNav() {
           <button
             ref={menuButtonRef}
             type="button"
-            onClick={() => setOpen((value) => !value)}
+            onClick={() => setOpenPath(open ? null : pathname)}
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? "Close menu" : "Open menu"}
@@ -131,6 +128,7 @@ export function SiteNav() {
                 <Link
                   key={link.to}
                   to={link.to}
+                  onClick={() => setOpenPath(null)}
                   aria-current={active ? "page" : undefined}
                   className="flex min-h-12 items-center justify-between gap-4 border-b py-2 text-[15px] transition-colors last:border-b-0 hover:text-white"
                   style={{
@@ -142,7 +140,7 @@ export function SiteNav() {
                   <span
                     aria-hidden
                     className="mono text-xs"
-                    style={{ color: active ? "var(--accent-live)" : "var(--text-tertiary)" }}
+                    style={{ color: active ? "#fff" : "var(--text-tertiary)" }}
                   >
                     {active ? "●" : "→"}
                   </span>
