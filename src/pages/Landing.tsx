@@ -389,7 +389,7 @@ function Hero({
        * runs. It is first in the source so a phone gets the model above the
        * text, and put back on the right by the grid's own order.
        */}
-      <div className="relative z-0 h-[50vh] min-[900px]:order-2 min-[900px]:col-span-6 min-[900px]:h-auto">
+      <div className="sticky top-[var(--nav-height)] z-30 -mx-[clamp(24px,2.4vw,56px)] h-[clamp(200px,32svh,340px)] overflow-hidden bg-black min-[900px]:relative min-[900px]:top-auto min-[900px]:order-2 min-[900px]:z-0 min-[900px]:col-span-6 min-[900px]:mx-0 min-[900px]:h-auto min-[900px]:overflow-visible min-[900px]:bg-transparent">
         <div className="relative h-full min-[900px]:sticky min-[900px]:top-[var(--nav-height)] min-[900px]:h-[calc(100vh-64px)]">
           <StageSwitcher
             device={device}
@@ -397,7 +397,7 @@ function Hero({
             reduced={reduced}
             // Nudged a little off the column's centre so the drive sits to the
             // right of the story text rather than directly above the gutter.
-            className="canvas-frame canvas-frame-plain relative z-10 h-full w-full bg-none bg-transparent min-[900px]:translate-x-[2.5%]"
+            className="hero-stage canvas-frame canvas-frame-plain relative z-10 h-full w-full bg-none bg-transparent min-[900px]:translate-x-[2.5%]"
             onSelectPart={(id) => navigate(`/explorer/${device.id}?part=${id}`)}
           />
         </div>
@@ -409,7 +409,7 @@ function Hero({
        * 720px wide at the most and never one word per line.
        */}
       <div className="relative z-20 min-[900px]:order-1 min-[900px]:col-span-6">
-        <div className="flex min-h-[calc(100vh-64px)] items-center py-16">
+        <div className="flex items-center py-8 min-[900px]:min-h-[calc(100vh-64px)] min-[900px]:py-16">
           <div className="story-column">
             <div className="flex items-center gap-2.5">
               <span className="live-dot" />
@@ -449,7 +449,10 @@ function Hero({
         {/* One step per stage of the teardown, each at least 70vh with its text
             centred, so the model beside it keeps pace with the story. */}
         {story.stages.map((stage) => (
-          <div key={stage.label} className="flex min-h-[70vh] items-center py-12">
+          <div
+            key={stage.label}
+            className="flex min-h-[38svh] items-center py-10 min-[900px]:min-h-[70vh] min-[900px]:py-12"
+          >
             <div className="story-column">
               <span className="mono-label">{stage.label}</span>
               <p className="step-headline mt-3">{stage.title}</p>

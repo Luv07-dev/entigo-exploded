@@ -31,7 +31,7 @@ export function Section({
       {/* After the rule, deliberately: the lit 1px line lands on top of the
           divider rather than being masked by it. */}
       {leak && <span aria-hidden className="light-leak" />}
-      <div className={`shell ${padded ? "py-20 md:py-28" : ""}`}>{children}</div>
+      <div className={`shell ${padded ? "py-16 md:py-28" : ""}`}>{children}</div>
     </section>
   );
 }

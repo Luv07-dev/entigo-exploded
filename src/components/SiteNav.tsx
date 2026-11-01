@@ -1,4 +1,6 @@
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
+import { Menu, X } from "lucide-react";
 import { EntigoLogo } from "./EntigoLogo";
 
 const LINKS = [
@@ -9,16 +11,49 @@ const LINKS = [
 ];
 
 /**
- * A slim sticky bar: logo, three links, one white action. Opaque black with a
- * single bottom hairline — the same treatment Vercel gives its own header. No
- * backdrop filter: a frosted bar pinned over a live 3D canvas is re-filtered
- * every frame, and it was resolving to black anyway.
+ * A slim sticky bar: logo, four links, one white action.
+ *
+ * Phones get the same bar with the links folded into a menu button. The old
+ * version tried to keep four links, the wordmark and the call to action on one
+ * 360 px line, which wrapped the links and pushed the bar taller than the space
+ * the hero had reserved for it. The action shortens to "Scan" below 640 px so
+ * the header stays one row even at 320 px.
  */
 export function SiteNav() {
   const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  // A navigation is the end of the menu's job, not a state to carry across
+  // pages. The route change is also the moment the new page scrolls to top.
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (!headerRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      menuButtonRef.current?.focus();
+    };
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
 
   return (
     <header
+      ref={headerRef}
       className="sticky top-0 z-50 w-full"
       style={{
         backgroundColor: "rgba(0,0,0,0.94)",
@@ -26,18 +61,18 @@ export function SiteNav() {
       }}
     >
       <div
-        className="shell flex items-center justify-between gap-4"
+        className="shell flex items-center justify-between gap-3"
         style={{ height: "var(--nav-height)" }}
       >
         <Link
           to="/"
-          className="flex items-center gap-2 text-white transition-opacity hover:opacity-80"
+          className="flex shrink-0 items-center gap-2 text-white transition-opacity hover:opacity-80"
           aria-label="Entigo home"
         >
           <EntigoLogo size={19} withWordmark />
         </Link>
 
-        <nav className="hidden items-center gap-1 sm:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
           {LINKS.map((link) => {
             const active = pathname.startsWith(link.to);
             return (
@@ -54,29 +89,69 @@ export function SiteNav() {
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
-          <nav className="flex items-center gap-1 sm:hidden" aria-label="Primary">
-            {/* Four links plus the action does not fit a 360 px phone; About
-                is in the footer, so the small screen keeps the three that
-                lead into the product. */}
-            {LINKS.filter((link) => link.to !== "/about").map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                className="rounded-md px-2 py-2 text-sm"
-                style={{
-                  color: pathname.startsWith(link.to) ? "#fff" : "var(--text-secondary)",
-                }}
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-          <Link to="/my-devices" className="btn btn-primary btn-sm">
-            Scan my device
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <Link
+            to="/my-devices"
+            className="btn btn-primary px-3 text-[13px] md:text-sm"
+            style={{ height: 36 }}
+          >
+            <span className="sm:hidden">Scan</span>
+            <span className="hidden sm:inline">Scan my device</span>
           </Link>
+
+          <button
+            ref={menuButtonRef}
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            aria-label={open ? "Close menu" : "Open menu"}
+            className="flex h-9 w-9 items-center justify-center rounded-md text-white/80 transition-colors hover:bg-white/5 hover:text-white md:hidden"
+            style={{ border: "1px solid var(--hairline)" }}
+          >
+            {open ? <X size={17} /> : <Menu size={17} />}
+          </button>
         </div>
       </div>
+
+      {open && (
+        <div
+          id="mobile-nav"
+          className="absolute inset-x-0 top-full max-h-[calc(100dvh-var(--nav-height))] overflow-y-auto overscroll-contain border-b md:hidden"
+          style={{
+            background: "rgba(0,0,0,0.98)",
+            borderColor: "var(--hairline-strong)",
+            boxShadow: "0 24px 50px rgba(0,0,0,0.55)",
+          }}
+        >
+          <nav className="shell py-2" aria-label="Mobile primary">
+            {LINKS.map((link) => {
+              const active = pathname.startsWith(link.to);
+              return (
+                <Link
+                  key={link.to}
+                  to={link.to}
+                  aria-current={active ? "page" : undefined}
+                  className="flex min-h-12 items-center justify-between gap-4 border-b py-2 text-[15px] transition-colors last:border-b-0 hover:text-white"
+                  style={{
+                    borderColor: "var(--hairline)",
+                    color: active ? "#fff" : "var(--text-secondary)",
+                  }}
+                >
+                  {link.label}
+                  <span
+                    aria-hidden
+                    className="mono text-xs"
+                    style={{ color: active ? "var(--accent-live)" : "var(--text-tertiary)" }}
+                  >
+                    {active ? "●" : "→"}
+                  </span>
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+      )}
     </header>
   );
 }

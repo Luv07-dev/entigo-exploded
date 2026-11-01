@@ -112,7 +112,7 @@ function ExplodeControl({
 
   return (
     <div
-      className="flex items-center gap-3 rounded-full px-3 py-2"
+      className="flex items-center gap-2 rounded-full px-2 py-2 sm:gap-3 sm:px-3"
       style={{
         // Opaque, not frosted: a backdrop filter under a live canvas is
         // re-filtered every frame the model turns, and this bar sits directly
@@ -124,11 +124,10 @@ function ExplodeControl({
       <button
         type="button"
         onClick={onToggleExplode}
-        className="mono rounded-full px-3 py-1.5 text-[11px] uppercase tracking-wider transition-colors"
+        className="mono min-w-[84px] rounded-full px-2.5 py-1.5 text-[11px] uppercase tracking-wider transition-colors sm:min-w-[96px] sm:px-3"
         style={{
           border: `1px solid ${exploded ? "var(--accent-live)" : "var(--hairline-strong)"}`,
           color: exploded ? "var(--accent-live)" : "#fff",
-          minWidth: 96,
         }}
       >
         {exploded ? "Assemble" : "Explode"}
@@ -147,8 +146,8 @@ function ExplodeControl({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className="relative h-6 flex-1 cursor-grab select-none"
-        style={{ touchAction: "none", minWidth: 120 }}
+        className="relative h-6 min-w-[64px] flex-1 cursor-grab select-none sm:min-w-[120px]"
+        style={{ touchAction: "none" }}
         role="slider"
         aria-label="Explosion amount"
         aria-valuemin={0}
@@ -179,7 +178,7 @@ function ExplodeControl({
       </div>
 
       <span
-        className="mono tnum w-10 shrink-0 text-right text-[11px]"
+        className="mono tnum w-9 shrink-0 text-right text-[11px]"
         style={{ color: "var(--text-secondary)" }}
       >
         {String(Math.round(value * 100)).padStart(3, "0")}%
@@ -327,7 +326,7 @@ function TryItCard({
 
   return (
     <div
-      className="absolute left-4 top-4 z-20 w-[236px] rounded-lg px-3 py-3 md:top-12"
+      className="absolute left-4 top-14 z-20 w-[236px] rounded-lg px-3 py-3 sm:top-4 md:top-12"
       style={{
         border: "1px solid var(--hairline)",
         // Opaque on purpose: a backdrop filter over a live canvas is re-filtered
@@ -732,6 +731,25 @@ const SHEET_HALF = 320;
 const SHEET_FULL = 600;
 
 /**
+ * The sheet's three heights, measured against the live viewport.
+ *
+ * The old numbers were absolute pixels: a 600 px full sheet on a 568 px phone
+ * put its own footer under the browser chrome, and the default 320 px left
+ * only a sliver of model on a short screen. 55% of the visual viewport keeps
+ * enough of the model visible to make the sheet feel like a drawer over the
+ * working area rather than a replacement for it.
+ */
+function sheetLimits() {
+  const viewport =
+    typeof window === "undefined"
+      ? 800
+      : (window.visualViewport?.height ?? window.innerHeight);
+  const full = Math.min(SHEET_FULL, Math.max(200, viewport * 0.55));
+  const half = Math.min(SHEET_HALF, Math.max(150, full - 40));
+  return { collapsed: SHEET_COLLAPSED, half, full };
+}
+
+/**
  * Three snap heights, dragged 1:1 with the finger and released into a spring.
  * The release velocity decides which snap wins, so a flick carries.
  */
@@ -746,16 +764,41 @@ function BottomSheet({
   title: string;
   meta: string;
 }) {
-  const height = useSpring(SHEET_HALF, { stiffness: 300, damping: 34, mass: 1 });
+  const [limits, setLimits] = useState(sheetLimits);
+  const height = useSpring(SHEET_COLLAPSED, { stiffness: 300, damping: 34, mass: 1 });
   const drag = useRef<{ startY: number; startHeight: number; lastY: number; lastTime: number; velocity: number } | null>(
     null,
   );
   const [expanded, setExpanded] = useState(false);
 
+  // A phone's visual viewport changes when the URL bar hides or the handset
+  // turns. Re-measure both rather than leaving a sheet taller than the space
+  // between the toolbar and the chrome.
   useEffect(() => {
-    const snap = snapTo > 0 ? SHEET_FULL : expanded ? SHEET_HALF : SHEET_COLLAPSED;
-    height.set(snap);
-  }, [snapTo, expanded, height]);
+    const measure = () => setLimits(sheetLimits());
+    measure();
+    window.addEventListener("resize", measure);
+    const visual = window.visualViewport;
+    visual?.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("resize", measure);
+      visual?.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  // Opening is the one thing that should force the sheet up. Leaving
+  // `expanded` out of these dependencies is deliberate: once a part is open,
+  // the sheet must still be collapsible by hand without the next render
+  // snapping it back to full.
+  useEffect(() => {
+    if (snapTo > 0) {
+      setExpanded(true);
+      height.set(limits.full);
+    } else {
+      setExpanded(false);
+      height.set(limits.collapsed);
+    }
+  }, [snapTo, limits.full, limits.collapsed, height]);
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -777,7 +820,9 @@ function BottomSheet({
     state.lastY = event.clientY;
     state.lastTime = now;
     const next = state.startHeight - (event.clientY - state.startY);
-    height.jump(Math.max(SHEET_COLLAPSED - 30, Math.min(SHEET_FULL + 20, next)));
+    height.jump(
+      Math.max(limits.collapsed - 24, Math.min(limits.full + 12, next)),
+    );
   };
 
   const onPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -791,22 +836,31 @@ function BottomSheet({
     const current = height.get();
 
     let target: number;
-    if (flickedUp) target = current > SHEET_HALF ? SHEET_FULL : SHEET_HALF;
-    else if (flickedDown) target = current < SHEET_HALF ? SHEET_COLLAPSED : SHEET_HALF;
+    if (flickedUp) target = current > limits.half ? limits.full : limits.half;
+    else if (flickedDown) target = current < limits.half ? limits.collapsed : limits.half;
     else {
-      const options = [SHEET_COLLAPSED, SHEET_HALF, SHEET_FULL];
+      const options = [limits.collapsed, limits.half, limits.full];
       target = options.reduce((best, option) =>
         Math.abs(option - current) < Math.abs(best - current) ? option : best,
       );
     }
 
     height.set(target);
-    setExpanded(target !== SHEET_COLLAPSED);
+    setExpanded(target !== limits.collapsed);
+  };
+
+  // A visible way out of the handle gesture: dragging is discoverable on a
+  // trackpad and much less so under a thumb. The chevron opens to the halfway
+  // stop or puts the sheet away without changing which panel is showing.
+  const toggleExpanded = () => {
+    const open = height.get() > limits.collapsed + 40;
+    setExpanded(!open);
+    height.set(open ? limits.collapsed : limits.half);
   };
 
   return (
     <motion.div
-      style={{ height }}
+      style={{ height, maxHeight: limits.full }}
       className="pointer-events-auto flex flex-col overflow-hidden lg:hidden"
     >
       <div
@@ -827,14 +881,31 @@ function BottomSheet({
             style={{ width: 40, height: 4, borderRadius: 999, background: "#3a3a3a" }}
           />
         </div>
-        <div className="flex items-baseline justify-between px-4 pb-3 pt-3">
-          <span className="label-mono">{title}</span>
-          <span className="mono text-[10px]" style={{ color: "var(--text-tertiary)" }}>
-            {meta}
-          </span>
+        <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-3">
+          <span className="label-mono truncate">{title}</span>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="mono text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+              {meta}
+            </span>
+            <button
+              type="button"
+              onClick={toggleExpanded}
+              aria-expanded={expanded}
+              aria-controls="explorer-sheet-content"
+              aria-label={expanded ? "Collapse the parts panel" : "Expand the parts panel"}
+              className="flex h-7 w-7 items-center justify-center rounded-md text-[12px] text-white/60 transition-colors hover:bg-white/5 hover:text-white"
+              style={{ border: "1px solid var(--hairline)" }}
+            >
+              <span aria-hidden>{expanded ? "⌄" : "⌃"}</span>
+            </button>
+          </div>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto overscroll-contain" style={{ background: "#000" }}>
+      <div
+        id="explorer-sheet-content"
+        className="flex-1 overflow-y-auto overscroll-contain"
+        style={{ background: "#000" }}
+      >
         {children}
       </div>
     </motion.div>
@@ -1284,7 +1355,7 @@ export default function Explorer() {
   );
 
   return (
-    <main className="relative flex h-[calc(100vh-var(--nav-height))] flex-col overflow-hidden bg-black">
+    <main className="explorer-shell relative flex flex-col overflow-hidden bg-black">
       {/* Toolbar */}
       <div
         className="relative z-30 flex shrink-0 items-center gap-2 overflow-x-auto px-3 py-2.5 md:px-4"
@@ -1632,7 +1703,7 @@ export default function Explorer() {
             */}
           {mechanism && !realSize && (
             <div
-              className="absolute left-4 top-4 z-20 flex flex-col items-start gap-2 rounded-lg px-3 py-2.5 md:top-12"
+              className="absolute left-4 top-14 z-20 flex flex-col items-start gap-2 rounded-lg px-3 py-2.5 sm:top-4 md:top-12"
               style={{
                 border: "1px solid var(--hairline)",
                 background: "rgba(8,9,11,0.82)",

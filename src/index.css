@@ -833,6 +833,17 @@
     padding-inline: 12px;
     font-size: 0.8125rem;
   }
+
+  /* A finger is not a mouse pointer. Give the primary actions a little more
+     height on phones; the header action keeps its own compact height. */
+  @media (max-width: 767px) {
+    .btn {
+      height: 44px;
+    }
+    .btn-sm {
+      height: 36px;
+    }
+  }
 }
 
 /* ---------- Hairline grid ---------- */
@@ -871,6 +882,36 @@
    page, and the WebGL canvas is already cleared to fully transparent. */
 .canvas-frame-plain {
   background: transparent;
+}
+
+/*
+ * On a phone the home-page model is a pinned cover, not a control. The canvas
+ * sets `touch-action: none` for the desktop drag, which would swallow the
+ * swipe that is trying to scroll the story past it; taking the canvas out of
+ * pointer events hands the gesture back to the page. The model still turns on
+ * its own and still opens as the story scrolls.
+ */
+@media (max-width: 899px) {
+  .hero-stage canvas {
+    pointer-events: none;
+    touch-action: pan-y;
+  }
+}
+
+/* Non-interactive model previews, such as the picker on My devices, are
+   pictures. A canvas that captures a swipe makes the page feel stuck for the
+   height of the picture, so these allow the browser to scroll normally. */
+.canvas-passive canvas {
+  pointer-events: none;
+  touch-action: auto;
+}
+
+/* The explorer fills the space between the site bar and the browser chrome.
+   100dvh follows the URL bar as it hides; 100vh is the fallback for browsers
+   that do not know the newer unit. */
+.explorer-shell {
+  height: calc(100vh - var(--nav-height));
+  height: calc(100dvh - var(--nav-height));
 }
 
 /*
