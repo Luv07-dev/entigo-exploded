@@ -51,6 +51,91 @@ const SCAN_MATERIAL_FIXES: Record<
       mat: { c: [0.07, 0.072, 0.078], m: 0, r: 0.62, cc: 0, e: [0, 0, 0], es: 0 },
     },
   ],
+  /*
+   * The MX Vertical scan bakes almost the whole casing as near-black with a
+   * low roughness and a clear coat. Against the studio softboxes that turns
+   * the body into a wet mirror: the reflection slides around every curve and
+   * the mouse reads as melted plastic rather than the matte soft-touch shell
+   * it is. Its trim, base and wheel grip are baked as bare metal on top of
+   * that, so the assembled model looks like several different objects stacked
+   * together. Every casing part is re-materialled into one graphite family:
+   * the body and thumb rest are matte rubber, the top plate and buttons are
+   * satin plastic, the trim is dark satin and only the scroll wheel stays
+   * metal. The boards are taken down to a deep PCB green as well: the scan
+   * baked them bright enough that the edge of the main board read as a green
+   * line through the seam beside the right button. Geometry, part list and
+   * every explode vector are untouched.
+   */
+  mxv: [
+    {
+      part: "Main body shell",
+      mat: { c: [0.045, 0.047, 0.052], m: 0, r: 0.72, cc: 0.02 },
+    },
+    {
+      part: "Thumb-rest panel",
+      mat: { c: [0.033, 0.035, 0.039], m: 0, r: 0.82, cc: 0 },
+    },
+    {
+      part: "Side trim strip",
+      mat: { c: [0.028, 0.029, 0.033], m: 0, r: 0.55, cc: 0.05 },
+    },
+    {
+      part: "Top plate",
+      mat: { c: [0.06, 0.062, 0.068], m: 0, r: 0.55, cc: 0.06 },
+    },
+    {
+      part: "Left button",
+      mat: { c: [0.057, 0.059, 0.065], m: 0, r: 0.55, cc: 0.06 },
+    },
+    {
+      part: "Right button",
+      mat: { c: [0.057, 0.059, 0.065], m: 0, r: 0.55, cc: 0.06 },
+    },
+    {
+      part: "Top accent",
+      mat: { c: [0.02, 0.021, 0.024], m: 0, r: 0.4, cc: 0.22 },
+    },
+    {
+      part: "Side buttons",
+      mat: { c: [0.048, 0.05, 0.055], m: 0, r: 0.62, cc: 0.03 },
+    },
+    {
+      part: "Base chassis",
+      mat: { c: [0.042, 0.044, 0.049], m: 0, r: 0.7, cc: 0.02 },
+    },
+    {
+      part: "Base trim ring",
+      mat: { c: [0.06, 0.062, 0.068], m: 0, r: 0.48, cc: 0.05 },
+    },
+    {
+      part: "Sensor window",
+      mat: { c: [0.02, 0.023, 0.028], m: 0.15, r: 0.2, cc: 0.55 },
+    },
+    {
+      part: "Scroll wheel",
+      mat: { c: [0.62, 0.64, 0.68], m: 1, r: 0.36, cc: 0 },
+    },
+    {
+      part: "Wheel rubber grip",
+      mat: { c: [0.03, 0.03, 0.035], m: 0, r: 0.85, cc: 0 },
+    },
+    {
+      part: "Main circuit board",
+      mat: { c: [0.004, 0.06, 0.03], m: 0, r: 0.7, cc: 0.05 },
+    },
+    {
+      part: "Switch sub-board",
+      mat: { c: [0.004, 0.06, 0.03], m: 0, r: 0.7, cc: 0.05 },
+    },
+    {
+      part: "Sensor board",
+      mat: { c: [0.004, 0.06, 0.03], m: 0, r: 0.7, cc: 0.05 },
+    },
+    ...["A", "B", "C", "D", "E"].map((letter) => ({
+      part: `Glide foot ${letter}`,
+      mat: { c: [0.38, 0.38, 0.36], m: 0, r: 0.6, cc: 0 },
+    })),
+  ],
   magic: [
     {
       part: "Top touch surface",
