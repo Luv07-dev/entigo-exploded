@@ -1014,6 +1014,37 @@
   mask-image: radial-gradient(circle closest-side at 50% 50%, #000 82%, transparent 100%);
 }
 
+/*
+ * On a phone the hero is a short, full-width plate, so the desktop square glow
+ * is taller than the space it sits in. Its tail is still lit when the pinned
+ * stage clips it, which paints a hard-edged rectangle around the model.
+ *
+ * Fill the stage instead and let the gradient reach zero at every edge. The
+ * ellipse ends with the box, so there is no edge left to clip: the light falls
+ * away to black before it can meet a corner.
+ */
+@media (max-width: 899px) {
+  .stage-glow-hero {
+    inset: 0;
+    left: auto;
+    top: auto;
+    width: auto;
+    aspect-ratio: auto;
+    transform: none;
+    background: radial-gradient(
+      ellipse 50% 50% at 50% 50%,
+      rgba(255, 255, 255, 0.12) 0%,
+      rgba(255, 255, 255, 0.09) 20%,
+      rgba(255, 255, 255, 0.055) 38%,
+      rgba(255, 255, 255, 0.025) 56%,
+      rgba(255, 255, 255, 0.008) 74%,
+      rgba(255, 255, 255, 0) 92%
+    );
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
 @keyframes entigo-pulse {
   0%,
   100% {

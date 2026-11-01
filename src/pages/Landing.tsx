@@ -401,13 +401,6 @@ function Hero({
             onSelectPart={(id) => navigate(`/explorer/${device.id}?part=${id}`)}
           />
         </div>
-        {/* A hairline makes the pinned model read as a viewer above the story,
-            not as a hole in the page. Desktop has its own column edge. */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-px min-[900px]:hidden"
-          style={{ background: "var(--hairline)" }}
-        />
       </div>
 
       {/*
