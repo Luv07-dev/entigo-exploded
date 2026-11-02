@@ -43,7 +43,7 @@ export default function DisclaimerPage() {
             <p>
               The outer shapes of four models start from 3D scans published on
               Sketchfab under CC BY 4.0: “Samsung Galaxy Buds Live” by DatSketch,
-              “JBL Tune 720BT” by polyman, “headphones” by Azzzzzik, and “BOSE QC35 wireless headphone high poly” by ChristyHsu. The AirPods Max shape is “AirPods Max” by Bernardo Ferreira Baptista, published on Sketchfab under CC BY-NC 4.0 (https://sketchfab.com/3d-models/airpods-max-5656bcc0034c4f3bb86e30cae0a0a596). The iPhone exterior is “iPhone 17 Pro” by Ranguel, published on Sketchfab under CC BY 4.0 (https://sketchfab.com/3d-models/iphone-17-pro-4541aa8a28324b33a2baaf81d263aaec), scaled to Pro Max size. The
+              “JBL Tune 720BT” by polyman, “headphones” by Azzzzzik, and “BOSE QC35 wireless headphone high poly” by ChristyHsu. The AirPods Max shape is “AirPods Max” by Bernardo Ferreira Baptista, published on Sketchfab under CC BY-NC 4.0 (https://sketchfab.com/3d-models/airpods-max-5656bcc0034c4f3bb86e30cae0a0a596). The iPhone exterior is “iPhone 17 Pro” by Ranguel, published on Sketchfab under CC BY 4.0 (https://sketchfab.com/3d-models/iphone-17-pro-4541aa8a28324b33a2baaf81d263aaec), scaled to Pro Max size. The Apple Watch Ultra 2 exterior is “Apple Watch Ultra 2” by polyman, published on Sketchfab under CC BY 4.0 (https://sketchfab.com/3d-models/apple-watch-ultra-2-f33263c457664b43909200c5ed5e6fa2). The
               interiors were built for Entigo from published teardowns. Entigo is
               not endorsed by the authors.
             </p>

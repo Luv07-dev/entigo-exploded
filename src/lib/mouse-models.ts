@@ -16,7 +16,7 @@ export type MouseFile = MouseModelMeta["file"];
 
 interface MouseInfo {
   id: string;
-  category?: "mouse" | "keyboard" | "headset" | "earbuds" | "phone";
+  category?: "mouse" | "keyboard" | "headset" | "earbuds" | "phone" | "smartwatch";
   file: MouseFile;
   name: string;
   tagline: string;
@@ -207,6 +207,22 @@ const MOUSE_INFO: MouseInfo[] = [
       { label: "cameras", value: "3 x 48 MP" },
       { label: "battery", value: "about 5,100 mAh" },
       { label: "charging", value: "USB-C + MagSafe (Qi2)" },
+    ],
+  },
+  {
+    id: "watch-apple-ultra-2",
+    category: "smartwatch",
+    file: "applewatchultra2",
+    name: "Apple Watch Ultra 2",
+    tagline: "A titanium case, a sapphire face and an orange Alpine Loop.",
+    description:
+      "Apple's 49 mm Ultra 2 in titanium on an orange Alpine Loop. Lift off the sapphire crystal and bezel to see the display, then the cell, the board with its S9 chip, the Taptic Engine and speaker, the wireless-charging coil and the sensor window under the ceramic and sapphire back. The outside is drawn from a 3D model. The inside is a reconstruction from teardown photographs, so the board and cell shapes show the typical build rather than a scan of one watch.",
+    specs: [
+      { label: "case", value: "49 mm titanium, 100 m water resistant" },
+      { label: "display", value: "always-on OLED, up to 3,000 nits" },
+      { label: "chip", value: "S9 SiP" },
+      { label: "battery", value: "564 mAh (2.18 Wh), up to 36 h" },
+      { label: "controls", value: "Digital Crown, side button, Action button" },
     ],
   },
 ];
@@ -943,7 +959,82 @@ const AUDIO_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
   [/main pcb|chips/i, { failure: "Moisture or a drop breaks a joint, so a side goes silent or drops the link.", check: "Re-pair it: a side that still will not connect points to the board." }],
 ];
 
-type DeviceKind = "mouse" | "keyboard" | "headset" | "earbuds" | "phone";
+type DeviceKind = "mouse" | "keyboard" | "headset" | "earbuds" | "phone" | "smartwatch";
+
+const WATCH_COPY: Array<[RegExp, Copy]> = [
+  [/^Front sapphire crystal$/i, { material: "sapphireGlass", use: "Flat sapphire glass.", summary: "Scratch-resistant sapphire front crystal.",
+    detail: "It protects the display and passes your touch through to it. Sapphire is one of the hardest transparent materials, so keys and rock do not mark it easily.", connects: "Sits in the titanium bezel over the display." }],
+  [/^Front crystal rim$|^Bezel top ring$/i, { material: "titanium", use: "Raised titanium ring.", summary: "Raised titanium bezel around the crystal.",
+    detail: "The bezel stands slightly proud of the glass so a knock lands on the metal first, not on the crystal.", connects: "Surrounds the front crystal and sits on the case." }],
+  [/^OLED display$/i, { material: "polyimide", use: "Self-lit pixels.", summary: "Always-on OLED panel, up to 3,000 nits.",
+    detail: "Every pixel makes its own light, so black pixels are simply off. That saves power and lets the screen stay on at a very low rate.", connects: "Sits under the crystal on the display frame." }],
+  [/^Display frame$/i, { material: "plasticBody", use: "Support frame.", summary: "Frame under the display.",
+    detail: "It holds the panel flat and in place so it does not flex when you press the glass.", connects: "Sits between the display and the case." }],
+  [/^Display press connector bracket$/i, { material: "steelBrushed", use: "Small metal bracket.", summary: "Metal bracket on the display connector.",
+    detail: "It clamps the display cable into its socket on the board so a bump cannot knock it loose.", connects: "Screws over the display connector on the logic board." }],
+  [/^Titanium case$|^Case inner wall$/i, { material: "titanium", use: "Machined titanium.", summary: "49 mm titanium case.",
+    detail: "The case holds every part and seals the watch to 100 m. Titanium is light and strong, and it resists corrosion in seawater.", connects: "Holds the crystal, the back, the buttons and the strap lugs." }],
+  [/^(Inner housing liner|Case seal liner|Back inner liner|Foam spacers)$/i, { material: "silicone", use: "Black liners and foam.", summary: "Black internal liners and foam spacers.",
+    detail: "They seal the case against water and cushion the parts so a drop does not rattle them.", connects: "Line the inside of the case around the parts." }],
+  [/^Back (case ring|gasket ring|engraving ring|port frame|port trim|port mesh)|^Case back plate$/i, { material: "titanium", use: "Titanium back parts.", summary: "Parts of the titanium back.",
+    detail: "These parts hold the back crystal and let sound reach the microphones and the speaker through small ports.", connects: "Fit between the case and the back crystal." }],
+  [/^Back crystal/i, { material: "ceramic", use: "Ceramic and sapphire glass.", summary: "Ceramic and sapphire back crystal.",
+    detail: "It lets the sensor light and the wireless charger's field through while keeping the back sealed and smooth against your wrist.", connects: "Sits in the back plate over the sensors." }],
+  [/^Optical sensor lens array$|^Sensor (window|ring bezel)/i, { material: "sensorGlass", use: "Sensor optics.", summary: "Heart-rate and blood-oxygen sensor optics.",
+    detail: "Small lights shine into your wrist and photodiodes read the light that comes back. That tells the watch your pulse and the oxygen in your blood.", connects: "Sit behind the back crystal over the sensor board." }],
+  [/^Digital Crown$|^Digital Crown knurled ring$|^Crown (titanium ring|disc|gasket|guard|orange accent ring)/i, { material: "titanium", use: "Large turning crown.", summary: "Large Digital Crown with guard.",
+    detail: "The crown scrolls and zooms and works with gloves on. A guard beside it stops it catching on a sleeve or being pressed by accident.", connects: "Sits in the right-hand case wall, wired to the rotation sensor." }],
+  [/^Digital Crown rotation sensor$/i, { material: "gold", use: "Rotation sensor.", summary: "Sensor behind the Crown.",
+    detail: "It counts how far you turn the crown and whether you press it.", connects: "Sits behind the crown inside the case." }],
+  [/^Action button/i, { material: "anodizedAluminium", use: "Orange metal button.", summary: "Orange Action button on the left.",
+    detail: "One press starts a workout, a dive or a custom action you choose.", connects: "Sits in the left-hand case wall above its switch." }],
+  [/^Side button/i, { material: "titanium", use: "Metal button.", summary: "Side button below the Crown.",
+    detail: "It opens the app switcher and Apple Pay, and a long press brings up the power menu.", connects: "Sits in a slot in the right-hand case wall." }],
+  [/^Microphone/i, { material: "steelBrushed", use: "Tiny MEMS microphone.", summary: "Tiny MEMS microphones.",
+    detail: "They pick up your voice for calls and Siri and the sounds around you for noise detection.", connects: "Sit behind small ports in the case wall." }],
+  [/^Battery/i, { material: "pouchCell", use: "Lithium-ion cell.", summary: "Li-ion cell, 564 mAh (2.18 Wh).",
+    detail: "It powers the watch for up to 36 hours of normal use. The cell sits on the logic board behind the display.", connects: "Sits under the display stack on its own tray." }],
+  [/^Wireless charging coil$/i, { material: "copper", use: "Copper coil.", summary: "Copper charging coil.",
+    detail: "It receives power from the magnetic charger. A ring of magnets holds the charger in the right spot.", connects: "Sits against the back crystal." }],
+  [/^Logic board$/i, { material: "solderMask", use: "Circuit board.", summary: "Main circuit board.",
+    detail: "It joins the chip, display, sensors and battery. Everything the watch does passes across it.", connects: "Sits above the case back, under the display stack." }],
+  [/^S9 SiP$/i, { material: "epoxy", use: "System-in-package.", summary: "S9 system-in-package: processor, memory, storage and radios.",
+    detail: "One small package holds the processor, the memory, the storage and the radios. It runs watchOS and every app.", connects: "Soldered onto the logic board." }],
+  [/^Taptic Engine$/i, { material: "steelBrushed", use: "Linear vibration actuator.", summary: "Linear vibration actuator.",
+    detail: "A small weight moves back and forth to tap your wrist for alerts, so you can feel a notification without looking.", connects: "Sits at the bottom of the case beside the battery." }],
+  [/^Speaker module$/i, { material: "acousticWeave", use: "Micro speaker.", summary: "Micro speaker.",
+    detail: "It plays calls, alerts and the 86 dB siren through the port in the case wall.", connects: "Sits on the left side of the case, next to the Action button switch." }],
+  [/^Strap (lug|end tab)/i, { material: "titanium", use: "Titanium lugs and strap end.", summary: "Titanium lugs and strap end.",
+    detail: "The lugs are the arms the strap slides into, and the strap end locks it. They attach the strap to the case.", connects: "Slot into the top and bottom of the case." }],
+  [/^Strap (loop|woven pads|hook|weave strand)/i, { material: "nylonBraid", use: "Woven fabric.", summary: "Woven loop strap in orange.",
+    detail: "It holds the watch on your wrist. A titanium hook and a woven loop let you adjust the fit.", connects: "Threads through the lugs on both sides of the case." }],
+];
+
+const WATCH_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
+  [/^Front sapphire crystal$/i, { failure: "Cracks on a hard impact, and scratches blur the screen.", check: "Tilt the watch under a light and look for fine scratches or a crack at the edge." }],
+  [/^Front crystal rim$|^Bezel top ring$/i, { failure: "Dents or knocks can lift the crystal edge.", check: "Run a fingertip around the rim and feel for a dent or a gap." }],
+  [/^OLED display$/i, { failure: "Burn-in, dead pixels or a loose flex blank the screen.", check: "Show an all-white and an all-black screen and look for dead pixels or patches." }],
+  [/^Display frame$/i, { failure: "A loose frame causes pressure marks.", check: "Press lightly on the glass and watch for ripples or marks." }],
+  [/^Display press connector bracket$/i, { failure: "A loose connector blanks the display or kills touch.", check: "Reseat the connector with the watch off, and check the bracket sits flat." }],
+  [/^Titanium case$|^Case inner wall$/i, { failure: "Dents or a failed seal let water in.", check: "Look for dents near the buttons and check the water-lock behaviour after any repair." }],
+  [/^(Inner housing liner|Case seal liner|Back inner liner|Foam spacers)$/i, { failure: "Aged foam lets parts rattle.", check: "Shake the watch gently by your ear and listen for a rattle." }],
+  [/^Back (case ring|gasket ring|engraving ring|port frame|port trim|port mesh)|^Case back plate$/i, { failure: "Clogged ports muffle sound.", check: "Look into the back ports for lint or sweat residue and clean them gently." }],
+  [/^Back crystal/i, { failure: "Cracks or scratches distort readings and charging.", check: "Check the back for cracks and wipe it clean before a reading." }],
+  [/^Optical sensor lens array$|^Sensor (window|ring bezel)/i, { failure: "Dirt or scratches give wrong readings.", check: "Clean the back and compare readings after you wear the watch snugly." }],
+  [/^Digital Crown$|^Digital Crown knurled ring$|^Crown (titanium ring|disc|gasket|guard|orange accent ring)/i, { failure: "Grit or sweat makes it stiff or jumpy.", check: "Turn the crown slowly and feel for a gritty or uneven spot." }],
+  [/^Digital Crown rotation sensor$/i, { failure: "A failure makes scrolling unresponsive.", check: "Scroll a long list with the crown and watch for skips." }],
+  [/^Action button/i, { failure: "Sticks if debris reaches its switch.", check: "Press it slowly and listen for a click." }],
+  [/^Side button/i, { failure: "Stops clicking if liquid reaches the switch.", check: "Press it slowly and listen for a click." }],
+  [/^Microphone/i, { failure: "Clogged ports reduce call quality.", check: "Record a voice memo and listen for muffling." }],
+  [/^Battery/i, { failure: "Ageing cuts battery life, and a swollen cell can lift the display.", check: "Check battery health in settings and look for a bulging screen." }],
+  [/^Wireless charging coil$/i, { failure: "A damaged coil stops charging.", check: "Try a second known-good charger before blaming the coil." }],
+  [/^Logic board$/i, { failure: "Water or impact damage causes boot loops.", check: "A watch that restarts again and again points to the board." }],
+  [/^S9 SiP$/i, { failure: "Overheating or corrupt storage causes freezes.", check: "Restart the watch and watch for slow, hot or frozen behaviour." }],
+  [/^Taptic Engine$/i, { failure: "Weak or stuck mass gives faint haptics.", check: "Turn on a haptic setting and feel the tap." }],
+  [/^Speaker module$/i, { failure: "Water or dust muffles it.", check: "Play a sound and listen for crackle or a muffled tone." }],
+  [/^Strap (lug|end tab)/i, { failure: "Worn lugs loosen the strap.", check: "Wiggle the strap at each lug to check that it does not rattle." }],
+  [/^Strap (loop|woven pads|hook|weave strand)/i, { failure: "Fabric wears and frays at the edges.", check: "Look for frayed edges and a loose hook." }],
+];
 
 const PHONE_COPY: Array<[RegExp, Copy]> = [
   [/^Power button/i, { material: "anodizedAluminium", use: "Metal button.", summary: "The power button, on the same rail as Camera Control.",
@@ -1251,6 +1342,12 @@ const FALLBACK: Copy = {
 };
 
 function copyFor(name: string, kind: DeviceKind = "mouse"): Copy {
+  if (kind === "smartwatch") {
+    for (const [pattern, copy] of WATCH_COPY) {
+      if (pattern.test(name)) return copy;
+    }
+    return FALLBACK;
+  }
   if (kind === "phone") {
     for (const [pattern, copy] of PHONE_COPY) {
       if (pattern.test(name)) return copy;
@@ -1309,6 +1406,12 @@ function faultForPart(
   name: string,
   kind: DeviceKind = "mouse",
 ): { failure: string; check: string } | undefined {
+  if (kind === "smartwatch") {
+    for (const [pattern, fault] of WATCH_FAULTS) {
+      if (pattern.test(name)) return fault;
+    }
+    return undefined;
+  }
   if (kind === "phone") {
     for (const [pattern, fault] of PHONE_FAULTS) {
       if (pattern.test(name)) return fault;
@@ -1443,6 +1546,9 @@ export async function loadMouseModelData(file: MouseFile): Promise<void> {
       break;
     case "iphone17":
       await import("@/mouse/models/iphone17.js");
+      break;
+    case "applewatchultra2":
+      await import("@/mouse/models/applewatchultra2.js");
       break;
   }
 }
