@@ -29,7 +29,7 @@ void main(){ vec3 p=uMin+aPos*uSize; p=uPiv+uRot*(p-uPiv)+uOff; vW=p; vN=normali
 const FS=`#version 300 es
 precision highp float;
 in vec3 vW; in vec3 vN; out vec4 o;
-uniform vec3 uCam; uniform vec3 uCol; uniform float uMetal, uRough, uCC, uEmS, uHi, uExposure, uDbg; uniform vec3 uEm;
+uniform vec3 uCam; uniform vec3 uCol; uniform float uMetal, uRough, uCC, uEmS, uHi, uExposure, uDbg, uAlpha; uniform vec3 uEm;
 const float PI=3.14159265;
 float box(float x,float a,float b,float s){ return smoothstep(a-s,a+s,x)*(1.-smoothstep(b-s,b+s,x)); }
 // procedural studio: gradient dome + rectangular softboxes (3D, pole-safe); blur widens with roughness
@@ -66,7 +66,10 @@ void main(){
   float ccF=0.04+0.96*pow(1.-NV,5.); col=col*(1.-uCC*ccF*0.5)+env(R,0.05)*ccF*uCC;
   col+=uEm*uEmS; 
   col=mix(col,col+vec3(0.12,0.3,0.55)*0.6,uHi);
-  col=aces(col*uExposure); col=pow(col,vec3(1./2.2)); o=vec4(col,1.);
+  col=aces(col*uExposure); col=pow(col,vec3(1./2.2));
+  // Glass: see-through head-on, more mirror-like toward the edge. Premultiplied.
+  float al=clamp(uAlpha+(1.-uAlpha)*max(max(F.r,F.g),ccF*uCC)*1.6,0.,1.);
+  o=vec4(col*al,al);
 }`;
 const PVS=`#version 300 es
 layout(location=0) in vec2 a; uniform mat4 uVP; uniform vec3 uC; uniform vec2 uS; out vec2 v;
@@ -631,7 +634,7 @@ class EntigoMouseViewer{
     if(c.width!==w||c.height!==h){c.width=w;c.height=h}
     const D=this.dist*(1+(this.model&&this.model.exZoom!=null?this.model.exZoom:0.42)*this.explode+(this.openCfg&&this.openCfg.zoom?this.openCfg.zoom:0)*this._openK()),ty=this.target[1]-(this.model&&this.model.exLift!=null?this.model.exLift:10)*this.explode+(this.openCfg&&this.openCfg.lift?this.openCfg.lift:0)*this._openK();const tg=[this.target[0],ty,this.target[2]];const cp=Math.cos(this.pitch),sp=Math.sin(this.pitch);const cam=[tg[0]+D*cp*Math.sin(this.yaw),tg[1]+D*sp,tg[2]+D*cp*Math.cos(this.yaw)];
     const P=M4.persp(this.opts.fov*Math.PI/180,w/h,10,3000),V=M4.look(cam,tg,[0,1,0]);this._cam=cam;return {vp:M4.mul(P,V),w,h}}
-  _draw(prog,id){const gl=this.gl;const openK=this._openK();for(const p of this.parts){if(p.hidden||p.retired)continue;if(id&&p.detail)continue;
+  _draw(prog,id,pass){const gl=this.gl;const openK=this._openK();let list=this.parts;if(pass===2){const c=this._cam;list=this.parts.filter(q=>q.mat&&q.mat.a!=null&&q.mat.a<1).map(q=>{const o=this._offsets(q);const k=q.center;return [q,Math.hypot(k[0]+o[0]-c[0],k[1]+o[1]-c[1],k[2]+o[2]-c[2])]}).sort((a,b)=>b[1]-a[1]).map(x=>x[0])}for(const p of list){if(p.hidden||p.retired)continue;if(id&&p.detail)continue;if(pass===1&&p.mat&&p.mat.a!=null&&p.mat.a<1)continue;
       // A printed detail is not a teardown part, but it lives on one; hiding or
       // isolating that part has to take the badge, the lamps or the boot with it.
       if(p.follows){const host=this.parts.find(q=>q.name===p.follows);if(host&&host.hidden)continue}
@@ -642,14 +645,15 @@ class EntigoMouseViewer{
       gl.uniform3f(prog.u.uOff,o[0],o[1],o[2]);
       const pr=this._pressRot(p);const rk=pr||this._rot(p,openK);gl.uniformMatrix3fv(prog.u.uRot,false,rk||IDENT3);const pv=pr?p.pressHinge:(this.openCfg?this.openCfg.pivot:ZERO3);gl.uniform3f(prog.u.uPiv,pv[0],pv[1],pv[2]);
       if(id){const k=p.id+1;gl.uniform3f(prog.u.uId,(k&255)/255,((k>>8)&255)/255,((k>>16)&255)/255)}
-      else{const m=p.mat;gl.uniform3f(prog.u.uCol,m.c[0],m.c[1],m.c[2]);gl.uniform1f(prog.u.uMetal,m.m);gl.uniform1f(prog.u.uRough,m.r);gl.uniform1f(prog.u.uCC,m.cc);gl.uniform3f(prog.u.uEm,m.e[0],m.e[1],m.e[2]);gl.uniform1f(prog.u.uEmS,m.es);gl.uniform1f(prog.u.uHi,(p.id===this.hover||p.id===this.selected)?0.35:0)}
+      else{const m=p.mat;gl.uniform3f(prog.u.uCol,m.c[0],m.c[1],m.c[2]);gl.uniform1f(prog.u.uMetal,m.m);gl.uniform1f(prog.u.uRough,m.r);gl.uniform1f(prog.u.uCC,m.cc);gl.uniform3f(prog.u.uEm,m.e[0],m.e[1],m.e[2]);gl.uniform1f(prog.u.uEmS,m.es);gl.uniform1f(prog.u.uAlpha,m.a==null?1:m.a);gl.uniform1f(prog.u.uHi,(p.id===this.hover||p.id===this.selected)?0.35:0)}
       gl.bindVertexArray(p.vao);gl.drawElements(gl.TRIANGLES,p.count,p.type,0)}}
   render(){if(!this.model)return;const gl=this.gl;const {vp,w,h}=this._vp();gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
     if(this.opts.shadow){const m=this.model;gl.useProgram(this.pprog.p);gl.uniformMatrix4fv(this.pprog.u.uVP,false,vp);gl.uniform3f(this.pprog.u.uC,0,-0.2,0);const sx=(m.size?m.size[0]:70)*0.85,sz=(m.size?m.size[2]:120)*0.8;gl.uniform2f(this.pprog.u.uS,sx*(1+this.explode*0.3),sz*(1+this.explode*0.2));gl.uniform1f(this.pprog.u.uA,0.55*(1-this.explode*0.35)*Math.max(0,Math.min(1,(this.pitch+0.02)/0.2)));
       gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.bindVertexArray(this.pvao);gl.drawArrays(gl.TRIANGLES,0,6);gl.depthMask(true);gl.disable(gl.BLEND)}
     const pr=this.prog;gl.useProgram(pr.p);gl.uniformMatrix4fv(pr.u.uVP,false,vp);gl.uniform3fv(pr.u.uCam,this._cam);gl.uniform3fv(pr.u.uMin,this.model.mn);gl.uniform3fv(pr.u.uSize,this.model.sz);gl.uniform1f(pr.u.uExposure,this.opts.exposure);gl.uniform1f(pr.u.uDbg,this.opts.debugNormals?1:0);
-    this._draw(pr,false)}
+    this._draw(pr,false,1);
+    if(this.parts.some(q=>q.mat&&q.mat.a!=null&&q.mat.a<1)){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);this._draw(pr,false,2);gl.depthMask(true);gl.disable(gl.BLEND)}}
   pick(x,y){const gl=this.gl,c=this.canvas;if(!this.model)return -1;const {vp,w,h}=this._vp();
     if(!this._pfb){this._pfb=gl.createFramebuffer();this._ptex=gl.createTexture();this._prb=gl.createRenderbuffer()}
     if(this._pw!==w||this._ph!==h){gl.bindTexture(gl.TEXTURE_2D,this._ptex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindRenderbuffer(gl.RENDERBUFFER,this._prb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);gl.bindFramebuffer(gl.FRAMEBUFFER,this._pfb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,this._ptex,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,this._prb);this._pw=w;this._ph=h}
