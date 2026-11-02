@@ -52,6 +52,7 @@ export type MaterialId =
   | "neodymium"
   | "sapphireGlass"
   | "anodizedAluminium"
+  | "titanium"
   | "sensorGlass";
 
 /** Maps generated for a part, attached at build time. */
@@ -394,6 +395,16 @@ export const MATERIALS: Record<MaterialId, MaterialSpec> = {
     opacity: 0.92,
     clearcoat: 0.8,
     clearcoatRoughness: 0.08,
+    envMapIntensity: 1.2,
+  },
+  titanium: {
+    label: "Grade 5 titanium",
+    note: "blasted and brushed, natural finish",
+    color: "#a39a8f",
+    metalness: 1,
+    roughness: 0.42,
+    clearcoat: 0.12,
+    clearcoatRoughness: 0.4,
     envMapIntensity: 1.2,
   },
   anodizedAluminium: {
