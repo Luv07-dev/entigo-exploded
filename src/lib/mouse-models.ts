@@ -1037,6 +1037,22 @@ const WATCH_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
 ];
 
 const PHONE_COPY: Array<[RegExp, Copy]> = [
+  [/^(Main|Ultra wide|Telephoto) camera cover glass/i, { material: "sapphireGlass", use: "Clear sapphire glass.", summary: "The clear window that seals one rear lens.",
+    detail: "A thin disc of sapphire crystal sits over the lens stack. It is hard enough to resist keys and sand, and a coating on both sides cuts reflections so the lens looks black from the front.", connects: "Sits in the camera bezel, above the lens stack." }],
+  [/^Battery adhesive pull tabs/i, { material: "mylar", use: "Stretch-release strips.", summary: "The strips you pull to free the battery.",
+    detail: "Four stretch-release adhesive strips hold the cell to the case. Pulling each one slowly along the plane of the battery lets the glue let go without bending the cell.", connects: "Run under the battery and fold out past its edge." }],
+  [/^Face ID flex cable/i, { material: "polyimide", use: "Flex ribbon.", summary: "Links the Face ID parts to the logic board.",
+    detail: "A thin flex circuit carries power and data between the infrared camera, dot projector, flood illuminator and the board.", connects: "Clips to the logic board and runs up to the Face ID bracket." }],
+  [/^Chip shield frames/i, { material: "steelBrushed", use: "Thin metal frames.", summary: "The metal frames the shield cans sit on.",
+    detail: "Each frame is soldered round a chip and the can snaps on top. The frame keeps the can in place and lets a technician lift it off for repair.", connects: "Soldered to the logic board around the chips." }],
+  [/^Button flex cables/i, { material: "polyimide", use: "Flex ribbons.", summary: "Connect the side buttons to the board.",
+    detail: "Three short flex cables carry the press from the power, volume and Action switches to the logic board.", connects: "Run from each button switch to a connector on the board." }],
+  [/^Camera Control sensor/i, { material: "polyimide", use: "Touch and force sensor.", summary: "Feels the press and slide on Camera Control.",
+    detail: "A thin sensor strip under the button reads a light touch, a full press and a swipe, which is how you zoom and change settings.", connects: "Sits behind the Camera Control button and joins the board by a flex." }],
+  [/^Back glass adhesive gasket/i, { material: "rubber", use: "Adhesive seal.", summary: "The seal between the back glass and the frame.",
+    detail: "A thin adhesive frame bonds the back glass to the frame and keeps out water and dust.", connects: "Runs round the inside edge of the back glass." }],
+  [/^Display adhesive gasket/i, { material: "rubber", use: "Adhesive seal.", summary: "The seal between the display and the frame.",
+    detail: "A thin adhesive frame holds the display in place and seals the front against water and dust.", connects: "Runs round the inside edge of the display." }],
   [/^Power button/i, { material: "anodizedAluminium", use: "Metal button.", summary: "The power button, on the same rail as Camera Control.",
     detail: "Press once to sleep or wake, hold for Siri or the power menu. A switch behind it senses the press.", connects: "Sits in a slot in the frame rail opposite the volume keys." }],
   [/^Camera plateau/i, { material: "glossyShell", use: "Frosted glass.", summary: "The raised block that carries the three lenses.",
@@ -1234,6 +1250,14 @@ const PHONE_COPY: Array<[RegExp, Copy]> = [
 ];
 
 const PHONE_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
+  [/^(Main|Ultra wide|Telephoto) camera cover glass/i, { failure: "Scratches or a crack that blur or flare photos.", check: "Shine a light across the glass and look for scratches, then take a photo of a plain wall." }],
+  [/^Battery adhesive pull tabs/i, { failure: "A snapped tab leaves the battery stuck.", check: "Pull slowly and evenly. Heat the back first to soften the glue." }],
+  [/^Face ID flex cable/i, { failure: "A damaged cable disables Face ID.", check: "Reseat the connector. A message that Face ID is unavailable points here." }],
+  [/^Chip shield frames/i, { failure: "A bent frame stops the can seating.", check: "Look for a lifted corner or a can that rocks." }],
+  [/^Button flex cables/i, { failure: "A torn cable gives a dead or stuck button.", check: "Press each button and check the connector is seated." }],
+  [/^Camera Control sensor/i, { failure: "The slide gesture stops working while the press still clicks.", check: "Try a press, a light press and a slide in the Camera app." }],
+  [/^Back glass adhesive gasket/i, { failure: "Lost seal lets in water or dust.", check: "Look for gaps or lifted glue after a repair." }],
+  [/^Display adhesive gasket/i, { failure: "Lost seal lets in water or dust.", check: "Look for gaps or lifted glue after a repair." }],
   [/^Power button/i, { failure: "A stuck or mushy press.", check: "Press it slowly and listen for a click." }],
   [/^Camera plateau/i, { failure: "Scratches and chips on the sharp raised edge.", check: "Look along the edge for chips and check the glass around each lens for cracks." }],
   [/^Pentalobe screws/i, { failure: "Stripped heads from the wrong driver.", check: "Look at the heads for burrs or a cross-shaped scar from a bad tool." }],
