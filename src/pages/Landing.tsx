@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { StageSwitcher } from "@/three/HeroStage";
-import { PanelStill } from "@/three/StillStage";
+import { LogoLoader } from "@/components/LogoLoader";
 import { Section, SectionHeader } from "@/components/Section";
 import { Reveal } from "@/components/Reveal";
 import { RoamingDevices } from "@/components/RoamingDevices";
@@ -18,7 +18,18 @@ import {
 } from "@/lib/devices";
 import { smoothstep, useReducedMotion } from "@/lib/motion";
 import { loadMouseModelData } from "@/lib/mouse-models";
+import { prefetchExplorer, prefetchPage, prefetchPrimaryRoutes } from "@/lib/prefetch";
 import { HERO_ID } from "@/lib/router";
+
+/*
+ * The measured panel is below the fold and is a one-off photograph. Its R3F
+ * scene does not need to be in the opening payload; it is fetched once the hero
+ * has drawn, and the diagram's own dimensions are already on screen while it
+ * arrives.
+ */
+const PanelStill = lazy(() =>
+  import("@/three/StillStage").then((module) => ({ default: module.PanelStill })),
+);
 
 /* -------------------------------------------------------------------------- */
 /*  Hero                                                                      */
@@ -402,6 +413,9 @@ function Hero({
             // right of the story text rather than directly above the gutter.
             className="hero-stage canvas-frame canvas-frame-plain relative z-10 h-full w-full bg-none bg-transparent min-[900px]:translate-x-[2.5%]"
             onSelectPart={(id) => navigate(`/explorer/${device.id}?part=${id}`)}
+            // The first model is on screen; now the two primary routes can be
+            // fetched in the background, so the first click is not a cold load.
+            onReady={prefetchPrimaryRoutes}
           />
         </div>
       </div>
@@ -439,10 +453,21 @@ function Hero({
             <p className="hero-lede mt-6">{story.lede}</p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link to={`/explorer/${device.id}`} className="btn btn-primary">
+              <Link
+                to={`/explorer/${device.id}`}
+                className="btn btn-primary"
+                onPointerEnter={() => prefetchExplorer(device)}
+                onPointerDown={() => prefetchExplorer(device)}
+                onFocus={() => prefetchExplorer(device)}
+              >
                 {story.cta}
               </Link>
-              <Link to="/library" className="btn btn-ghost">
+              <Link
+                to="/library"
+                className="btn btn-ghost"
+                onPointerEnter={() => prefetchPage("library")}
+                onFocus={() => prefetchPage("library")}
+              >
                 Browse the library
               </Link>
             </div>
@@ -579,6 +604,8 @@ function InsideSection({ device }: { device: Device }) {
           <Reveal key={part.id} distance={8}>
             <Link
               to={`/explorer/${device.id}?part=${part.id}`}
+              onPointerEnter={() => prefetchExplorer(device)}
+              onFocus={() => prefetchExplorer(device)}
               className="group grid grid-cols-[2.5rem_1fr] gap-x-4 gap-y-2 py-5 md:grid-cols-[3.5rem_16rem_1fr_1.5rem] md:items-baseline"
               style={{ borderBottom: "1px solid var(--hairline)" }}
             >
@@ -701,6 +728,52 @@ function DimensionOverlay() {
   );
 }
 
+/**
+ * The measured panel is far below the fold. Mounting its lazy module during the
+ * initial render would start the three.js scene download at the same time as
+ * the opening scan — exactly the competition this split is meant to avoid. The
+ * wrapper measures the space first; the scene is requested only when the panel
+ * is about to be seen, or when the idle prefetch has already fetched it.
+ */
+function MeasuredPanel({ device }: { device: Device }) {
+  const [visible, setVisible] = useState(
+    () => typeof IntersectionObserver === "undefined",
+  );
+  const hostRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (visible) return;
+    const host = hostRef.current;
+    if (!host) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        setVisible(true);
+        observer.disconnect();
+      },
+      { rootMargin: "320px 0px" },
+    );
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, [visible]);
+
+  return (
+    <div ref={hostRef} className="h-full w-full">
+      {visible && (
+        <Suspense
+          fallback={
+            <div className="flex h-full w-full items-center justify-center">
+              <LogoLoader size={32} label="Loading exploded view" />
+            </div>
+          }
+        >
+          <PanelStill device={device} label="Exploded view" variant="diagram" />
+        </Suspense>
+      )}
+    </div>
+  );
+}
+
 function HowItWorks({ device }: { device: Device }) {
 
   return (
@@ -740,7 +813,7 @@ function HowItWorks({ device }: { device: Device }) {
                 in it as a thumbnail. */}
             <div className="relative h-[520px] w-full">
               <div className="absolute inset-0 overflow-hidden">
-                <PanelStill device={device} label="Exploded view" variant="diagram" />
+                <MeasuredPanel device={device} />
               </div>
               <DimensionOverlay />
             </div>
@@ -794,6 +867,8 @@ function CategoryTile({ category }: { category: DeviceCategoryInfo }) {
         to={`/explorer/${device.id}`}
         ref={spotlight.ref}
         onPointerMove={spotlight.onPointerMove}
+        onPointerDown={() => prefetchExplorer(device)}
+        onFocus={() => prefetchExplorer(device)}
         className="card card-hover spotlight-border relative flex w-[236px] shrink-0 snap-start flex-col p-6 md:w-auto md:min-w-[150px] md:flex-1 md:p-7"
       >
         {content}
@@ -815,7 +890,12 @@ function CategoriesSection() {
         title="Pick a device. Pull it apart."
         aside={
           <div className="flex md:justify-end">
-            <Link to="/library" className="btn btn-ghost">
+            <Link
+              to="/library"
+              className="btn btn-ghost"
+              onPointerEnter={() => prefetchPage("library")}
+              onFocus={() => prefetchPage("library")}
+            >
               Open the library
             </Link>
           </div>
@@ -902,6 +982,7 @@ function DeviceSection() {
 // The closing block: one centred line and one button, and the last of the
 // three glows — 5% white, behind its own content so it never touches the type.
 function FinalCTA() {
+  const opening = getDevice(HERO_ID);
   return (
     <Section id="start">
       <div
@@ -911,7 +992,12 @@ function FinalCTA() {
       <Reveal className="relative flex flex-col items-center text-center">
         <h2 className="display-2 headline-fade">Pick a peripheral. Pull it apart.</h2>
         <div className="mt-10">
-          <Link to={`/explorer/${HERO_ID}`} className="btn btn-primary">
+          <Link
+            to={`/explorer/${HERO_ID}`}
+            className="btn btn-primary"
+            onPointerEnter={() => prefetchExplorer(opening)}
+            onFocus={() => prefetchExplorer(opening)}
+          >
             Open the buds
           </Link>
         </div>

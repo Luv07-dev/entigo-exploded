@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { StageSwitcher } from "@/three/HeroStage";
 import { getDevice, type Device } from "@/lib/devices";
 import { loadMouseModelData } from "@/lib/mouse-models";
+import { prefetchExplorer } from "@/lib/prefetch";
 import { useReducedMotion } from "@/lib/motion";
 
 /**
@@ -166,6 +167,9 @@ export function RoamingDevices() {
           <Link
             to={`/explorer/${device.id}`}
             className="btn btn-ghost pointer-events-auto mt-4"
+            onPointerEnter={() => prefetchExplorer(device)}
+            onPointerDown={() => prefetchExplorer(device)}
+            onFocus={() => prefetchExplorer(device)}
           >
             Open in the explorer
           </Link>

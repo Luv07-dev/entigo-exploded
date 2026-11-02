@@ -1,46 +1,11 @@
-import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
-import { DeviceModel, type ExplodeTarget } from "./DeviceModel";
-import { ViewerCanvas } from "./ViewerCanvas";
+import { lazy, Suspense, useEffect, useRef, useState, type MutableRefObject } from "react";
+import type { ExplodeTarget } from "./DeviceModel";
 import { MouseStage } from "@/mouse/MouseStage";
-import {
-  FRAMING,
-  HOME_DIRECTION,
-  deviceFraming,
-  fitDistance,
-  type DeviceFraming,
-} from "./framing";
 import type { Device } from "@/lib/devices";
-import { SPRING, clamp, createSpringState, lerp, springSettled, stepSpring } from "@/lib/motion";
+import { LogoLoader } from "@/components/LogoLoader";
+import { HERO_VIEW, IDLE_SPIN, type StageView } from "./hero-shared";
 
-// The margin is deliberately loose — a hero that fits edge to edge reads as a
-// test render — but this rig is framed tighter than the explorer so the drive
-// fills most of its column rather than floating in the middle of it.
-const { fov: HERO_FOV, margin: HERO_MARGIN } = FRAMING.hero;
-
-/**
- * The idle turn, in radians per second.
- *
- * One number for both stages: `HeroCamera` integrates it into its own azimuth,
- * and the standalone viewer used by the scanned models takes radians per second
- * directly. Keeping them equal is what makes the hero turn at the same speed
- * whichever device is on it.
- */
-const IDLE_SPIN = 0.14;
-
-/**
- * The one camera angle every device on the home page is shown from.
- *
- * Scans carry their own `view` — the buds and the keyboard face front-left,
- * the Magic Mouse faces the other way — so swapping between them used to cut
- * the camera as well as the model. A shared angle means the next device is
- * already tilted like the one leaving, and the crossfade reads as one object
- * changing instead of two clips. `pitch` is elevation; the hero's polar is
- * measured from +Y.
- */
-const HERO_VIEW = { yaw: -0.55, pitch: 0.42 };
-
-export type StageView = { yaw: number; pitch: number };
+const ProceduralHeroStage = lazy(() => import("./HeroProceduralStage"));
 
 /**
  * How far back the hero sits from a scanned model.
@@ -68,165 +33,6 @@ const HERO_DISTANCE_SCALE = 1.4;
  */
 const PANEL_DISTANCE_SCALE = 1.07;
 
-interface DragOrbit {
-  azimuth: number;
-  polar: number;
-  spin: number;
-  autoSpin: number;
-  dragging: boolean;
-  moved: number;
-}
-
-/**
- * The hero camera is not a stock orbit control: it needs to idle-rotate, take a
- * drag with momentum, and dolly backwards as the model explodes. Written by
- * hand so all three are one spring-driven system.
- */
-function HeroCamera({
-  explode,
-  framing,
-  reduced,
-  interactedRef,
-  viewRef,
-}: {
-  explode: ExplodeTarget;
-  framing: DeviceFraming;
-  reduced: boolean;
-  interactedRef: { current: boolean };
-  viewRef?: MutableRefObject<StageView>;
-}) {
-  const camera = useThree((state) => state.camera);
-  const gl = useThree((state) => state.gl);
-  const invalidate = useThree((state) => state.invalidate);
-  const size = useThree((state) => state.size);
-  const aspect = size.width / Math.max(1, size.height);
-  const dolly = useMemo(() => createSpringState(framing.assembled), []);
-
-  const orbit = useRef<DragOrbit>({
-    azimuth: HERO_VIEW.yaw,
-    polar: Math.PI / 2 - HERO_VIEW.pitch,
-    spin: 0,
-    autoSpin: IDLE_SPIN,
-    dragging: false,
-    moved: 0,
-  });
-  // A new stage must not publish its default angle over the outgoing stage's
-  // before it has read it. The first frame waits, the effect copies the shared
-  // view, and only then does this camera start writing back.
-  const published = useRef(false);
-
-  useEffect(() => {
-    if (reduced) orbit.current.autoSpin = 0;
-  }, [reduced]);
-
-  useEffect(() => {
-    if (viewRef) {
-      orbit.current.azimuth = viewRef.current.yaw;
-      orbit.current.polar = Math.PI / 2 - viewRef.current.pitch;
-    }
-    published.current = true;
-  }, [viewRef]);
-
-  useEffect(() => {
-    const el = gl.domElement;
-    const pointer = { x: 0, y: 0, id: -1 };
-
-    const onDown = (event: PointerEvent) => {
-      orbit.current.dragging = true;
-      orbit.current.moved = 0;
-      // A fresh gesture: whatever happens next decides whether it was a drag.
-      interactedRef.current = false;
-      pointer.x = event.clientX;
-      pointer.y = event.clientY;
-      pointer.id = event.pointerId;
-      el.setPointerCapture?.(event.pointerId);
-    };
-
-    const onMove = (event: PointerEvent) => {
-      if (!orbit.current.dragging) return;
-      const dx = event.clientX - pointer.x;
-      const dy = event.clientY - pointer.y;
-      pointer.x = event.clientX;
-      pointer.y = event.clientY;
-      orbit.current.moved += Math.abs(dx) + Math.abs(dy);
-      orbit.current.azimuth -= dx * 0.0062;
-      orbit.current.polar = clamp(orbit.current.polar + dy * 0.005, 0.34, Math.PI - 0.34);
-      // Whichever way the hand went last is the way it keeps going.
-      orbit.current.spin = -dx * 0.0016;
-      if (orbit.current.moved > 6) interactedRef.current = true;
-    };
-
-    const onUp = (event: PointerEvent) => {
-      orbit.current.dragging = false;
-      el.releasePointerCapture?.(event.pointerId);
-    };
-
-    el.addEventListener("pointerdown", onDown);
-    el.addEventListener("pointermove", onMove);
-    el.addEventListener("pointerup", onUp);
-    el.addEventListener("pointercancel", onUp);
-    return () => {
-      el.removeEventListener("pointerdown", onDown);
-      el.removeEventListener("pointermove", onMove);
-      el.removeEventListener("pointerup", onUp);
-      el.removeEventListener("pointercancel", onUp);
-    };
-  }, [gl, interactedRef]);
-
-  useFrame((_state, delta) => {
-    const dt = Math.min(delta, 1 / 20);
-    const { current } = orbit;
-
-    // Momentum, then the idle rotation, then the drag picks it back up.
-    if (!current.dragging) {
-      current.azimuth += current.spin;
-      current.spin *= 0.94;
-      if (Math.abs(current.spin) < 0.0002) current.spin = 0;
-      current.azimuth += current.autoSpin * dt;
-    }
-
-    // Frame the assembled drive, then widen to the exploded sphere as it opens
-    // so the outermost parts stay in shot through the whole scrub.
-    const near = fitDistance(framing.assembled, HERO_FOV, aspect, HERO_MARGIN);
-    const far = fitDistance(framing.exploded, HERO_FOV, aspect, HERO_MARGIN);
-    const wanted = lerp(near, far, clamp(explode.current));
-    const scrolling = wanted !== dolly.target;
-    dolly.target = wanted;
-    stepSpring(dolly, dolly.target, dt, SPRING.camera);
-
-    const distance = dolly.value;
-    const sinPolar = Math.sin(current.polar);
-    camera.position.set(
-      distance * sinPolar * Math.sin(current.azimuth),
-      distance * Math.cos(current.polar),
-      distance * sinPolar * Math.cos(current.azimuth),
-    );
-    camera.lookAt(0, 0, 0);
-
-    // Publish the angle so a stage mounting beside this one can start from it.
-    if (viewRef && published.current) {
-      viewRef.current.yaw = current.azimuth;
-      viewRef.current.pitch = Math.PI / 2 - current.polar;
-    }
-
-    // Keep asking for frames while the camera is actually moving: the idle
-    // turn, a drag, the momentum after one, or the dolly following the scroll.
-    // With reduced motion — where there is no idle turn — the hero draws once
-    // and then stops until something touches it.
-    if (
-      current.dragging ||
-      current.spin !== 0 ||
-      current.autoSpin !== 0 ||
-      scrolling ||
-      !springSettled(dolly)
-    ) {
-      invalidate();
-    }
-  });
-
-  return null;
-}
-
 export interface HeroStageProps {
   device: Device;
   explode: ExplodeTarget;
@@ -251,6 +57,16 @@ export interface HeroStageProps {
   fitToCanvas?: boolean;
 }
 
+function ProceduralFallback({ className }: { className?: string }) {
+  return (
+    <div
+      className={`${className ?? "canvas-frame"} relative z-10 flex items-center justify-center`}
+    >
+      <LogoLoader size={48} label="Loading model" color="#ffffff" />
+    </div>
+  );
+}
+
 export function HeroStage({
   device,
   explode,
@@ -263,11 +79,6 @@ export function HeroStage({
   fitToCanvas = false,
 }: HeroStageProps) {
   const isPanel = variant === "panel";
-  const framing = useMemo(() => deviceFraming(device), [device]);
-  const interacted = useRef(false);
-  const start = HOME_DIRECTION.clone().multiplyScalar(
-    fitDistance(framing.assembled, HERO_FOV, 1, HERO_MARGIN),
-  );
 
   /*
    * A scanned model — the earbuds and the mice — cannot go through DeviceModel.
@@ -306,57 +117,30 @@ export function HeroStage({
     );
   }
 
+  /*
+   * A hand-authored device needs the procedural R3F scene. That scene is a
+   * sizeable module of its own, and every scan on the opening screen would
+   * otherwise pay for it before drawing a single frame. Keep the split at the
+   * branch, not at the page: the next procedural device still loads exactly the
+   * same stage and keeps every part when its turn comes.
+   */
   return (
-    <div className="relative h-full w-full">
-      <ViewerCanvas
-      className={`${className ?? "canvas-frame"} relative z-10`}
-      cameraPosition={[start.x, start.y, start.z]}
-      fov={HERO_FOV}
-      loadingLabel="Assembling the drive"
-      // The hero stands in the page's black, with no floor plate and no contact
-      // shadow: the stage's ground is a wide plane, and its edge reads as a
-      // rectangle behind the drive. The model is lit from the environment, so
-      // it still has an edge without one.
-      ground={false}
-      shadowResolution={128}
-    >
-      <HeroCamera
-        explode={explode}
-        framing={framing}
-        reduced={reduced}
-        interactedRef={interacted}
-        viewRef={viewRef}
-      />
-      {/*
-       * A thin cool rim from behind-left, added to the shared studio rig rather
-       * than replacing it: a drive is the darkest thing on the page and this is
-       * the light that keeps an edge on its casing. Both home-page stages, one
-       * light, and it casts no shadow.
-       */}
-      <directionalLight position={[-9, 4.5, -8]} intensity={0.7} color="#b9cdff" />
-      <DeviceModel
+    <Suspense fallback={<ProceduralFallback className={className} />}>
+      <ProceduralHeroStage
         device={device}
-        target={explode}
-        interactive={!isPanel}
-        // A graphite watch is meant to be black on the page. The lift that
-        // keeps a phone's casing legible turns its rubber and anodizing grey.
-        graphiteLift={device.category !== "smartwatch"}
-        onSelectPart={(id) => {
-          // A drag that ends on a part should rotate, not select it.
-          if (isPanel) return;
-          if (interacted.current) {
-            interacted.current = false;
-            return;
-          }
-          onSelectPart?.(id);
-        }}
+        explode={explode}
+        reduced={reduced}
+        className={className}
+        onSelectPart={onSelectPart}
+        isPanel={isPanel}
+        viewRef={viewRef}
+        onReady={onReady}
       />
-      </ViewerCanvas>
-    </div>
+    </Suspense>
   );
 }
 
-export type StageSwitcherProps = Omit<HeroStageProps, "viewRef" | "onReady">;
+export type StageSwitcherProps = Omit<HeroStageProps, "viewRef">;
 
 /** How long the outgoing device takes to leave the frame. */
 const LEAVE_MS = 300;
@@ -384,7 +168,12 @@ type SwapPhase = "idle" | "hold" | "out" | "in";
  * rather than two clips dissolving into each other.
  */
 export function StageSwitcher({ device, ...rest }: StageSwitcherProps) {
-  const { fitToCanvas = true, variant = "hero", ...stageProps } = rest;
+  const {
+    fitToCanvas = true,
+    variant = "hero",
+    onReady: onStageReady,
+    ...stageProps
+  } = rest;
   const [shown, setShown] = useState(device);
   const [outgoing, setOutgoing] = useState<Device | null>(null);
   const [ready, setReady] = useState(true);
@@ -407,17 +196,13 @@ export function StageSwitcher({ device, ...rest }: StageSwitcherProps) {
     return () => cancelAnimationFrame(raf);
   }, [device, shown]);
 
-  // A scan tells us when its first frame is drawn. A model built in code has
-  // nothing to wait for beyond a frame; a scan that never loads must not hold
-  // the old device on screen forever.
+  // Every stage now reports its first frame, including the lazily loaded
+  // procedural one. A scan — or a failed chunk — that never arrives must not
+  // hold the old device on screen forever, so the same guard covers both.
   useEffect(() => {
     if (ready) return;
-    if (shown.model) {
-      const timer = window.setTimeout(() => setReady(true), 2600);
-      return () => window.clearTimeout(timer);
-    }
-    const raf = requestAnimationFrame(() => setReady(true));
-    return () => cancelAnimationFrame(raf);
+    const timer = window.setTimeout(() => setReady(true), 2600);
+    return () => window.clearTimeout(timer);
   }, [ready, shown]);
 
   // The outgoing stage holds until the newcomer can draw, then leaves. One
@@ -505,7 +290,14 @@ export function StageSwitcher({ device, ...rest }: StageSwitcherProps) {
           variant={variant}
           fitToCanvas={fitToCanvas}
           viewRef={viewRef}
-          onReady={() => setReady(true)}
+          onReady={() => {
+            setReady(true);
+            // The page uses this moment to warm the routes a visitor is most
+            // likely to open next. It is deliberately after the first model
+            // has drawn, so speculative page downloads never compete with the
+            // object the visitor is waiting for.
+            onStageReady?.();
+          }}
         />
       </div>
     </div>

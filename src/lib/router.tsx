@@ -1,7 +1,7 @@
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
 import { ConvexReactClient } from "convex/react";
 import { AnimatePresence } from "motion/react";
-import { Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router";
 import { Toaster } from "@/components/ui/sonner";
 import { RootErrorBoundary } from "@/components/RootErrorBoundary";
@@ -12,23 +12,32 @@ import { RouteSyncer } from "@/lib/route-syncer";
 import { RouteLoading } from "@/lib/route-loading";
 import { SmoothScroll, resetScroll } from "@/lib/smooth-scroll";
 import { useReducedMotion } from "@/lib/motion";
+import { PAGE_IMPORTS } from "@/lib/prefetch";
 import { VlyToolbar } from "../../vly-toolbar-readonly";
 
+/*
+ * Only the home page ships with the entry. Everything else is fetched when it
+ * is opened, and warmed from the home page once its hero has drawn. Before
+ * this split, a visitor on the opening screen downloaded the explorer, the
+ * library, the compare bench, the scanner and every legal page before they
+ * could see the first model.
+ */
 import Landing from "@/pages/Landing";
-import Library from "@/pages/Library";
-import Compare from "@/pages/Compare";
-import Explorer from "@/pages/Explorer";
-import MyDevices from "@/pages/MyDevices";
-import About from "@/pages/About";
-import Terms from "@/pages/Terms";
-import Privacy from "@/pages/Privacy";
-import Disclaimer from "@/pages/Disclaimer";
-import Cookies from "@/pages/Cookies";
-import Contact from "@/pages/Contact";
-import MouseAssembly from "@/pages/MouseAssembly";
-import PendriveDebug from "@/pages/PendriveDebug";
-import NotFound from "@/pages/NotFound";
-import AuthPage from "@/pages/Auth";
+
+const Library = lazy(PAGE_IMPORTS.library);
+const Compare = lazy(PAGE_IMPORTS.compare);
+const Explorer = lazy(PAGE_IMPORTS.explorer);
+const MyDevices = lazy(PAGE_IMPORTS.myDevices);
+const About = lazy(PAGE_IMPORTS.about);
+const Terms = lazy(PAGE_IMPORTS.terms);
+const Privacy = lazy(PAGE_IMPORTS.privacy);
+const Disclaimer = lazy(PAGE_IMPORTS.disclaimer);
+const Cookies = lazy(PAGE_IMPORTS.cookies);
+const Contact = lazy(PAGE_IMPORTS.contact);
+const MouseAssembly = lazy(PAGE_IMPORTS.mouseAssembly);
+const PendriveDebug = lazy(PAGE_IMPORTS.pendriveDebug);
+const NotFound = lazy(PAGE_IMPORTS.notFound);
+const AuthPage = lazy(PAGE_IMPORTS.auth);
 
 import "@/index.css";
 

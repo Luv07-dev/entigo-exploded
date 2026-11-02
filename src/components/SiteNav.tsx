@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { Menu, X } from "lucide-react";
+import { prefetchPath } from "@/lib/prefetch";
 import { EntigoLogo } from "./EntigoLogo";
 
 const LINKS = [
@@ -77,6 +78,9 @@ export function SiteNav() {
                 key={link.to}
                 to={link.to}
                 aria-current={active ? "page" : undefined}
+                onPointerEnter={() => prefetchPath(link.to)}
+                onPointerDown={() => prefetchPath(link.to)}
+                onFocus={() => prefetchPath(link.to)}
                 className="rounded-md px-3 py-2 text-sm transition-colors hover:text-white"
                 style={{ color: active ? "#fff" : "var(--text-secondary)" }}
               >
@@ -90,6 +94,9 @@ export function SiteNav() {
           <Link
             to="/my-devices"
             className="btn btn-primary px-3 text-[13px] md:text-sm"
+            onPointerEnter={() => prefetchPath("/my-devices")}
+            onPointerDown={() => prefetchPath("/my-devices")}
+            onFocus={() => prefetchPath("/my-devices")}
             style={{ height: 36 }}
           >
             <span className="sm:hidden">Scan</span>
@@ -129,6 +136,9 @@ export function SiteNav() {
                   key={link.to}
                   to={link.to}
                   onClick={() => setOpenPath(null)}
+                  onPointerEnter={() => prefetchPath(link.to)}
+                  onPointerDown={() => prefetchPath(link.to)}
+                  onFocus={() => prefetchPath(link.to)}
                   aria-current={active ? "page" : undefined}
                   className="flex min-h-12 items-center justify-between gap-4 border-b py-2 text-[15px] transition-colors last:border-b-0 hover:text-white"
                   style={{

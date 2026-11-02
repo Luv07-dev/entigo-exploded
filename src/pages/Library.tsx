@@ -15,6 +15,7 @@ import {
   type DeviceCategory,
 } from "@/lib/devices";
 import { SPRING, useReducedMotion } from "@/lib/motion";
+import { prefetchExplorer } from "@/lib/prefetch";
 import { EXCLUSIVE_SLOT_LIMIT, useCanvasSlot } from "@/lib/use-canvas-slot";
 
 /* -------------------------------------------------------------------------- */
@@ -111,9 +112,16 @@ function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
       setArmed(false);
       return;
     }
-    const timer = window.setTimeout(() => setArmed(true), HOVER_INTENT);
+    const timer = window.setTimeout(() => {
+      setArmed(true);
+      // The same intent delay that arms the live card also warms its explorer
+      // visit. Waiting here, rather than on every pointerenter, is what stops a
+      // cursor crossing the shelf from pulling every multi-megabyte scan down
+      // at once.
+      prefetchExplorer(device);
+    }, HOVER_INTENT);
     return () => window.clearTimeout(timer);
-  }, [hovered]);
+  }, [hovered, device]);
 
   // Armed *and* exclusive: the pool hands this card the canvas only when no
   // capture — and no other card — is holding one.
@@ -139,10 +147,16 @@ function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
       }}
       onMouseLeave={() => setHovered(false)}
     >
+      {/* A press or keyboard focus means the explorer is one action away.
+          Start the route and the scan now, so the click does not pay for a
+          cold page chunk and a two-megabyte model on its own. The slower
+          hover-intent path above warms both for a mouse that rests here. */}
       <Link
         to={`/explorer/${device.id}`}
         ref={spotlight.ref}
         onPointerMove={spotlight.onPointerMove}
+        onPointerDown={() => prefetchExplorer(device)}
+        onFocus={() => prefetchExplorer(device)}
         className="card spotlight-border group relative flex flex-col overflow-hidden"
         style={{
           borderColor: hovered ? "#3d3d3d" : "var(--hairline)",

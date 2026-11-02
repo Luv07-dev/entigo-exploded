@@ -1532,8 +1532,28 @@ function buildDevice(info: MouseInfo): Device {
 
 export const MOUSE_MODEL_DEVICES: Device[] = MOUSE_INFO.map(buildDevice);
 
-/** Loads a model's data on demand: each file is a few hundred kilobytes. */
-export async function loadMouseModelData(file: MouseFile): Promise<void> {
+const MODEL_LOADS = new Map<MouseFile, Promise<void>>();
+
+/**
+ * Loads a model's data on demand. The import is shared, so the hero, a library
+ * still and an explorer opening the same device cannot start three copies of
+ * the same multi-megabyte request.
+ */
+export function loadMouseModelData(file: MouseFile): Promise<void> {
+  const existing = MODEL_LOADS.get(file);
+  if (existing) return existing;
+
+  const loading = importMouseModelData(file).catch((error) => {
+    // A failed import must be retryable; otherwise one flaky request would
+    // poison that device for the rest of the session.
+    MODEL_LOADS.delete(file);
+    throw error;
+  });
+  MODEL_LOADS.set(file, loading);
+  return loading;
+}
+
+async function importMouseModelData(file: MouseFile): Promise<void> {
   switch (file) {
     case "g502":
       await import("@/mouse/models/g502.js");
@@ -1576,3 +1596,43 @@ export async function loadMouseModelData(file: MouseFile): Promise<void> {
       break;
   }
 }
+
+let warmScheduled = false;
+
+/**
+ * Warm the scans the library can open, in the background, after the opening
+ * screen has already drawn its first model.
+ *
+ * Loading is lazy for a good reason, but at an exhibition the visitor has only
+ * a few minutes: the fourth device they open should not be the first time the
+ * browser has seen its two-megabyte file. This queue starts only after the hero
+ * is ready and only on a comfortable connection and a tablet/desktop-sized
+ * screen, then fetches one file at a time so the page never competes with itself
+ * for bandwidth. Every scan is kept whole — no device, part or triangle is
+ * removed; this only moves a later load earlier.
+ */
+export function warmMouseModels(delayMs = 6000): void {
+  if (warmScheduled || typeof window === "undefined") return;
+  if (window.matchMedia("(max-width: 899px)").matches) return;
+
+  const connection = (
+    navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }
+  ).connection;
+  if (connection?.saveData) return;
+  if (connection?.effectiveType && /(^|-)2g$|^3g$/.test(connection.effectiveType)) return;
+
+  warmScheduled = true;
+  window.setTimeout(() => {
+    if (document.visibilityState !== "visible") return;
+    void (async () => {
+      for (const info of MOUSE_INFO) {
+        await loadMouseModelData(info.file).catch(() => {
+          // One unavailable scan must not stop the rest of the queue.
+        });
+      }
+    })();
+  }, delayMs);
+}
+

@@ -86,6 +86,24 @@ function mkProg(gl,vs,fs){const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderS
 async function inflate(b64){const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
   const ds=new DecompressionStream('deflate-raw');const w=ds.writable.getWriter();w.write(bin);w.close();
   return new Uint8Array(await new Response(ds.readable).arrayBuffer())}
+/*
+ * Scan files are already compressed on disk, but a viewer that mounts again
+ * still paid to decode the same base64 and inflate the same buffer. The hero
+ * revisits its scans every rotation, and the library and the explorer often
+ * show the same device one click apart. Keep the last two decoded buffers —
+ * enough for the device on screen and the next one — and share a decode that
+ * is already in flight instead of starting it twice. The buffers are only read
+ * by `load`; every per-viewer edit is made on a copy.
+ */
+const INFLATED=new Map(),INFLATING=new Map();const MAX_INFLATED=2;
+function cachedInflated(key){const hit=INFLATED.get(key);if(!hit)return null;INFLATED.delete(key);INFLATED.set(key,hit);return hit}
+async function inflateModel(model){const key=model.id||String((model.data||'').length);
+  const hit=cachedInflated(key);if(hit)return hit;
+  const pending=INFLATING.get(key);if(pending)return pending;
+  const work=inflate(model.data||((window.EntigoData&&window.EntigoData[model.id])||[]).join(''))
+    .then(buf=>{INFLATING.delete(key);INFLATED.set(key,buf);while(INFLATED.size>MAX_INFLATED)INFLATED.delete(INFLATED.keys().next().value);return buf})
+    .catch(error=>{INFLATING.delete(key);throw error});
+  INFLATING.set(key,work);return work}
 const M4={persp(f,a,n,fa){const t=1/Math.tan(f/2);return [t/a,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0]},
   look(e,c,u){let z=[e[0]-c[0],e[1]-c[1],e[2]-c[2]];let l=Math.hypot(...z);z=z.map(v=>v/l);let x=[u[1]*z[2]-u[2]*z[1],u[2]*z[0]-u[0]*z[2],u[0]*z[1]-u[1]*z[0]];l=Math.hypot(...x);x=x.map(v=>v/l);const y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
     return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-(x[0]*e[0]+x[1]*e[1]+x[2]*e[2]),-(y[0]*e[0]+y[1]*e[1]+y[2]*e[2]),-(z[0]*e[0]+z[1]*e[1]+z[2]*e[2]),1]},
@@ -104,7 +122,7 @@ class EntigoMouseViewer{
     this._bind();this._raf=requestAnimationFrame(this._loop.bind(this));this._t0=performance.now();this._dirty=true;
   }
   async load(model){
-    const gl=this.gl;this.dispose();const buf=await inflate(model.data||((window.EntigoData&&window.EntigoData[model.id])||[]).join(''));this.model=model;this.parts=[];
+    const gl=this.gl;this.dispose();const buf=await inflateModel(model);this.model=model;this.parts=[];
     const dv=buf.buffer;const bits=model.bits||16,L=(1<<bits)-1;
     for(const pt of model.parts){
       let Q;const nv=pt.nv;

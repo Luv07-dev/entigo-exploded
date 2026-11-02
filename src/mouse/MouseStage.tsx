@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { LogoLoader } from "@/components/LogoLoader";
-import { CalloutChip, CalloutDot, CalloutLeader } from "@/three/PartCallout";
+import { CalloutChip, CalloutDot, CalloutLeader } from "@/three/Callout";
 import { loadMouseModelData } from "@/lib/mouse-models";
 import type { Device } from "@/lib/devices";
 import type { GestureSpec } from "@/lib/gestures";
