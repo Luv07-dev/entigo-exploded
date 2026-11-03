@@ -124,7 +124,7 @@ class EntigoMouseViewer{
     const gl=this.gl=canvas.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:!!opts.preserve});
     if(!gl)throw new Error('WebGL2 not available');
     this.prog=mkProg(gl,VS,FS);this.pprog=mkProg(gl,PVS,PFS);this.idprog=mkProg(gl,VS,IDFS);
-    this.yaw=-0.62;this.pitch=0.42;this.dist=300;this.target=[0,20,0];this.explode=0;this._ex=0;this.model=null;this.parts=[];this.hover=-1;this.selected=-1;this.visible=null;this._hoverAt=null;this.openT=0;this.openCfg=null;this.pressT=0;this.pressCfg=null;this._pressParts=null;
+    this.yaw=-0.62;this.pitch=0.42;this.dist=300;this.target=[0,20,0];this.explode=0;this._ex=0;this.model=null;this.parts=[];this.hover=-1;this.selected=-1;this.visible=null;this._hoverAt=null;this.openT=0;this.openCfg=null;this.pressT=0;this.pressCfg=null;this._pressParts=null;this.explodeZoom=null;
     const quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);this.quad=quad;
     this.pvao=gl.createVertexArray();gl.bindVertexArray(this.pvao);gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.bindVertexArray(null);
     this._bind();this._raf=requestAnimationFrame(this._loop.bind(this));this._t0=performance.now();this._dirty=true;
@@ -472,6 +472,8 @@ class EntigoMouseViewer{
     }
   }
   setExplode(t){this.explode=Math.max(0,Math.min(1,t));this._dirty=true}
+  /** Host-supplied zoom-out for an explosion, used instead of the model's own. */
+  setExplodeZoom(value){this.explodeZoom=value==null?null:Math.max(0,value);this._dirty=true}
   /** Slower, eased explode for a one-off jump (a button, a deep link). */
   animateExplode(to,ms=1400){const from=this.explode,t0=performance.now();const step=()=>{const k=Math.min(1,(performance.now()-t0)/ms);this.explode=from+(to-from)*(k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2);this._dirty=true;if(k<1)requestAnimationFrame(step)};step()}
   setView(yaw,pitch,dist){if(yaw!=null)this.yaw=yaw;if(pitch!=null)this.pitch=pitch;if(dist!=null)this.dist=dist;this._dirty=true}
@@ -658,7 +660,7 @@ class EntigoMouseViewer{
   _offsets(p){const t=ease(Math.max(0,Math.min(1,(this.explode-p.delay*0.35)/(1-p.delay*0.35))));const lift=p.legend?12*t:0;return [p.off[0]*t,p.off[1]*t+lift,p.off[2]*t]}
   _vp(){const gl=this.gl,c=this.canvas;const dpr=Math.min(window.devicePixelRatio||1,2);const w=Math.max(1,Math.round(c.clientWidth*dpr)),h=Math.max(1,Math.round(c.clientHeight*dpr));
     if(c.width!==w||c.height!==h){c.width=w;c.height=h}
-    const D=this.dist*(1+(this.model&&this.model.exZoom!=null?this.model.exZoom:0.42)*this.explode+(this.openCfg&&this.openCfg.zoom?this.openCfg.zoom:0)*this._openK()),ty=this.target[1]-(this.model&&this.model.exLift!=null?this.model.exLift:10)*this.explode+(this.openCfg&&this.openCfg.lift?this.openCfg.lift:0)*this._openK();const tg=[this.target[0],ty,this.target[2]];const cp=Math.cos(this.pitch),sp=Math.sin(this.pitch);const cam=[tg[0]+D*cp*Math.sin(this.yaw),tg[1]+D*sp,tg[2]+D*cp*Math.cos(this.yaw)];
+    const ex=this.explodeZoom!=null?this.explodeZoom:(this.model&&this.model.exZoom!=null?this.model.exZoom:0.42);const D=this.dist*(1+ex*this.explode+(this.openCfg&&this.openCfg.zoom?this.openCfg.zoom:0)*this._openK()),ty=this.target[1]-(this.model&&this.model.exLift!=null?this.model.exLift:10)*this.explode+(this.openCfg&&this.openCfg.lift?this.openCfg.lift:0)*this._openK();const tg=[this.target[0],ty,this.target[2]];const cp=Math.cos(this.pitch),sp=Math.sin(this.pitch);const cam=[tg[0]+D*cp*Math.sin(this.yaw),tg[1]+D*sp,tg[2]+D*cp*Math.cos(this.yaw)];
     const P=M4.persp(this.opts.fov*Math.PI/180,w/h,10,3000),V=M4.look(cam,tg,[0,1,0]);this._cam=cam;return {vp:M4.mul(P,V),w,h}}
   _draw(prog,id,pass){const gl=this.gl;const openK=this._openK();let list=this.parts;if(pass===2){const c=this._cam;list=this.parts.filter(q=>q.mat&&q.mat.a!=null&&q.mat.a<1).map(q=>{const o=this._offsets(q);const k=q.center;return [q,Math.hypot(k[0]+o[0]-c[0],k[1]+o[1]-c[1],k[2]+o[2]-c[2])]}).sort((a,b)=>b[1]-a[1]).map(x=>x[0])}for(const p of list){if(p.hidden||p.retired)continue;if(id&&p.detail)continue;if(pass===1&&p.mat&&p.mat.a!=null&&p.mat.a<1)continue;
       // A printed detail is not a teardown part, but it lives on one; hiding or

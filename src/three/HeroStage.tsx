@@ -55,6 +55,10 @@ export interface HeroStageProps {
   onReady?: () => void;
   /** Fit scans to the canvas aspect instead of trusting the baked `fitDist`. */
   fitToCanvas?: boolean;
+  /** Fit the opened scan to the canvas too, so exploded parts stay in frame. */
+  fitExplosion?: boolean;
+  /** Multiplier on the canvas fit; above 1 draws the device larger. */
+  zoom?: number;
 }
 
 function ProceduralFallback({ className }: { className?: string }) {
@@ -77,6 +81,8 @@ export function HeroStage({
   viewRef,
   onReady,
   fitToCanvas = false,
+  fitExplosion = false,
+  zoom = 1,
 }: HeroStageProps) {
   const isPanel = variant === "panel";
 
@@ -109,6 +115,8 @@ export function HeroStage({
           fill={keyboard}
           viewRef={viewRef}
           fitToCanvas={fitToCanvas}
+          fitExplosion={fitExplosion}
+          zoom={zoom}
           className={`${className ?? "canvas-frame"} relative z-10`}
           onSelectPart={onSelectPart}
           onReady={() => onReady?.()}

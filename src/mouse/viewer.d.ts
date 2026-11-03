@@ -20,6 +20,12 @@ export interface MouseViewerModel {
   sz?: [number, number, number];
   /** Point the camera looks at, in millimetres. */
   target?: [number, number, number];
+  /** The scan's own camera distance, before any host fit. */
+  fitDist?: number;
+  /** Baked zoom-out as the model opens; hosts can override it. */
+  exZoom?: number;
+  /** How far the camera target rises as the model opens. */
+  exLift?: number;
   [key: string]: unknown;
 }
 
@@ -63,6 +69,7 @@ export class EntigoMouseViewer {
   dist: number;
   /** Point the camera looks at, in model millimetres. */
   target: [number, number, number];
+  model: MouseViewerModel | null;
   explode: number;
   hover: number;
   selected: number;
@@ -74,6 +81,8 @@ export class EntigoMouseViewer {
   load(model: MouseViewerModel): Promise<this>;
   render(): void;
   setExplode(t: number): void;
+  /** Override the baked explode zoom; null restores the scan's own value. */
+  setExplodeZoom(value: number | null): void;
   /** Swing the lid open (1) or shut (0); only models that declare `open` have one. */
   setOpen(t: number): void;
   /**

@@ -430,6 +430,12 @@ function Hero({
             device={device}
             explode={explode}
             reduced={reduced}
+            // The iPhone is a tall object in a portrait column; its baked
+            // framing leaves it small with a lot of unused glass on either
+            // side. Draw it closer, and let the fit measure the opened stack
+            // so the display and back glass do not leave the canvas corners.
+            zoom={device.category === "phone" ? 1.45 : 1}
+            fitExplosion={device.category === "phone"}
             // Nudged a little off the column's centre so the drive sits to the
             // right of the story text rather than directly above the gutter.
             className="hero-stage canvas-frame canvas-frame-plain relative z-10 h-full w-full bg-none bg-transparent min-[900px]:translate-x-[2.5%]"

@@ -300,6 +300,16 @@ export interface MouseStageProps {
    */
   fitToCanvas?: boolean;
   /**
+   * Fit the fully exploded stack as well as the assembled body.
+   *
+   * A scan's baked explode zoom is a single number chosen for the explorer's
+   * wide stage. On a portrait hero the iPhone's layers travel much further
+   * across the screen than that number allows, so the outer flex cables and
+   * glass leave the canvas at the corners. This measures the moved bounds and
+   * pulls the camera back just enough while the model opens.
+   */
+  fitExplosion?: boolean;
+  /**
    * Fill the stage with the device at every angle of a turn, allowed to come
    * closer than the scan's baked distance. The body is measured without its
    * captive cable, so a wide keyboard is not shrunk by a coil that is allowed
@@ -484,10 +494,10 @@ function applyContainFit(
   baseDist: number,
   zoom: number,
   fill: boolean,
-) {
-  if (!model.mn || !model.sz) return;
+): number | null {
+  if (!model.mn || !model.sz) return null;
   const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
-  if (aspect < 0.1) return;
+  if (aspect < 0.1) return null;
   const focused = fill ? bodyBox(viewer) : null;
   const box: FitBox = focused ?? {
     mn: [model.mn[0], model.mn[1], model.mn[2]],
@@ -512,6 +522,92 @@ function applyContainFit(
         containDistance(box.mn, box.sz, target, viewer.yaw, viewer.pitch, aspect),
       );
   viewer.setView(null, null, Math.max(120, distance / Math.max(0.2, zoom)));
+  return distance;
+}
+
+interface ScannedPart {
+  off?: number[];
+  delay?: number;
+  legend?: boolean;
+  box?: { min: number[]; max: number[] };
+  hidden?: boolean;
+  retired?: boolean;
+  detail?: boolean;
+}
+
+/** The union of every drawn part's bounds after `amount` of the explosion. */
+function explodedBox(viewer: EntigoMouseViewer, amount: number): FitBox | null {
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  for (const entry of viewer.parts) {
+    const part = entry as unknown as ScannedPart;
+    if (!part.box || part.hidden || part.retired || part.detail) continue;
+    const delay = part.delay ?? 0;
+    const start = delay * 0.35;
+    const t =
+      amount <= 0
+        ? 0
+        : Math.max(0, Math.min(1, (amount - start) / Math.max(0.0001, 1 - start)));
+    const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const lift = part.legend ? 12 * eased : 0;
+    for (let axis = 0; axis < 3; axis += 1) {
+      const shift = (part.off?.[axis] ?? 0) * eased + (axis === 1 ? lift : 0);
+      min[axis] = Math.min(min[axis], part.box.min[axis] + shift);
+      max[axis] = Math.max(max[axis], part.box.max[axis] + shift);
+    }
+  }
+  if (!Number.isFinite(min[0]) || !Number.isFinite(max[0])) return null;
+  return {
+    mn: [min[0], min[1], min[2]],
+    sz: [max[0] - min[0], max[1] - min[1], max[2] - min[2]],
+  };
+}
+
+/**
+ * How much the camera must pull back to keep the open model in frame.
+ *
+ * The zoom is expressed as the model's `exZoom` multiplier, because that is
+ * what the viewer already applies as `explode` runs. Sampling the opening and
+ * keeping the largest ratio per unit of explode avoids the one-state fix that
+ * works fully open but clips the half-open stage in between.
+ */
+function explosionZoom(
+  viewer: EntigoMouseViewer,
+  canvas: HTMLCanvasElement,
+  assembledDistance: number,
+): number {
+  if (!viewer.model || assembledDistance <= 0) return 0;
+  const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+  if (aspect < 0.1) return 0;
+  const lift = viewer.model.exLift ?? 10;
+  let zoom = 0;
+  for (const amount of [0.35, 0.5, 0.65, 0.8, 0.92, 1]) {
+    const box = explodedBox(viewer, amount);
+    if (!box) continue;
+    const target: [number, number, number] = [
+      viewer.target[0],
+      viewer.target[1] - lift * amount,
+      viewer.target[2],
+    ];
+    const needed = turnDistance(
+      box.mn,
+      box.sz,
+      target,
+      viewer.pitch,
+      aspect,
+      FIT_MARGIN * 1.03,
+    );
+    zoom = Math.max(zoom, (needed / assembledDistance - 1) / amount);
+  }
+  return Math.max(0, zoom * 1.03);
+}
+
+function applyExplosionFit(
+  viewer: EntigoMouseViewer,
+  canvas: HTMLCanvasElement,
+  assembledDistance: number,
+) {
+  viewer.setExplodeZoom(explosionZoom(viewer, canvas, assembledDistance));
 }
 
 /**
@@ -550,6 +646,7 @@ export function MouseStage({
   distanceScale = 1,
   viewRef,
   fitToCanvas = false,
+  fitExplosion = false,
   fill = false,
   zoom = 1,
   preserve = false,
@@ -634,7 +731,8 @@ export function MouseStage({
         }
 
         if (fitToCanvas && canvas) {
-          applyContainFit(viewer, model, canvas, baseDistRef.current, zoom, fill);
+          const fitted = applyContainFit(viewer, model, canvas, baseDistRef.current, zoom, fill);
+          if (fitExplosion && fitted) applyExplosionFit(viewer, canvas, fitted);
         }
         // A filled stage is the product shot: the captive cable is not drawn,
         // so the fit can be the board and nothing is left hanging out of the
@@ -674,7 +772,7 @@ export function MouseStage({
       // hand the next viewer on the same element a dead one.
       viewer?.destroy();
     };
-  }, [file, autoRotate, interactive, preserve, distanceScale, fitToCanvas, fill, viewRef, zoom, gesture]);
+  }, [file, autoRotate, interactive, preserve, distanceScale, fitToCanvas, fitExplosion, fill, viewRef, zoom, gesture]);
 
   /* Keep the shared camera angle current while this stage is on screen. */
   useEffect(() => {
@@ -699,15 +797,18 @@ export function MouseStage({
     const viewer = viewerRef.current;
     const model = modelRef.current;
     if (!canvas || !viewer || !model) return;
-    applyContainFit(viewer, model, canvas, baseDistRef.current, zoom, fill);
+    const fitted = applyContainFit(viewer, model, canvas, baseDistRef.current, zoom, fill);
+    if (fitExplosion && fitted) applyExplosionFit(viewer, canvas, fitted);
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
       const current = viewerRef.current;
-      if (current) applyContainFit(current, model, canvas, baseDistRef.current, zoom, fill);
+      if (!current) return;
+      const distance = applyContainFit(current, model, canvas, baseDistRef.current, zoom, fill);
+      if (fitExplosion && distance) applyExplosionFit(current, canvas, distance);
     });
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [ready, fitToCanvas, fill, zoom]);
+  }, [ready, fitToCanvas, fitExplosion, fill, zoom]);
 
   /*
    * Explosion, integrated as a spring rather than a lerp. The drive opens over
