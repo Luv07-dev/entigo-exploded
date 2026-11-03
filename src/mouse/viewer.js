@@ -69,10 +69,6 @@ void main(){
     // Glass cover: the body shows through at uAlpha, the mirror reflection sits on the outer surface at full strength.
     vec3 b=pow(aces((base+uEm*uEmS)*uExposure),vec3(1./2.2));
     vec3 r=pow(aces(rf*uExposure*(1.+uCC*0.2)),vec3(1./2.2));
-    if(uCC>0.9){ // lens window: a soft diagonal sheen sweeping across the outer glass
-      float f=dot(vW.xy,normalize(vec2(1.,0.9)))/26.; float d=abs(fract(f)-0.5)*26.;
-      r+=vec3(0.80,0.83,0.90)*(smoothstep(2.4,0.5,d)*0.55+smoothstep(7.0,2.0,d)*0.10)*(0.35+0.65*NV);
-    }
     float al=clamp(uAlpha+max(max(r.r,r.g),r.b),0.,1.);
     o=vec4(b*uAlpha+r,al); return;
   }
