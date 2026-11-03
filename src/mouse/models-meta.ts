@@ -749,7 +749,6 @@ export const MOUSE_MODEL_META: Record<MouseModelMeta["file"], MouseModelMeta> = 
       { name: "Foam spacers", group: "case", off: [0.00, 10.00, 0.00] },
       { name: "Microphone port (right side)", group: "sensors", off: [10.00, 0.00, 0.00] },
       { name: "Sensor window (centre)", group: "sensors", off: [0.00, -28.00, 0.00] },
-      { name: "Sensor window frame", group: "sensors", off: [0.00, -24.00, 0.00] },
       { name: "Back crystal", group: "case", off: [0.00, -38.00, 0.00] },
       { name: "Sensor window gasket", group: "sensors", off: [0.00, -24.00, 0.00] },
       { name: "Back crystal ring", group: "case", off: [0.00, -32.00, 0.00] },
