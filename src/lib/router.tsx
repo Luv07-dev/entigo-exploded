@@ -41,8 +41,8 @@ const AuthPage = lazy(PAGE_IMPORTS.auth);
 
 import "@/index.css";
 
-/** The drive the home page opens with: SanDisk's 128 GB Ultra Fit. */
-export const HERO_ID = "earbuds-live";
+/** The iPhone the home page opens with; it is also the final CTA's target. */
+export const HERO_ID = "phone-iphone-17-pro-max";
 
 /**
  * The Convex deployment this build talks to.

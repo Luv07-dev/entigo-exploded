@@ -74,18 +74,13 @@ function measuredDrive(): Device {
 }
 
 /**
- * The four devices the hero opens with, in the order it opens them.
+ * The iPhone is the home page's opening model.
  *
- * One of each kind the library has, so consecutive swaps never look like the
- * same object twice. They are deliberately the most finished models: 30 parts
- * of buds, a scanned keyboard, a hand-built drive and the scanned Magic Mouse.
+ * It is the library's flagship and its deepest teardown, so it gets the hero
+ * to itself: no rotation, no waiting for another device's turn. The other
+ * devices remain available in the library and the explorer.
  */
-const HERO_REEL = [
-  "earbuds-live",
-  "keyboard-compact",
-  "bar-plus-64",
-  "mouse-touch",
-] as const;
+const HERO_REEL = ["phone-iphone-17-pro-max"] as const;
 
 /** How long the hero holds one device before the next takes its place. */
 const HERO_ROTATE_MS = 9000;
@@ -106,6 +101,32 @@ interface HeroStory {
  * would be nonsense. Each entry is written against that device's own part list.
  */
 const HERO_STORIES: Record<string, HeroStory> = {
+  "phone-iphone-17-pro-max": {
+    cta: "Open the iPhone",
+    lede: "The iPhone 17 Pro Max has 106 parts inside a sealed glass sandwich. Start with the display, then follow the board, the cameras and the battery down to the magnets.",
+    stages: [
+      {
+        label: "Assembled",
+        title: "A 6.9-inch slab of glass and aluminium.",
+        body: "A Ceramic Shield front, an aluminium unibody frame and a back glass panel over the charging coil. There are no visible screws, and the seam is a fraction of a millimetre wide.",
+      },
+      {
+        label: "The display",
+        title: "The display is the first layer off.",
+        body: "The cover glass, the OLED panel and its adhesive gasket lift together. The Face ID projector, infrared camera and front camera sit in the same opening at the top.",
+      },
+      {
+        label: "The inside",
+        title: "Three cameras and a stacked board.",
+        body: "Under a graphene thermal sheet, the logic board stacks around the A19 Pro and its vapor chamber. The three 48 MP cameras and the metal-cased battery fill most of the body.",
+      },
+      {
+        label: "Everything",
+        title: "106 parts, down to the magnets.",
+        body: "The Taptic Engine, USB-C flex, earpiece and speaker come out before the battery. Behind the back glass is the MagSafe coil and its ring of magnets — the last parts in the teardown.",
+      },
+    ],
+  },
   "earbuds-live": {
     cta: "Open the buds",
     lede: "Entigo pulls peripherals apart in 3D and explains what each piece does. Start with the case that lives in your pocket.",
@@ -998,7 +1019,7 @@ function FinalCTA() {
             onPointerEnter={() => prefetchExplorer(opening)}
             onFocus={() => prefetchExplorer(opening)}
           >
-            Open the buds
+            Open the iPhone
           </Link>
         </div>
       </Reveal>
