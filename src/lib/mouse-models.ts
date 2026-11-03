@@ -1037,6 +1037,20 @@ const WATCH_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
 ];
 
 const PHONE_COPY: Array<[RegExp, Copy]> = [
+  [/^Camera image sensors/i, { material: "sensorGlass", use: "Three silicon image sensors.", summary: "The chips that turn light into the picture.",
+    detail: "Each camera has a large square sensor made of millions of light-sensitive pixels. The 48 MP main, ultra wide and telephoto sensors all sit behind their lenses on the sensor boards.", connects: "Sit under each lens stack, on the camera sensor boards." }],
+  [/^Camera stabiliser magnets/i, { material: "neodymium", use: "Small magnets.", summary: "Magnets that move the sensor to cancel hand shake.",
+    detail: "Coils and magnets around each module shift the sensor in tiny steps many times a second, so photos and video stay steady.", connects: "Stand around the edges of the camera modules." }],
+  [/^Thermal pads/i, { material: "silicone", use: "Soft heat pads.", summary: "Pads that carry heat from chips to the metal.",
+    detail: "Soft gap pads press between hot chips and the vapor chamber or frame so heat can spread out instead of building up.", connects: "Sit on top of the chips on the logic board." }],
+  [/^Antenna contact springs/i, { material: "gold", use: "Gold-plated springs.", summary: "Spring contacts that link the antennas to the radios.",
+    detail: "Tiny gold-plated springs press on the frame's antenna sections and carry the radio signal from the board to each antenna band.", connects: "Line the inside edges of the frame." }],
+  [/^Side button switches/i, { material: "plasticBody", use: "Small tactile switches.", summary: "The switches the side buttons press.",
+    detail: "A short press on a button clicks a tiny switch behind it, which tells the chip to sleep, change volume or run the Action button.", connects: "Sit behind each side button on a flex cable." }],
+  [/^Ambient light sensor/i, { material: "epoxy", use: "Light sensor chip.", summary: "Measures room light to set the brightness.",
+    detail: "A small sensor next to the earpiece reads how bright the room is so the display brightness and True Tone colour can adjust.", connects: "Sits behind the front glass at the top." }],
+  [/^Board mounting posts/i, { material: "steelBrushed", use: "Small standoffs.", summary: "Posts that hold the logic board in place.",
+    detail: "Short metal posts keep the board at a fixed height above the frame and take the screws that clamp it down.", connects: "Rise from the frame under the logic board." }],
   [/^(Main|Ultra wide|Telephoto) camera cover glass/i, { material: "sapphireGlass", use: "Clear sapphire glass.", summary: "The clear window that seals one rear lens.",
     detail: "A thin disc of sapphire crystal sits over the lens stack. It is hard enough to resist keys and sand, and a coating on both sides cuts reflections so the lens looks black from the front.", connects: "Sits in the camera bezel, above the lens stack." }],
   [/^Battery adhesive pull tabs/i, { material: "mylar", use: "Stretch-release strips.", summary: "The strips you pull to free the battery.",
@@ -1250,6 +1264,13 @@ const PHONE_COPY: Array<[RegExp, Copy]> = [
 ];
 
 const PHONE_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
+  [/^Camera image sensors/i, { failure: "A dead sensor gives a black or smeared picture.", check: "Open the Camera app and test each lens in turn." }],
+  [/^Camera stabiliser magnets/i, { failure: "A rattle or blurry photos after a drop.", check: "Shake the phone gently and listen for a rattle near the lenses." }],
+  [/^Thermal pads/i, { failure: "Dried pads let the phone run hot.", check: "Check if the phone gets very hot under light load." }],
+  [/^Antenna contact springs/i, { failure: "A bent spring cuts signal on one band.", check: "Look for weak signal on one network after a repair." }],
+  [/^Side button switches/i, { failure: "A worn switch gives a dead or double click.", check: "Press each button and check every press registers." }],
+  [/^Ambient light sensor/i, { failure: "Brightness does not adapt to the room.", check: "Cover the top of the screen and see if brightness changes." }],
+  [/^Board mounting posts/i, { failure: "A bent post makes the board flex or short.", check: "Look for a board that does not sit flat." }],
   [/^(Main|Ultra wide|Telephoto) camera cover glass/i, { failure: "Scratches or a crack that blur or flare photos.", check: "Shine a light across the glass and look for scratches, then take a photo of a plain wall." }],
   [/^Battery adhesive pull tabs/i, { failure: "A snapped tab leaves the battery stuck.", check: "Pull slowly and evenly. Heat the back first to soften the glue." }],
   [/^Face ID flex cable/i, { failure: "A damaged cable disables Face ID.", check: "Reseat the connector. A message that Face ID is unavailable points here." }],
