@@ -61,15 +61,27 @@ void main(){
   vec3 diff=uCol*(1.-uMetal);
   vec3 irr=env(N,1.0)*0.9+vec3(0.12,0.125,0.14)*(0.5+0.5*N.y);
   vec3 spec=env(R,rough)*F;
-  vec3 col=diff*irr*(1.-F)+spec;
+  vec3 base=diff*irr*(1.-F);
   // clear coat
-  float ccF=0.04+0.96*pow(1.-NV,5.); col=col*(1.-uCC*ccF*0.5)+env(R,0.05)*ccF*uCC;
+  float ccF=0.04+0.96*pow(1.-NV,5.);
+  vec3 rf=spec+env(R,0.05)*ccF*uCC;
+  if(uAlpha<0.999){
+    // Glass cover: the body shows through at uAlpha, the mirror reflection sits on the outer surface at full strength.
+    vec3 b=pow(aces((base+uEm*uEmS)*uExposure),vec3(1./2.2));
+    vec3 r=pow(aces(rf*uExposure*(1.+uCC*0.2)),vec3(1./2.2));
+    if(uCC>0.9){ // lens window: a soft diagonal sheen sweeping across the outer glass
+      float f=dot(vW.xy,normalize(vec2(1.,0.9)))/26.; float d=abs(fract(f)-0.5)*26.;
+      r+=vec3(0.80,0.83,0.90)*(smoothstep(2.4,0.5,d)*0.55+smoothstep(7.0,2.0,d)*0.10)*(0.35+0.65*NV);
+    }
+    float al=clamp(uAlpha+max(max(r.r,r.g),r.b),0.,1.);
+    o=vec4(b*uAlpha+r,al); return;
+  }
+  vec3 col=base+spec;
+  col=col*(1.-uCC*ccF*0.5)+env(R,0.05)*ccF*uCC;
   col+=uEm*uEmS; 
   col=mix(col,col+vec3(0.12,0.3,0.55)*0.6,uHi);
   col=aces(col*uExposure); col=pow(col,vec3(1./2.2));
-  // Glass: see-through head-on, more mirror-like toward the edge. Premultiplied.
-  float al=clamp(uAlpha+(1.-uAlpha)*max(max(F.r,F.g),ccF*uCC)*1.6,0.,1.);
-  o=vec4(col*al,al);
+  o=vec4(col,1.);
 }`;
 const PVS=`#version 300 es
 layout(location=0) in vec2 a; uniform mat4 uVP; uniform vec3 uC; uniform vec2 uS; out vec2 v;
