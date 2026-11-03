@@ -703,6 +703,13 @@ export const MOUSE_MODEL_META: Record<MouseModelMeta["file"], MouseModelMeta> = 
       { name: "Camera Control sensor", group: "sensors", off: [-12.00, 0.00, 0.00] },
       { name: "Back glass adhesive gasket", group: "thermal", off: [0.00, 21.60, 72.00] },
       { name: "Display adhesive gasket", group: "display", off: [0.00, -44.40, -148.00] },
+      { name: "Camera image sensors (x3)", group: "camera", off: [0.00, -17.40, -58.00] },
+      { name: "Camera stabiliser magnets", group: "camera", off: [0.00, -12.00, -40.00] },
+      { name: "Thermal pads", group: "thermal", off: [0.00, -21.00, -70.00] },
+      { name: "Antenna contact springs", group: "antennas", off: [0.00, 1.80, 6.00] },
+      { name: "Side button switches", group: "controls", off: [0.00, -25.20, -84.00] },
+      { name: "Ambient light sensor", group: "sensors", off: [0.00, -28.80, -96.00] },
+      { name: "Board mounting posts", group: "hardware", off: [0.00, -23.40, -78.00] },
     ],
   },
   applewatchultra2: {
