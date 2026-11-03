@@ -10,6 +10,7 @@ import {
   type ViewMode,
 } from "./DeviceModel";
 import { SectionCut, ViewerCanvas } from "./ViewerCanvas";
+import { StageZoomControls } from "@/components/StageZoomControls";
 
 
 import {
@@ -29,6 +30,68 @@ const FOCUS_FOV = 25;
 interface OrbitLike {
   target: Vector3;
   update: () => void;
+}
+
+interface StageZoomActions {
+  zoomIn: () => void;
+  zoomOut: () => void;
+  fit: () => void;
+}
+
+/**
+ * The mobile zoom pill needs to move a camera that lives inside the Canvas, so
+ * the button handlers are published from inside the render tree into a ref the
+ * stage can put in the DOM beside it.
+ */
+function ExplorerZoomRig({
+  actions,
+  framing,
+}: {
+  actions: { current: StageZoomActions | null };
+  framing: DeviceFraming;
+}) {
+  const camera = useThree((state) => state.camera) as PerspectiveCamera;
+  const controls = useThree((state) => state.controls) as unknown as OrbitLike | null;
+  const invalidate = useThree((state) => state.invalidate);
+  const size = useThree((state) => state.size);
+
+  useEffect(() => {
+    const aspect = size.width / Math.max(1, size.height);
+    const homeDistance = fitDistance(framing.assembled, BASE_FOV, aspect, HOME_MARGIN);
+    const minDistance = Math.max(0.5, framing.assembled * 0.55);
+    const maxDistance = Math.max(minDistance, framing.exploded * 4.5);
+
+    const zoom = (factor: number) => {
+      const target = controls?.target ?? new Vector3();
+      const offset = camera.position.clone().sub(target);
+      if (offset.lengthSq() < 1e-6) offset.copy(HOME_DIRECTION);
+      const next = Math.min(maxDistance, Math.max(minDistance, offset.length() * factor));
+      camera.position.copy(target).add(offset.normalize().multiplyScalar(next));
+      camera.updateProjectionMatrix();
+      controls?.update();
+      invalidate();
+    };
+
+    actions.current = {
+      zoomIn: () => zoom(0.78),
+      zoomOut: () => zoom(1.28),
+      fit: () => {
+        camera.position.copy(HOME_DIRECTION).multiplyScalar(homeDistance);
+        camera.fov = BASE_FOV;
+        camera.updateProjectionMatrix();
+        camera.lookAt(0, 0, 0);
+        controls?.target.set(0, 0, 0);
+        controls?.update();
+        invalidate();
+      },
+    };
+
+    return () => {
+      actions.current = null;
+    };
+  }, [actions, camera, controls, framing, invalidate, size.width, size.height]);
+
+  return null;
 }
 
 /**
@@ -204,6 +267,8 @@ export interface ExplorerStageProps {
   section?: number | null;
   /** Keep the drawing buffer so the explorer can save the frame it shows. */
   preserveBuffer?: boolean;
+  /** Show the touch zoom / fit pill. Hidden when another card owns the stage. */
+  zoomControls?: boolean;
   /** The cap and the push-slide, if this drive has either. */
   mechanism?: MechanismState;
   /** A gesture worked by the Try it control, on a hand-built model. */
@@ -229,6 +294,7 @@ export function ExplorerStage({  device,
   sectionShell = null,
   section = null,
   preserveBuffer = false,
+  zoomControls = true,
   mechanism,
   gesture = null,
   dragId = null,
@@ -239,6 +305,7 @@ export function ExplorerStage({  device,
   renderCallout,
 }: ExplorerStageProps) {
   const framing = useMemo(() => deviceFraming(device), [device]);
+  const zoomActions = useRef<StageZoomActions | null>(null);
   const start = HOME_DIRECTION.clone().multiplyScalar(
     fitDistance(framing.assembled, BASE_FOV, 1, HOME_MARGIN),
   );
@@ -264,6 +331,7 @@ export function ExplorerStage({  device,
         framing={framing}
         enabled
       />
+      <ExplorerZoomRig actions={zoomActions} framing={framing} />
       <SectionCut at={section ?? sectionShell} />
       <DeviceModel
         device={device}
@@ -293,6 +361,13 @@ export function ExplorerStage({  device,
         maxPolarAngle={Math.PI * 0.9}
       />
       </ViewerCanvas>
+      {zoomControls && (
+        <StageZoomControls
+          onZoomIn={() => zoomActions.current?.zoomIn()}
+          onZoomOut={() => zoomActions.current?.zoomOut()}
+          onFit={() => zoomActions.current?.fit()}
+        />
+      )}
     </div>
   );
 }

@@ -107,6 +107,8 @@ export class EntigoMouseViewer {
   openCfg: { view?: [number, number] } | null;
   animateExplode(to: number, ms?: number): void;
   setView(yaw?: number | null, pitch?: number | null, dist?: number | null): void;
+  /** Move the camera closer (>1) or farther (<1) without changing the angle. */
+  zoomBy(factor: number): void;
   animateView(yaw?: number | null, pitch?: number | null, dist?: number | null, ms?: number): void;
   setSelected(index: number): void;
   setHover(index: number): void;

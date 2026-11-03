@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { LogoLoader } from "@/components/LogoLoader";
 import { CalloutChip, CalloutDot, CalloutLeader } from "@/three/Callout";
+import { StageZoomControls } from "@/components/StageZoomControls";
 import { loadMouseModelData } from "@/lib/mouse-models";
 import type { Device } from "@/lib/devices";
 import type { GestureSpec } from "@/lib/gestures";
@@ -320,6 +321,8 @@ export interface MouseStageProps {
   zoom?: number;
   /** Keep the drawing buffer so the canvas can be read back as an image. */
   preserve?: boolean;
+  /** Show the touch zoom / fit pill on narrow screens. */
+  zoomControls?: boolean;
   className?: string;
   onHoverPart?: (id: string | null) => void;
   onSelectPart?: (id: string) => void;
@@ -650,6 +653,7 @@ export function MouseStage({
   fill = false,
   zoom = 1,
   preserve = false,
+  zoomControls = false,
   className,
   onHoverPart,
   onSelectPart,
@@ -665,6 +669,8 @@ export function MouseStage({
   const modelRef = useRef<MouseViewerModel | null>(null);
   /** The scan's own framing, before any contain fit. */
   const baseDistRef = useRef(0);
+  /** The fitted distance the Fit button returns to. */
+  const homeDistRef = useRef(0);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -734,6 +740,7 @@ export function MouseStage({
           const fitted = applyContainFit(viewer, model, canvas, baseDistRef.current, zoom, fill);
           if (fitExplosion && fitted) applyExplosionFit(viewer, canvas, fitted);
         }
+        homeDistRef.current = viewer.dist;
         // A filled stage is the product shot: the captive cable is not drawn,
         // so the fit can be the board and nothing is left hanging out of the
         // frame. Hidden here as well as in the visibility effect so the very
@@ -799,12 +806,14 @@ export function MouseStage({
     if (!canvas || !viewer || !model) return;
     const fitted = applyContainFit(viewer, model, canvas, baseDistRef.current, zoom, fill);
     if (fitExplosion && fitted) applyExplosionFit(viewer, canvas, fitted);
+    homeDistRef.current = viewer.dist;
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
       const current = viewerRef.current;
       if (!current) return;
       const distance = applyContainFit(current, model, canvas, baseDistRef.current, zoom, fill);
       if (fitExplosion && distance) applyExplosionFit(current, canvas, distance);
+      homeDistRef.current = current.dist;
     });
     observer.observe(canvas);
     return () => observer.disconnect();
@@ -1095,6 +1104,13 @@ export function MouseStage({
           <CalloutLeader height={24} />
           <CalloutDot />
         </div>
+      )}
+      {zoomControls && ready && !failed && (
+        <StageZoomControls
+          onZoomOut={() => viewerRef.current?.zoomBy(1.22)}
+          onZoomIn={() => viewerRef.current?.zoomBy(0.82)}
+          onFit={() => viewerRef.current?.animateView(null, null, homeDistRef.current, 420)}
+        />
       )}
       {!ready && !failed && (
         <div className="absolute inset-0 z-10 flex items-center justify-center">

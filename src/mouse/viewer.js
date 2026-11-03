@@ -477,6 +477,11 @@ class EntigoMouseViewer{
   /** Slower, eased explode for a one-off jump (a button, a deep link). */
   animateExplode(to,ms=1400){const from=this.explode,t0=performance.now();const step=()=>{const k=Math.min(1,(performance.now()-t0)/ms);this.explode=from+(to-from)*(k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2);this._dirty=true;if(k<1)requestAnimationFrame(step)};step()}
   setView(yaw,pitch,dist){if(yaw!=null)this.yaw=yaw;if(pitch!=null)this.pitch=pitch;if(dist!=null)this.dist=dist;this._dirty=true}
+  /**
+   * Move the camera closer or further without changing the angle. Hosts use
+   * this for touch zoom controls; pinch and the wheel drive `dist` directly.
+   */
+  zoomBy(factor){const next=this.dist*factor;if(!Number.isFinite(next))return;this.dist=Math.max(60,Math.min(900,next));this._dirty=true}
   setHidden(name,h){for(const p of this.parts)if(p.name===name)p.hidden=h;this._dirty=true}
   setSelected(i){this.selected=i;this._dirty=true}
   setHover(i){if(this.hover!==i){this.hover=i;this._dirty=true}}
@@ -526,16 +531,84 @@ class EntigoMouseViewer{
   showAll(){for(const p of this.parts)p.hidden=!!p.silkscreen;this._dirty=true}
   animateView(yaw,pitch,dist,ms=900){const y0=this.yaw,p0=this.pitch,d0=this.dist,t0=performance.now();let dy=yaw==null?0:((yaw-y0+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;const step=()=>{const k=Math.min(1,(performance.now()-t0)/ms),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;if(yaw!=null)this.yaw=y0+dy*e;if(pitch!=null)this.pitch=p0+(pitch-p0)*e;if(dist!=null)this.dist=d0+(dist-d0)*e;this._dirty=true;if(k<1)requestAnimationFrame(step)};step()}
 
-  _bind(){const c=this.canvas;let drag=null;
+  _bind(){
+    const c=this.canvas;
+    const pointers=new Map();
+    let drag=null;
+    let pinch=null;
+    const spread=()=>{
+      const points=Array.from(pointers.values());
+      if(points.length<2)return 1;
+      return Math.max(1,Math.hypot(points[0].x-points[1].x,points[0].y-points[1].y));
+    };
+    const hover=(e)=>{
+      if(!this.opts.pickable||!this.onHover)return;
+      const r=c.getBoundingClientRect();
+      this._hoverAt={x:e.clientX-r.left,y:e.clientY-r.top};
+    };
     c.style.touchAction='none';
-    c.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,m:false};c.setPointerCapture(e.pointerId)});
-    c.addEventListener('pointermove',e=>{if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>2)drag.m=true;drag.x=e.clientX;drag.y=e.clientY;this.yaw-=dx*0.006;this.pitch=Math.max(-1.5,Math.min(1.5,this.pitch+dy*0.008));this._dirty=true}
-      // Hover picking needs a read-back from the GPU, which stalls until the
-      // frame it asked for has been drawn. Queue the position instead and let
-      // the loop pick once per frame: a pointer that fires several moves per
-      // frame used to pay for a full pick pass each time.
-      else if(this.opts.pickable&&this.onHover){const r=c.getBoundingClientRect();this._hoverAt={x:e.clientX-r.left,y:e.clientY-r.top}}});
-    c.addEventListener('pointerup',e=>{if(drag&&!drag.m&&this.onSelect){const r=c.getBoundingClientRect();const i=this.pick(e.clientX-r.left,e.clientY-r.top);this.selected=i;this._dirty=true;this.onSelect(i<0?null:this.parts[i])}drag=null});
+    c.addEventListener('pointerdown',e=>{
+      pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      try{c.setPointerCapture(e.pointerId)}catch{}
+      if(pointers.size===1){
+        drag={x:e.clientX,y:e.clientY,m:false};
+        pinch=null;
+      }else if(pointers.size===2){
+        // A second finger turns the gesture from orbit into pinch. The orbit
+        // stops immediately so the model does not jump as the fingers spread.
+        drag=null;
+        pinch={start:this.dist,distance:spread()};
+      }
+    });
+    c.addEventListener('pointermove',e=>{
+      if(!pointers.has(e.pointerId)){
+        // A mouse moving without a button down is a hover, not a drag.
+        hover(e);
+        return;
+      }
+      pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(pointers.size>=2){
+        if(!pinch)pinch={start:this.dist,distance:spread()};
+        const d=spread();
+        this.dist=Math.max(60,Math.min(900,pinch.start*pinch.distance/d));
+        this._dirty=true;
+        return;
+      }
+      if(drag){
+        const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+        if(Math.abs(dx)+Math.abs(dy)>2)drag.m=true;
+        drag.x=e.clientX;drag.y=e.clientY;
+        this.yaw-=dx*0.006;
+        this.pitch=Math.max(-1.5,Math.min(1.5,this.pitch+dy*0.008));
+        this._dirty=true;
+      }else{
+        // Hover picking needs a read-back from the GPU, which stalls until the
+        // frame it asked for has been drawn. Queue the position instead and let
+        // the loop pick once per frame: a pointer that fires several moves per
+        // frame used to pay for a full pick pass each time.
+        hover(e);
+      }
+    });
+    const end=e=>{
+      pointers.delete(e.pointerId);
+      if(pointers.size<2)pinch=null;
+      if(pointers.size===0){
+        if(drag&&!drag.m&&this.onSelect){
+          const r=c.getBoundingClientRect();
+          const i=this.pick(e.clientX-r.left,e.clientY-r.top);
+          this.selected=i;
+          this._dirty=true;
+          this.onSelect(i<0?null:this.parts[i]);
+        }
+        drag=null;
+      }
+    };
+    c.addEventListener('pointerup',end);
+    c.addEventListener('pointercancel',e=>{
+      pointers.delete(e.pointerId);
+      if(pointers.size<2)pinch=null;
+      drag=null;
+    });
     c.addEventListener('wheel',e=>{if(!this.opts.pickable)return;e.preventDefault();this.dist=Math.max(60,Math.min(900,this.dist*Math.exp(e.deltaY*0.001)));this._dirty=true},{passive:false});
   }
   /**

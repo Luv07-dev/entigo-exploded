@@ -353,28 +353,8 @@ function Hero({
   const storyRef = useRef<HTMLDivElement | null>(null);
   const explode = useRef(0);
 
-  // The caption under the label names whichever part the model is lifting right
-  // now, so the sentence above the headline and the object below it are driven
-  // by one number and can never disagree about what you are looking at.
-  const ordered = useMemo(() => getPartsInTeardownOrder(device), [device]);
-  const [step, setStep] = useState(-1);
-  const stepRef = useRef(-1);
-
-  const mark = (value: number) => {
-    const next =
-      value < 0.01 || ordered.length === 0
-        ? -1
-        : Math.min(ordered.length - 1, Math.floor(value * ordered.length));
-    // One setState per part, not per frame: thirty changes across the whole
-    // scroll, which reads as the model answering you rather than as noise.
-    if (next === stepRef.current) return;
-    stepRef.current = next;
-    setStep(next);
-  };
-
   const apply = (progress: number) => {
     explode.current = shapeExplode(progress);
-    mark(explode.current);
   };
 
   const story = heroStory(device);
@@ -384,7 +364,6 @@ function Hero({
       // Reduced motion reads the story as four static steps: the drive is left
       // part-way open, where every part is still legible, and nothing moves.
       explode.current = 0.5;
-      mark(0.5);
       return;
     }
 
@@ -406,9 +385,8 @@ function Hero({
     return () => {
       trigger.kill();
     };
-    // The trigger closes over `mark`, and `mark` reads this device's part list,
-    // so a reel swap has to rebuild it or the caption would name the parts of
-    // the device that was on screen before.
+    // The trigger closes over `apply`, which reads this device's explode value,
+    // so a reel swap has to rebuild it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduced, device.id]);
 
@@ -455,23 +433,7 @@ function Hero({
       <div className="relative z-20 min-[900px]:order-1 min-[900px]:col-span-6">
         <div className="flex items-center py-8 min-[900px]:min-h-[calc(100vh-64px)] min-[900px]:py-16">
           <div className="story-column">
-            <div className="flex items-center gap-2.5">
-              <span className="live-dot" />
-              <span className="mono-label">
-                {device.name} · {device.parts.length} parts
-              </span>
-            </div>
-
-            {/* Fixed height, so a changing part name can never nudge the
-                headline below it. */}
-            <p className="mono mt-2 h-4 overflow-hidden text-[11px] text-muted-foreground">
-              {step < 0
-                ? "Assembled — scroll to open"
-                : `Part ${step + 1} of ${ordered.length} · ${ordered[step]?.name ?? ""}`}
-            </p>
-
-            {/* 20px above the headline, not 24. */}
-            <h1 className="hero-headline mt-5">
+            <h1 className="hero-headline">
               Open any peripheral.
               <br />
               See every part.

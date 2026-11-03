@@ -877,6 +877,13 @@
     #000;
 }
 
+/* The explorer owns a two-finger gesture: let OrbitControls read it as dolly
+   instead of letting the browser turn it into page zoom. Scoped to the
+   explorer so a card preview elsewhere doesn't swallow the page swipe. */
+.explorer-shell .canvas-frame canvas {
+  touch-action: none;
+}
+
 /* The hero draws its own, explicitly sized glow behind the canvas, so its frame
    is transparent rather than a second black plate: the glow has to reach the
    page, and the WebGL canvas is already cleared to fully transparent. */

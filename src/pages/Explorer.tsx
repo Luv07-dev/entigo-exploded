@@ -124,7 +124,7 @@ function ExplodeControl({
       <button
         type="button"
         onClick={onToggleExplode}
-        className="mono min-w-[84px] rounded-full px-2.5 py-1.5 text-[11px] uppercase tracking-wider transition-colors sm:min-w-[96px] sm:px-3"
+        className="mono min-h-9 min-w-[84px] rounded-full px-3 py-2 text-[11px] uppercase tracking-wider transition-colors sm:min-h-0 sm:min-w-[96px] sm:px-3 sm:py-1.5"
         style={{
           border: `1px solid ${exploded ? "var(--accent-live)" : "var(--hairline-strong)"}`,
           color: exploded ? "var(--accent-live)" : "#fff",
@@ -146,13 +146,14 @@ function ExplodeControl({
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
-        className="relative h-6 min-w-[64px] flex-1 cursor-grab select-none sm:min-w-[120px]"
+        className="relative h-8 min-w-[68px] flex-1 cursor-grab select-none sm:h-6 sm:min-w-[120px]"
         style={{ touchAction: "none" }}
         role="slider"
         aria-label="Explosion amount"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(value * 100)}
+        aria-valuetext={`${Math.round(value * 100)} percent exploded`}
         tabIndex={0}
         onKeyDown={(event) => {
           if (event.key === "ArrowRight") onChange(clamp01(value + 0.05));
@@ -168,9 +169,10 @@ function ExplodeControl({
           style={{ width: `${value * 100}%`, background: "var(--accent-live)" }}
         />
         <div
-          className="absolute top-1/2 h-3 w-3 -translate-y-1/2 rounded-full"
+          className="absolute top-1/2 h-5 w-5 rounded-full sm:h-3 sm:w-3"
           style={{
-            left: `calc(${value * 100}% - 6px)`,
+            left: `clamp(10px, ${value * 100}%, calc(100% - 10px))`,
+            transform: "translate(-50%, -50%)",
             background: "#fff",
             boxShadow: "0 0 0 1px rgba(0,0,0,0.6)",
           }}
@@ -210,7 +212,7 @@ function ToolButton({
       title={title}
       disabled={disabled}
       onClick={onClick}
-      className="mono min-h-8 rounded-md px-2.5 py-2 text-[10px] uppercase tracking-wider transition-colors disabled:opacity-40 md:py-1.5"
+      className="mono min-h-9 rounded-md px-3 py-2 text-[10px] uppercase tracking-wider transition-colors disabled:opacity-40 md:min-h-8 md:px-2.5 md:py-1.5"
       style={{
         border: `1px solid ${active ? "var(--accent-live)" : "var(--hairline)"}`,
         background: active ? "rgba(91,157,255,0.1)" : "transparent",
@@ -737,14 +739,16 @@ const SHEET_FULL = 600;
  * put its own footer under the browser chrome, and the default 320 px left
  * only a sliver of model on a short screen. The full stop now subtracts the
  * toolbar, the slider and a working strip of stage, so opening the details
- * panel still leaves the model visible above it.
+ * panel still leaves the model visible above it. The extra 160px is that
+ * working strip: `viewport - 300` left about 130px of stage once the toolbar
+ * and slider were counted, which is not enough to keep exploring.
  */
 function sheetLimits() {
   const viewport =
     typeof window === "undefined"
       ? 800
       : (window.visualViewport?.height ?? window.innerHeight);
-  const full = Math.min(SHEET_FULL, Math.max(180, viewport - 300));
+  const full = Math.min(SHEET_FULL, Math.max(180, viewport - 460));
   const half = Math.min(SHEET_HALF, Math.max(150, full - 40));
   return { collapsed: SHEET_COLLAPSED, half, full };
 }
@@ -1633,6 +1637,7 @@ export default function Explorer() {
               explode={explodeRef}
               // So "Save this view" can read the frame back on a mouse too.
               preserve
+              zoomControls={!teardown}
               selectedId={selectedId}
               hoveredId={hoveredId}
               xray={mode === "xray"}
@@ -1661,6 +1666,7 @@ export default function Explorer() {
               focusNonce={focusNonce}
               section={section === null ? null : sectionAmount(device, section)}
               preserveBuffer
+              zoomControls={!teardown}
               mechanism={mechanism}
               gesture={modelGesture}
               dragId={hasSlide ? "slider-button" : null}
@@ -1776,13 +1782,22 @@ export default function Explorer() {
           </button>
 
           <div
-            className="mono pointer-events-none absolute left-4 top-4 hidden text-[10px] uppercase tracking-widest md:block"
+            className="mono pointer-events-none absolute left-4 top-4 hidden text-[10px] uppercase tracking-widest lg:block"
             style={{ color: "var(--text-tertiary)" }}
           >
             {realSize
               ? "1:1 · no orbit · dashed card is the calibration"
               : "drag to orbit · scroll to zoom · right-drag to pan"}
           </div>
+
+          {!realSize && (
+            <div
+              className="mono pointer-events-none absolute left-4 top-4 z-10 text-[9px] uppercase tracking-widest lg:hidden"
+              style={{ color: "var(--text-tertiary)" }}
+            >
+              Pinch to zoom · drag to orbit
+            </div>
+          )}
 
           {/* 1:1 calibration. The model is already at 96 dpi; this corrects a
               screen that reports CSS pixels at some other physical size. */}
