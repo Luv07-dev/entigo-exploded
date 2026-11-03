@@ -43,13 +43,10 @@ export function DriveSearchPanel({
 }) {
   const reduced = useReducedMotion();
   const search = useAction(api.search.driveSearch);
-  const initialQuery =
-    device.category === "mouse" ||
-    device.category === "keyboard" ||
-    device.category === "headset" ||
-    device.category === "phone"
-      ? `${device.name.replace(/\s*\(.*\)\s*/, " ").trim()} inside teardown`
-      : `${device.name} USB flash drive`;
+  // The search starts with the product name alone. Category suffixes such as
+  // "USB flash drive" are wrong for every other category, and a phrase like
+  // "inside teardown" narrows the results before Google has seen them.
+  const initialQuery = device.name;
   const [query, setQuery] = useState(initialQuery);
   const [followUp, setFollowUp] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
