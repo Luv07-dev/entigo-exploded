@@ -1,86 +1,49 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { StageSwitcher } from "@/three/HeroStage";
-import { getDevice, type Device } from "@/lib/devices";
-import { loadMouseModelData } from "@/lib/mouse-models";
+import { getDevice } from "@/lib/devices";
 import { prefetchExplorer } from "@/lib/prefetch";
 import { useReducedMotion } from "@/lib/motion";
 
 /**
- * The shelf, alive: one device at a time, drawn by the real viewer.
+ * The shelf, alive: the iPhone, drawn by the real viewer.
  *
- * ---------------------------------------------------------------------------
- * The rotation
- * ---------------------------------------------------------------------------
+ * The iPhone 17 Pro Max is the library's deepest teardown — 106 parts, from the
+ * cover glass down to the MagSafe magnets — and the object a visitor recognises
+ * before they read a single label. This window shows that one device rather
+ * than a rotation: it stays assembled and turns slowly, so the section can be
+ * read at a glance instead of waiting for the flagship to come around again.
  *
- * Four devices, one of each kind the library has — earbuds, a keyboard, a flash
- * drive, a mouse — so consecutive swaps never repeat a category and the window
- * is never a shelf of near-identical things. Earbuds, keyboard, drive, mouse is
- * also small, wide, small, medium, which keeps the swap itself readable.
- *
- * Three of them are scanned models, drawn by the standalone viewer in
- * `src/mouse`. The Samsung BAR Plus is not: it is hand-authored from its config
- * in `pendrive.ts`, so its parts are real geometry generated in code rather
- * than a scanned mesh, and the standalone viewer cannot draw it at all. Both
- * paths live in `StageSwitcher`, which is why the panel is a stage in its
- * `panel` variant rather than a `MouseStage` directly.
- *
- * The three scans differ a great deal in density — 28,941, 69,297 and 274,104
- * triangles — so this is deliberately not the "full tier only" list the panel
- * started as. The Magic Mouse is the lightest scan in the library, and the one
- * to look at first if any of these ever reads as thin next to the others.
- */
-const ROAMING_IDS = [
-  "earbuds-live", // buds        69k triangles,  405 kB, 30 parts
-  "keyboard-compact", // razer   274k triangles, 1.3 MB, 24 parts
-  "bar-plus-64", // bar plus    hand-authored, 10 parts
-  "mouse-touch", // magic       29k triangles, 138 kB, 18 parts
-] as const;
-
-/** How long each device holds the window. Slow enough to be ignored. */
-const ROTATE_MS = 9000;
-
-/**
- * A device every nine seconds, and only while you are looking at it.
- *
- * Four things keep this from being the expensive idea it looks like:
+ * Three things keep it from being expensive:
  *
  * - The canvas exists **only while the panel is on screen**. Off screen the
  *   whole stage unmounts, which destroys the WebGL context rather than parking
  *   an idle one on the page.
- * - Only the current device's model file is ever fetched, lazily, at the moment
- *   its turn comes — and the *next* one is fetched quietly while the current
- *   one holds, so a swap is never a cold load and the loader never appears
- *   between two devices. Glance at the panel and you pay for one model; watch
- *   the whole rotation and you pay for three. The drive has no model file: it is
- *   built in code, and costs nothing but frames while it is on screen.
+ * - Its model file is fetched lazily, when the panel first comes into view, and
+ *   it is the same file the library and explorer use, so a visit there does not
+ *   download it again.
  * - It does not take a slot from the shared canvas pool (`useCanvasSlot`), and
  *   that is deliberate: the pool's limits are checked against every holder at
  *   once, so a panel that held a slot for as long as it was on screen would
  *   starve the home page's own still capture of the one slot it needs, and the
  *   measured panel down the page would sit on its loader forever.
- * - The idle turn is what keeps either stage asking for frames, so under
- *   `prefers-reduced-motion`, where it is off, the panel draws its first frame
- *   and then idles instead of rendering at 60 Hz for nothing.
  *
- * Under `prefers-reduced-motion` it also does not rotate through the shelf: it
- * shows the first device, still, and stays there.
+ * Under `prefers-reduced-motion` the idle turn is off: the panel draws its
+ * first frame and stays still instead of rendering at 60 Hz for nothing.
  */
+const ROAMING_ID = "phone-iphone-17-pro-max";
+
 export function RoamingDevices() {
   const reduced = useReducedMotion();
-  const devices = useMemo(
-    () => ROAMING_IDS.map((id) => getDevice(id)).filter((d): d is Device => Boolean(d)),
-    [],
-  );
-  const [index, setIndex] = useState(0);
+  const device = getDevice(ROAMING_ID);
   // A browser without `IntersectionObserver` has nothing to wait for, so the
   // panel starts visible rather than being told so from inside an effect.
   const [visible, setVisible] = useState(
     () => typeof IntersectionObserver === "undefined",
   );
   const hostRef = useRef<HTMLDivElement | null>(null);
-  // The window shows every device assembled. A ref rather than a number
-  // because that is the shape both stages read each frame.
+  // The window shows the device assembled. A ref rather than a number because
+  // that is the shape both stages read each frame.
   const assembled = useRef(0);
 
   useEffect(() => {
@@ -93,35 +56,6 @@ export function RoamingDevices() {
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    if (!visible || reduced || devices.length < 2) return;
-    const timer = window.setInterval(
-      () => setIndex((current) => (current + 1) % devices.length),
-      ROTATE_MS,
-    );
-    return () => window.clearInterval(timer);
-  }, [visible, reduced, devices.length]);
-
-  useEffect(() => {
-    if (!visible || reduced || devices.length < 2) return;
-    // The next entry with a model file. The BAR Plus is built in code, so
-    // looking only at the immediate next device would leave the Magic Mouse
-    // after it to load cold on its turn.
-    const ahead = [...devices.slice(index + 1), ...devices.slice(0, index)];
-    const file = ahead.find((entry) => entry.model?.file)?.model?.file;
-    if (!file) return;
-    // A beat after the current device starts drawing, so the prefetch never
-    // competes with the model the user is actually waiting for.
-    const timer = window.setTimeout(() => {
-      void loadMouseModelData(file).catch(() => {
-        // Not an error worth surfacing: the swap itself will ask again, and
-        // the stage has its own loader and its own failure message.
-      });
-    }, 1200);
-    return () => window.clearTimeout(timer);
-  }, [visible, reduced, index, devices]);
-
-  const device = devices[index];
   if (!device) return null;
 
   return (
@@ -173,20 +107,6 @@ export function RoamingDevices() {
           >
             Open in the explorer
           </Link>
-        </div>
-
-        {/* Which one of the four you are on. Small, and it never moves. */}
-        <div aria-hidden className="flex shrink-0 gap-1.5 pb-1">
-          {devices.map((entry, position) => (
-            <span
-              key={entry.id}
-              className="h-1 w-1 rounded-full transition-colors duration-500"
-              style={{
-                background:
-                  position === index ? "rgba(255,255,255,0.8)" : "rgba(255,255,255,0.2)",
-              }}
-            />
-          ))}
         </div>
       </div>
     </div>
