@@ -1,0 +1,57 @@
+import json,zlib,base64,sys
+import numpy as np
+import kit,scan
+from kit import *
+YC=scan.YC
+THICK={6:.85,28:.85,4:.95,32:1.25,2:1.25,12:.8,8:.6,11:.5,22:.4,3:.85,13:.4,37:.4,41:.4}
+EXT=[]   # (name, group, layer, srcs, mat override)
+def S(name,group,layer,srcs,**mat): EXT.append(dict(name=name,group=group,layer=layer,srcs=srcs,mat=mat))
+# ---- exterior parts from the scan ----
+S('Front cover glass bezel (Ceramic Shield 2)','glass','F4',[6],r=0.18,c=[0.004,0.004,0.005],m=0,a=1)
+S('Display window glass','glass','F4',[28],r=0.05,c=[0.006,0.006,0.008],m=0,a=1)
+S('Front camera window','glass','F4',[3],r=0.04,c=[0.02,0.02,0.024],m=0,a=0.15)
+S('Front camera lens','camera','F4',[0],)
+S('Front camera lens housing','camera','F4',[39,38])
+S('Face ID sensor window','camera','F4',[31])
+S('Earpiece grille','speaker','F4',[5])
+S('Back glass (frosted)','glass','B2',[4],r=0.34,c=[0.062,0.012,0.019],a=1)
+S('Apple logo (polished)','glass','B2',[34])
+S('Camera plateau glass','glass','B2',[12],r=0.05,a=0.12)
+S('Camera plateau black glass','glass','B2',[22])
+S('Camera plateau metal rim','shell','B2',[8])
+S('Camera plateau inner trim','shell','B2',[11])
+S('Lens housing rings','camera','B2',[13,37,41])
+S('Main lens outer coating','camera','B1',[42])
+S('Main camera lens (48 MP)','camera','B1',[7])
+S('Ultra Wide camera lens (48 MP)','camera','B1',[25])
+S('Telephoto camera lens (48 MP)','camera','B1',[26])
+S('Unibody frame (aluminium)','shell','F0',[32])
+S('Antenna bands','shell','F0',[2])
+S('Camera Control button','buttons','F0',[36])
+S('Camera Control polished trim','buttons','F0',[30])
+S('Bottom speaker grille','speaker','F0',[18])
+S('Speaker slot polished trim','speaker','F0',[40])
+S('Side microphone port','speaker','F0',[24])
+S('Pentalobe screws','shell','F0',[35])
+S('USB-C receptacle shell','usb','F0',[1])
+S('USB-C opening trim','usb','F0',[19])
+S('USB-C tongue','usb','F0',[20])
+S('USB-C contact pins','usb','F0',[21])
+S('Flash window glass','flash','F0',[9,33])
+S('Flash housing','flash','F0',[10])
+S('Flash LED','flash','F0',[14])
+S('Flash reflector','flash','F0',[15,23])
+S('LiDAR / IR window','flash','F0',[27])
+S('Rear microphone','flash','F0',[29])
+PARTS=[]  # final parts: dict(name,group,layer,mat,mesh)
+def add(name,group,layer,mat,mesh): PARTS.append(dict(name=name,group=group,layer=layer,mat=mat,mesh=mesh))
+for e in EXT:
+    ms=[]
+    for i in e['srcs']:
+        P,N,I=scan.mesh(i);t=THICK.get(i,0.35)
+        ms.append(kit.thicken(P,N,I,t) if t>0 else (P,N,I))
+    m=kit.merge(ms)
+    base=scan.smat(e['srcs'][0]);mat=dict(c=base['c'],m=base['m'],r=base['r'],a=base['a'])
+    mat.update(e['mat'])
+    if mat['a']<1 and 'a' not in e['mat']: mat['a']=min(1,mat['a'])
+    add(e['name'],e['group'],e['layer'],mat,m)
