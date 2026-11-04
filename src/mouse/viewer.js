@@ -30,6 +30,7 @@ const FS=`#version 300 es
 precision highp float;
 in vec3 vW; in vec3 vN; out vec4 o;
 uniform vec3 uCam; uniform vec3 uCol; uniform float uMetal, uRough, uCC, uEmS, uHi, uExposure, uDbg, uAlpha; uniform vec3 uEm;
+uniform sampler2D uTex; uniform float uTexOn; uniform vec4 uTexA;
 const float PI=3.14159265;
 float box(float x,float a,float b,float s){ return smoothstep(a-s,a+s,x)*(1.-smoothstep(b-s,b+s,x)); }
 // procedural studio: gradient dome + rectangular softboxes (3D, pole-safe); blur widens with roughness
@@ -62,6 +63,8 @@ void main(){
   vec3 irr=env(N,1.0)*0.9+vec3(0.12,0.125,0.14)*(0.5+0.5*N.y);
   vec3 spec=env(R,rough)*F;
   vec3 base=diff*irr*(1.-F);
+  vec3 tx=vec3(0.);
+  if(uTexOn>0.5){ tx=pow(texture(uTex,vec2((vW.x-uTexA.x)*uTexA.z,(vW.y-uTexA.y)*uTexA.w)).rgb,vec3(2.2)); base=tx*0.12; }
   // clear coat
   float ccF=0.04+0.96*pow(1.-NV,5.);
   vec3 rf=spec+env(R,0.05)*ccF*uCC;
@@ -75,6 +78,7 @@ void main(){
   vec3 col=base+spec;
   col=col*(1.-uCC*ccF*0.5)+env(R,0.05)*ccF*uCC;
   col+=uEm*uEmS; 
+  col+=tx*0.62;
   col=mix(col,col+vec3(0.12,0.3,0.55)*0.6,uHi);
   col=aces(col*uExposure); col=pow(col,vec3(1./2.2));
   o=vec4(col,1.);
@@ -190,7 +194,10 @@ class EntigoMouseViewer{
       // them here and lift them a little further in `_offsets`: the letters then
       // leave the keys as their own layer instead of travelling glued to them.
       const legend=/legend/i.test(pt.n);
-      this.parts.push({name:pt.n,group:pt.g,mat:pt.mat,off:pt.off,delay:pt.dl||0,legend,vao,count:S.i.length,type:S.i instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,hidden:false,id:this.parts.length,center,box,buffers:[bp2,bn,bi]})}
+      this.parts.push({name:pt.n,group:pt.g,mat:pt.mat,off:pt.off,delay:pt.dl||0,legend,tex:pt.tex||null,vao,count:S.i.length,type:S.i instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,hidden:false,id:this.parts.length,center,box,buffers:[bp2,bn,bi]})}
+    // Optional pictures (a phone's wallpaper) travel with the model as data URIs.
+    this._tex={};
+    if(model.textures)for(const k of Object.keys(model.textures)){const im=new Image();im.onload=()=>{if(this.model!==model)return;const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);this._tex[k]=t;this._dirty=true;if(this.opts.preserve)this.render()};im.src=model.textures[k]}
     // The G413's scan has no surface for its printed badge or its two status
     // indicators. They are drawn here instead, on the top plate at the back
     // right, and share its explode offset so they stay on it as it lifts.
@@ -253,7 +260,7 @@ class EntigoMouseViewer{
     // stage; a narrower host (the home hero's portrait column) needs to sit
     // further back for the same model to read at the same size.
     this.dist=(model.fitDist||260)*this.opts.distanceScale;this.target=model.target||[0,20,0];if(model.view){this.yaw=model.view[0];this.pitch=model.view[1]}this._dirty=true;return this}
-  dispose(){const gl=this.gl;for(const p of this.parts){gl.deleteVertexArray(p.vao);if(p.buffers)for(const b of p.buffers)gl.deleteBuffer(b)}this.parts=[]}
+  dispose(){const gl=this.gl;if(this._tex){for(const k in this._tex)gl.deleteTexture(this._tex[k]);this._tex=null}for(const p of this.parts){gl.deleteVertexArray(p.vao);if(p.buffers)for(const b of p.buffers)gl.deleteBuffer(b)}this.parts=[]}
   /**
    * Rebuild a keyboard's cord as one long cable: out of the case, down to the
    * desk, around a flat spiral and back out to the plug.
@@ -746,7 +753,7 @@ class EntigoMouseViewer{
       gl.uniform3f(prog.u.uOff,o[0],o[1],o[2]);
       const pr=this._pressRot(p);const rk=pr||this._rot(p,openK);gl.uniformMatrix3fv(prog.u.uRot,false,rk||IDENT3);const pv=pr?p.pressHinge:(this.openCfg?this.openCfg.pivot:ZERO3);gl.uniform3f(prog.u.uPiv,pv[0],pv[1],pv[2]);
       if(id){const k=p.id+1;gl.uniform3f(prog.u.uId,(k&255)/255,((k>>8)&255)/255,((k>>16)&255)/255)}
-      else{const m=p.mat;gl.uniform3f(prog.u.uCol,m.c[0],m.c[1],m.c[2]);gl.uniform1f(prog.u.uMetal,m.m);gl.uniform1f(prog.u.uRough,m.r);gl.uniform1f(prog.u.uCC,m.cc);gl.uniform3f(prog.u.uEm,m.e[0],m.e[1],m.e[2]);gl.uniform1f(prog.u.uEmS,m.es);gl.uniform1f(prog.u.uAlpha,m.a==null?1:m.a);gl.uniform1f(prog.u.uHi,(p.id===this.hover||p.id===this.selected)?0.35:0)}
+      else{const m=p.mat;gl.uniform3f(prog.u.uCol,m.c[0],m.c[1],m.c[2]);gl.uniform1f(prog.u.uMetal,m.m);gl.uniform1f(prog.u.uRough,m.r);gl.uniform1f(prog.u.uCC,m.cc);gl.uniform3f(prog.u.uEm,m.e[0],m.e[1],m.e[2]);gl.uniform1f(prog.u.uEmS,m.es);gl.uniform1f(prog.u.uAlpha,m.a==null?1:m.a);gl.uniform1f(prog.u.uHi,(p.id===this.hover||p.id===this.selected)?0.35:0);const tt=p.tex&&this._tex&&this._tex[p.tex.k];if(tt){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tt);gl.uniform1i(prog.u.uTex,0);gl.uniform1f(prog.u.uTexOn,1);gl.uniform4fv(prog.u.uTexA,p.tex.a)}else gl.uniform1f(prog.u.uTexOn,0)}
       gl.bindVertexArray(p.vao);gl.drawElements(gl.TRIANGLES,p.count,p.type,0)}}
   render(){if(!this.model)return;const gl=this.gl;const {vp,w,h}=this._vp();gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
