@@ -8,7 +8,7 @@ import { useReducedMotion } from "@/lib/motion";
 /**
  * The shelf, alive: the iPhone, drawn by the real viewer.
  *
- * The iPhone 17 Pro Max is the library's deepest teardown — 106 parts, from the
+ * The iPhone 17 Pro Max is the library's deepest teardown — 130 parts, from the
  * cover glass down to the MagSafe magnets — and the object a visitor recognises
  * before they read a single label. This window shows that one device rather
  * than a rotation: it stays assembled and turns slowly, so the section can be
