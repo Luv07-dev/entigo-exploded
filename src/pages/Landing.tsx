@@ -103,7 +103,7 @@ interface HeroStory {
 const HERO_STORIES: Record<string, HeroStory> = {
   "phone-iphone-17-pro-max": {
     cta: "Open the iPhone",
-    lede: "The iPhone 17 Pro Max has 106 parts inside a sealed glass sandwich. Start with the display, then follow the board, the cameras and the battery down to the magnets.",
+    lede: "The iPhone 17 Pro Max has 130 parts inside a sealed glass sandwich. Start with the display, then follow the board, the cameras and the battery down to the magnets.",
     stages: [
       {
         label: "Assembled",

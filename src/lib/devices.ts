@@ -555,7 +555,7 @@ export interface Device {
    * Set for devices drawn from a real model file by the standalone viewer in
    * src/mouse, rather than from the procedural part builders.
    */
-  model?: { file: "g502" | "g203" | "magic" | "mxv" | "razer" | "g413" | "buds" | "airpods" | "jbl" | "bose" | "airpodspro3" | "airpodsmax" | "iphone17" | "applewatchultra2" | "applewatchseries9" | "zfold7" };
+  model?: { file: "g502" | "g203" | "magic" | "mxv" | "razer" | "g413" | "buds" | "airpods" | "jbl" | "bose" | "airpodspro3" | "airpodsmax" | "iphone17" | "applewatchultra2" | "applewatchseries9" | "zfold7" | "iphone18" };
 }
 
 export interface DeviceCategoryInfo {
@@ -611,7 +611,7 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
     label: "Phone",
     blurb:
       "A glass sandwich around a battery: a stacked logic board, three cameras, a wireless-charging coil and a vapor chamber, all held in one machined frame.",
-    partCount: "84–130 parts",
+    partCount: "75–130 parts",
   },
   {
     id: "smartwatch",
