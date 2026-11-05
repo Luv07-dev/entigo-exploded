@@ -1,12 +1,19 @@
 /**
  * The idle turn, in radians per second.
  *
+ * A hero slot lasts twenty seconds. This is a little faster than one full
+ * revolution per slot (360° in about 17.5s), so whichever angle the outgoing
+ * device leaves behind, the newcomer passes through its screen and its back
+ * before the next swap. The old 0.14 rad/s covered only about 160° per slot,
+ * which let the S26 spend a whole turn with its back to the viewer and made it
+ * look as if the reel always cut away just before its front arrived.
+ *
  * One number for both stages: `HeroCamera` integrates it into its own azimuth,
  * and the standalone viewer used by the scanned models takes radians per second
  * directly. Keeping them equal is what makes the hero turn at the same speed
  * whichever device is on it.
  */
-export const IDLE_SPIN = 0.14;
+export const IDLE_SPIN = 0.36;
 
 /**
  * The one camera angle every device on the home page is shown from.
