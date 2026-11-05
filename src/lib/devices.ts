@@ -555,7 +555,7 @@ export interface Device {
    * Set for devices drawn from a real model file by the standalone viewer in
    * src/mouse, rather than from the procedural part builders.
    */
-  model?: { file: "g502" | "g203" | "magic" | "mxv" | "razer" | "g413" | "buds" | "airpods" | "jbl" | "bose" | "airpodspro3" | "airpodsmax" | "iphone17" | "applewatchultra2" | "applewatchseries9" | "zfold7" | "iphone18" | "s26ultra" };
+  model?: { file: "g502" | "g203" | "magic" | "mxv" | "razer" | "g413" | "buds" | "airpods" | "jbl" | "bose" | "airpodspro3" | "airpodsmax" | "iphone17" | "applewatchultra2" | "applewatchseries9" | "zfold7" | "iphone18" | "s26ultra" | "iphoneduofold" };
 }
 
 export interface DeviceCategoryInfo {
