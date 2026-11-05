@@ -74,16 +74,24 @@ function measuredDrive(): Device {
 }
 
 /**
- * The iPhone is the home page's opening model.
+ * The home page opens on the iPhone and hands over to Samsung's flagship.
  *
- * It is the library's flagship and its deepest teardown, so it gets the hero
- * to itself: no rotation, no waiting for another device's turn. The other
- * devices remain available in the library and the explorer.
+ * Both are current phones with modelled teardowns, and the two together make
+ * the opening screen feel like a shelf rather than a single product page. The
+ * iPhone still comes first, so a visitor who lands and starts scrolling sees
+ * the same object the page has always opened on.
  */
-const HERO_REEL = ["phone-iphone-17-pro-max"] as const;
+const HERO_REEL = [
+  "phone-iphone-17-pro-max",
+  "phone-samsung-galaxy-s26-ultra",
+] as const;
 
-/** How long the hero holds one device before the next takes its place. */
-const HERO_ROTATE_MS = 9000;
+/**
+ * How long the hero holds one phone before the other takes its place. Twenty
+ * seconds leaves enough time to read the copy and watch a turn before the
+ * switch, rather than swapping mid-look.
+ */
+const HERO_ROTATE_MS = 20_000;
 
 interface HeroStory {
   /** The main button, named for the object on screen. */
@@ -124,6 +132,32 @@ const HERO_STORIES: Record<string, HeroStory> = {
         label: "Everything",
         title: "106 parts, down to the magnets.",
         body: "The Taptic Engine, USB-C flex, earpiece and speaker come out before the battery. Behind the back glass is the MagSafe coil and its ring of magnets — the last parts in the teardown.",
+      },
+    ],
+  },
+  "phone-samsung-galaxy-s26-ultra": {
+    cta: "Open the Galaxy S26 Ultra",
+    lede: "Samsung's 6.9-inch flagship puts a 200 MP camera and a folded 5x periscope above a 5,000 mAh battery — with a whole S Pen stored inside the frame.",
+    stages: [
+      {
+        label: "Assembled",
+        title: "A 6.9-inch slab with a pen in the frame.",
+        body: "Gorilla Armor glass covers a Dynamic AMOLED 2X display that can narrow its viewing angle for privacy. The Armor Aluminum frame wraps the body, and the S Pen sits in its own spring-loaded slot at the bottom.",
+      },
+      {
+        label: "The display",
+        title: "The screen lifts off in layers.",
+        body: "The front glass comes away first, then the OLED panel, its polarizer and touch film. The S Pen digitizer and the ultrasonic fingerprint sensor sit in the stack beneath, above the mid-frame.",
+      },
+      {
+        label: "The inside",
+        title: "Four cameras, one very large sensor.",
+        body: "A 200 MP main camera, a 50 MP ultra-wide, a 10 MP 3x telephoto and a folded 50 MP 5x periscope fill the camera end. The Snapdragon 8 Elite Gen 5 sits under shield cans beside a vapor chamber.",
+      },
+      {
+        label: "Everything",
+        title: "The pen, the coil and the battery.",
+        body: "The 5,000 mAh battery fills the lower half, with the loudspeaker, microphones and haptic motor around it. The wireless-charging coil, the S Pen and the four camera modules all sit inside the same shell.",
       },
     ],
   },
@@ -273,8 +307,8 @@ function heroStory(device: Device): HeroStory {
 }
 
 /**
- * The device on the hero, changed every nine seconds while the page is at the
- * top — but not once you have begun scrolling.
+ * The device on the hero, changed every twenty seconds while the page is at
+ * the top — but not once you have begun scrolling.
  *
  * The hero is a scroll-driven teardown with words beside it. Swapping the
  * object out mid-story would leave the keyboard under a paragraph about the
@@ -408,10 +442,10 @@ function Hero({
             device={device}
             explode={explode}
             reduced={reduced}
-            // The iPhone is a tall object in a portrait column; its baked
-            // framing leaves it small with a lot of unused glass on either
-            // side. Draw it closer, and let the fit measure the opened stack
-            // so the display and back glass do not leave the canvas corners.
+            // A phone is a tall object in a portrait column; its baked framing
+            // leaves it small with a lot of unused glass on either side. Draw
+            // it closer, and let the fit measure the opened stack so the
+            // display and back glass do not leave the canvas corners.
             zoom={device.category === "phone" ? 1.45 : 1}
             fitExplosion={device.category === "phone"}
             // Nudged a little off the column's centre so the drive sits to the
