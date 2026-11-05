@@ -14,9 +14,23 @@ setmat('Main camera lens (48 MP)',c=[0.048,0.058,0.112],m=0.0,r=0.08)
 setmat('Ultra Wide camera lens (48 MP)',c=[0.028,0.025,0.039],m=0.0,r=0.08)
 setmat('Telephoto camera lens (48 MP)',c=[0.026,0.024,0.037],m=0.0,r=0.08)
 setmat('Back glass (frosted)',a=1.0)
-setmat('Display window glass',c=[0,0,0],a=0.04,r=0.04,k=0.5)
-setmat('Front cover glass bezel (Ceramic Shield 2)',c=[0.003,0.003,0.004],r=0.08,k=0.7)
+setmat('Display window glass',c=[0,0,0],a=0.04,r=0.03,k=1.0,eg=2.5,bm=1)
+setmat('Front cover glass bezel (Ceramic Shield 2)',c=[0.0015,0.0015,0.002],r=0.05,k=1.0,eg=2.5)
 setmat('Face ID sensor window',c=[0.002,0.002,0.003],k=0.2)
+setmat('Camera plateau black glass',k=0.08,dz=[[24.65,67.38,6.7],[24.7,48.13,6.7],[6.5,57.73,6.7]])
+setmat('Camera plateau glass',holes=[[24.65,67.38,5.9],[24.7,48.13,5.9],[6.5,57.73,5.9]],dz=[[24.65,67.38,6.7],[24.7,48.13,6.7],[6.5,57.73,6.7]])
+setmat('Flash LED',c=[0.45,0.40,0.28],k=0.5)
+setmat('Flash reflector',k=0.3)
+setmat('Flash window glass',k=0.5)
+setmat('Lens housing rings',c=[0.003,0.003,0.004],r=0.35,k=0.3)
+setmat('Main lens outer coating',c=[0,0,0],a=0.5,r=0.05,k=0.6,coat=0.6)
+for _n,_t in (('Main camera lens (48 MP)','lens1'),('Ultra Wide camera lens (48 MP)','lens2'),('Telephoto camera lens (48 MP)','lens3')):
+    setmat(_n,c=[0.0,0.0,0.0],r=0.06,k=0.6,coat=0.6,tex=_t,ts=1.0)
+setmat('Front camera lens housing',c=[0.002,0.002,0.003],r=0.04,k=1.0,eg=2.5)
+setmat('Front camera lens',c=[0,0,0],r=0.06,k=0.7,coat=0.5,tex='lensF',ts=1.3)
+setmat('Face ID sensor window',c=[0.002,0.002,0.003],r=0.04,k=1.0,eg=2.5)
+setmat('LiDAR / IR window',c=[0.004,0.004,0.006],k=0.25)
+setmat('Front camera window',a=0.02,k=0.2,eg=2.5,bm=1)
 setmat('Flash window glass',c=[0.05,0.052,0.056],a=0.45,r=0.05)
 # ---- screen texture: scan wallpaper + black Dynamic Island pill baked in ----
 import io,base64
@@ -25,11 +39,28 @@ def make_screen_tex():
     im=Image.open('/home/claude/in/textures/iPhone_18_Pro_Screen_Burgundy.jpg_9.jpeg').convert('RGB');W,H=im.size
     X0,SWm,Y0,SHm=-36.515,73.03,2.391,158.487
     px=lambda x:(x-X0)/SWm*W;py=lambda y:(1-(y-Y0)/SHm)*H
-    d=ImageDraw.Draw(im);d.rounded_rectangle([px(-8.3),py(159.2),px(8.2),py(151.7)],radius=(py(151.7)-py(159.2))/2,fill=(0,0,0))
+    SS=4;mk=Image.new('L',(W*SS//4,H*SS//4),0);dm=ImageDraw.Draw(mk);q=SS/4
+    dm.rounded_rectangle([px(-8.2)*q,py(159.1)*q,px(8.1)*q,py(151.8)*q],radius=(py(151.8)-py(159.1))*q/2,fill=255)
+    mk=mk.resize((W,H),Image.LANCZOS);im=Image.composite(Image.new('RGB',(W,H),(0,0,0)),im,mk)
     im=im.resize((384,768),Image.LANCZOS);b=io.BytesIO();im.save(b,'JPEG',quality=84);return 'data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode()
-TEXTURES={'screen':make_screen_tex()}
+def _dataurl(path):
+    return 'data:image/jpeg;base64,'+base64.b64encode(open(path,'rb').read()).decode()
+TEXTURES={'lens1':_dataurl('/home/claude/in/textures/iPhone_18_Pro_Lens_01.jpg_3.jpeg'),'lens2':_dataurl('/home/claude/in/textures/iPhone_18_Pro_Lens_02.jpg_7.jpeg'),'lens3':_dataurl('/home/claude/in/textures/iPhone_18_Pro_Lens_03.jpg_8.jpeg'),'lensF':_dataurl('/home/claude/in/textures/CameraFront_BC.jpg_0.jpeg')}
+LENSUV={'Main camera lens (48 MP)':7,'Ultra Wide camera lens (48 MP)':25,'Telephoto camera lens (48 MP)':26,'Front camera lens':0}
+for p in parts:
+    if p['name'] in LENSUV:
+        i=LENSUV[p['name']];pr=scan.J['meshes'][i]['primitives'][0];uv0=scan.acc(scan.J,scan.B,pr['attributes']['TEXCOORD_0']).astype('f8')
+        nv=len(p['mesh'][0]);u=np.zeros((nv,2));u[:len(uv0)]=uv0;p['uv']=u
+_INT={q['name'] for q in interior.P}
+for p in parts:
+    if p['name'] in _INT and p['name'] not in('OLED emissive layer (active area)',):
+        p['mat']=dict(p['mat']);p['mat'].setdefault('k',0.6);p['mat']['amb']=0.55
 # ---- keep a copy of original (un-centred) exterior surfaces for leak check ----
 ext_pts=np.vstack([scan.mesh(i)[0] for i in (32,2,4,6,28,8,12)])
+# ---- flat glass: force exact flat normals on the display window so it reflects like real flat glass ----
+for p in parts:
+    if p['name']=='Display window glass':
+        P_,N_,I_=p['mesh'];N2=N_.copy();top=P_[:,2]>4.30;N2[top]=[0,0,1.0];bot=(P_[:,2]<3.6)&(P_[:,2]>3.4);N2[bot]=[0,0,-1.0];p['mesh']=(P_,N2,I_)
 # ---- centre y ----
 for p in parts:
     P_,N_,I_=p['mesh'];P_=P_.copy();P_[:,1]-=YC;p['mesh']=(P_,N_,I_)
