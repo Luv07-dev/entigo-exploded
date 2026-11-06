@@ -380,36 +380,15 @@ function shapeExplode(progress: number): number {
 /**
  * The set the hero model turns in.
  *
- * Painted rather than rendered: these layers sit behind the WebGL canvas, so
- * they survive the loader, the model swap and a browser that never draws the
- * shader. There is no ring or plinth here — just light, a soft contact shadow
- * and a fade into the page, so the product stays the only object with edges.
- * The labels are deliberately small: this is the specimen card beside it.
+ * The Wayglim shader is the room now. Only a soft contact shadow and a bottom
+ * fade sit behind the canvas, so there is no plate, reticle, label or other
+ * edge competing with the product.
  */
-function HeroStageRig({ device }: { device: Device }) {
-  const reelIndex = HERO_REEL.findIndex((id) => id === device.id);
-  const position = (reelIndex >= 0 ? reelIndex : 0) + 1;
-  const label = `${String(position).padStart(2, "0")} / ${String(HERO_REEL.length).padStart(2, "0")}`;
-
+function HeroStageRig() {
   return (
-    <>
-      <div aria-hidden className="hero-rig">
-        <div className="hero-rig__backdrop" />
-        <div className="hero-rig__beam" />
-        <div className="hero-rig__shadow" />
-      </div>
-
-      <div key={device.id} aria-hidden className="hero-rig__chrome hidden min-[900px]:block">
-        <div className="hero-rig__top">
-          <span className="hero-rig__status">
-            <span className="live-dot" />
-            <span className="label-mono">Live 3D</span>
-          </span>
-          <span className="hero-rig__index tnum">{label}</span>
-        </div>
-
-      </div>
-    </>
+    <div aria-hidden className="hero-rig">
+      <div className="hero-rig__shadow" />
+    </div>
   );
 }
 
@@ -473,9 +452,9 @@ function Hero({
        * it stays in flow: a pinned black stage as tall as this one would sit on
        * top of the story and slice the headlines as they scrolled under it.
        */}
-      <div className="relative -mx-[clamp(24px,2.4vw,56px)] h-[clamp(200px,32svh,340px)] overflow-hidden bg-black min-[900px]:order-2 min-[900px]:col-span-6 min-[900px]:mx-0 min-[900px]:h-auto min-[900px]:overflow-visible min-[900px]:bg-transparent">
+      <div className="relative -mx-[clamp(24px,2.4vw,56px)] h-[clamp(200px,32svh,340px)] overflow-hidden min-[900px]:order-2 min-[900px]:col-span-6 min-[900px]:mx-0 min-[900px]:h-auto min-[900px]:overflow-visible">
         <div className="relative h-full min-[900px]:sticky min-[900px]:top-[var(--nav-height)] min-[900px]:h-[calc(100vh-64px)]">
-          <HeroStageRig device={device} />
+          <HeroStageRig />
           <StageSwitcher
             device={device}
             explode={explode}

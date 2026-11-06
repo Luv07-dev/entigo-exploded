@@ -1057,16 +1057,11 @@
 }
 
 /*
- * The hero's studio set.
+ * The hero's grounding.
  *
- * The model used to turn in empty black: the canvas is transparent, and a
- * white bloom behind it is light without a room. These layers are the room —
- * a soft overhead wash, a vignette, a contact shadow and a fade into the page.
- * They sit behind the WebGL canvas, so they are there while a model loads,
- * through a device change, and even if the shader never draws a frame.
- *
- * There is deliberately no reticle or plinth: the product should be the only
- * object with edges. The shadow and the fade do the grounding instead.
+ * The shader is the room; this layer only gives the device a contact shadow and
+ * carries the bottom of the stage into black. There is no backdrop plate, ring,
+ * plinth or chrome behind the model.
  */
 .hero-rig {
   position: absolute;
@@ -1074,50 +1069,6 @@
   z-index: 1;
   overflow: hidden;
   pointer-events: none;
-}
-
-.hero-rig__backdrop {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(
-      ellipse 54% 44% at 52.5% 47%,
-      rgba(186, 202, 255, 0.075) 0%,
-      rgba(186, 202, 255, 0.022) 46%,
-      rgba(186, 202, 255, 0) 72%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0) 48%,
-      rgba(0, 0, 0, 0.16) 72%,
-      rgba(0, 0, 0, 0.46) 100%
-    ),
-    radial-gradient(
-      ellipse 72% 58% at 52.5% 47%,
-      rgba(0, 0, 0, 0) 45%,
-      rgba(0, 0, 0, 0.24) 100%
-    );
-}
-
-/*
- * The overhead light is a soft ellipse rather than a blurred cone: a large
- * static blur is another full offscreen pass, and the gradient does the same
- * job here. It is widest where it meets the model and gone before the lower fade.
- */
-.hero-rig__beam {
-  position: absolute;
-  left: 52.5%;
-  top: -20%;
-  width: 82%;
-  height: 108%;
-  transform: translateX(-50%);
-  background: radial-gradient(
-    ellipse 46% 52% at 50% 2%,
-    rgba(255, 255, 255, 0.105) 0%,
-    rgba(255, 255, 255, 0.038) 40%,
-    rgba(255, 255, 255, 0.008) 62%,
-    rgba(255, 255, 255, 0) 76%
-  );
 }
 
 /*
@@ -1165,98 +1116,12 @@
   );
 }
 
-/*
- * The small plate around the object. It is chrome, not a control: the stage
- * already owns the drag gesture, and a second hit target over a canvas is how
- * a product shot starts feeling like a dashboard.
- */
-.hero-rig__chrome {
-  position: absolute;
-  inset: 0;
-  z-index: 30;
-  pointer-events: none;
-  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.9);
-  animation: hero-rig-chrome-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.hero-rig__top {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-}
-
-.hero-rig__top {
-  top: clamp(18px, 3.2vh, 32px);
-}
-
-.hero-rig__status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px 6px 9px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
-  background: rgba(5, 5, 5, 0.32);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-}
-
-.hero-rig__status .live-dot {
-  width: 4px;
-  height: 4px;
-  box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
-}
-
-.hero-rig__status .label-mono {
-  color: rgba(255, 255, 255, 0.66);
-}
-
-.hero-rig__index {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  line-height: 1;
-  letter-spacing: 0.12em;
-  color: rgba(255, 255, 255, 0.42);
-}
-
-@keyframes hero-rig-chrome-in {
-  from {
-    opacity: 0;
-    transform: translateY(5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @media (max-width: 899px) {
-  .hero-rig__beam {
-    left: 50%;
-    top: -30%;
-    width: 120%;
-    height: 100%;
-  }
-
   .hero-rig__shadow {
     bottom: 7%;
     width: 48%;
     height: 9%;
     opacity: 0.7;
-  }
-
-  .hero-rig__chrome {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-rig__chrome {
-    animation: none;
   }
 }
 
