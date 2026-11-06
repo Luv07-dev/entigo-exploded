@@ -1194,6 +1194,49 @@
     inset 0 0 60px rgba(255, 255, 255, 0.025);
 }
 
+/*
+ * A contact shadow, not another ring. The plinth is the lit floor; this is the
+ * dark pool directly under the object, so the device sits on the set instead
+ * of floating over it. It stays behind the canvas.
+ */
+.hero-rig__shadow {
+  position: absolute;
+  left: 52.5%;
+  bottom: 10.5%;
+  width: min(40%, 330px);
+  height: clamp(20px, 4.6%, 48px);
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(0, 0, 0, 0.94) 0%,
+    rgba(0, 0, 0, 0.62) 34%,
+    rgba(0, 0, 0, 0.2) 60%,
+    rgba(0, 0, 0, 0) 78%
+  );
+  filter: blur(9px);
+  opacity: 0.9;
+}
+
+/*
+ * The bottom of the set dissolves into the page rather than ending on the
+ * plinth's edge. It is painted above the floor and reticle but below the
+ * canvas, so the room fades without fading the device itself.
+ */
+.hero-rig::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 14%;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.5) 58%,
+    #000 100%
+  );
+}
+
 .hero-rig__floor::before {
   content: "";
   position: absolute;
@@ -1357,6 +1400,13 @@
     opacity: 0.82;
   }
 
+  .hero-rig__shadow {
+    bottom: 8%;
+    width: 46%;
+    height: 9%;
+    opacity: 0.65;
+  }
+
   .hero-rig__chrome {
     display: none;
   }
@@ -1365,72 +1415,6 @@
 @media (prefers-reduced-motion: reduce) {
   .hero-rig__chrome {
     animation: none;
-  }
-}
-
-/*
- * The Wayglim ribbon behind the opening hero.
- *
- * The studio export is brighter than a product page wants to be. It sits over
- * the black ground at just over half strength and is screened rather than
- * pasted, so its near-black plate disappears and only the coloured sheet is
- * left. A scrim protects the headline on the left and the phone on the right;
- * on a phone the copy is below the model, so the scrim turns with it.
- *
- * The whole layer is masked away before the story steps begin. That is what
- * keeps the animation a backdrop for the first screen instead of a tall,
- * cropped canvas following the visitor through three more sections, and it
- * leaves no hard edge where the artwork stops.
- */
-.wayglim-hero-wrap {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 100svh;
-  overflow: hidden;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 56%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 56%, transparent 100%);
-}
-
-.wayglim-hero-canvas {
-  opacity: 0.58;
-  mix-blend-mode: screen;
-}
-
-.wayglim-hero-scrim {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0.86) 0%,
-      rgba(0, 0, 0, 0.68) 32%,
-      rgba(0, 0, 0, 0.32) 56%,
-      rgba(0, 0, 0, 0.08) 72%,
-      rgba(0, 0, 0, 0.42) 100%
-    ),
-    radial-gradient(
-      ellipse 120% 90% at 54% 42%,
-      rgba(0, 0, 0, 0) 18%,
-      rgba(0, 0, 0, 0.16) 58%,
-      rgba(0, 0, 0, 0.66) 100%
-    );
-}
-
-@media (max-width: 899px) {
-  .wayglim-hero-canvas {
-    opacity: 0.5;
-  }
-
-  .wayglim-hero-scrim {
-    background: linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0.06) 0%,
-      rgba(0, 0, 0, 0.14) 30%,
-      rgba(0, 0, 0, 0.5) 56%,
-      rgba(0, 0, 0, 0.82) 80%,
-      #000 100%
-    );
   }
 }
 

@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { StageSwitcher } from "@/three/HeroStage";
-import WayglimBackground from "@/components/WayglimBackground";
 import { LogoLoader } from "@/components/LogoLoader";
 import { Section, SectionHeader } from "@/components/Section";
 import { Reveal } from "@/components/Reveal";
@@ -88,11 +87,11 @@ const HERO_REEL = [
 ] as const;
 
 /**
- * How long the hero holds one phone before the other takes its place. Twenty
- * seconds leaves enough time to read the copy and watch a turn before the
- * switch, rather than swapping mid-look.
+ * How long the hero holds one phone before the other takes its place. Thirty
+ * seconds is one complete, unhurried revolution at the shared idle speed; the
+ * copy gets read and the phone gets all the way around before it changes.
  */
-const HERO_ROTATE_MS = 20_000;
+const HERO_ROTATE_MS = 30_000;
 
 interface HeroStory {
   /** The main button, named for the object on screen. */
@@ -308,7 +307,7 @@ function heroStory(device: Device): HeroStory {
 }
 
 /**
- * The device on the hero, changed every twenty seconds while the page is at
+ * The device on the hero, changed every thirty seconds while the page is at
  * the top — but not once you have begun scrolling.
  *
  * The hero is a scroll-driven teardown with words beside it. Swapping the
@@ -428,6 +427,7 @@ function HeroStageRig({ device }: { device: Device }) {
           <circle cx="582" cy="300" r="2.2" className="hero-rig__arc-dot" />
         </svg>
         <div className="hero-rig__floor" />
+        <div className="hero-rig__shadow" />
       </div>
 
       <div key={device.id} aria-hidden className="hero-rig__chrome hidden min-[900px]:block">
@@ -519,7 +519,7 @@ function Hero({
   return (
     <section
       ref={storyRef}
-      className="relative z-10 mx-auto flex w-full max-w-[1680px] flex-col px-[clamp(24px,2.4vw,56px)] min-[900px]:grid min-[900px]:grid-cols-12 min-[900px]:gap-x-12"
+      className="relative mx-auto flex w-full max-w-[1680px] flex-col px-[clamp(24px,2.4vw,56px)] min-[900px]:grid min-[900px]:grid-cols-12 min-[900px]:gap-x-12"
     >
       {/*
        * The model column: 6 of 12, sticky on desktop for as long as the story
@@ -1132,18 +1132,7 @@ export default function Landing() {
 
   return (
     <main>
-      {/*
-       * The opening ribbon. It is absolutely positioned behind the first
-       * viewport only, so the story steps below scroll onto plain black rather
-       * than dragging a cropped WebGL canvas through three more sections.
-       */}
-      <div className="relative isolate">
-        <div aria-hidden className="wayglim-hero-wrap">
-          <WayglimBackground className="wayglim-hero-canvas" />
-          <div aria-hidden className="wayglim-hero-scrim" />
-        </div>
-        <Hero device={device} reduced={reduced} />
-      </div>
+      <Hero device={device} reduced={reduced} />
       <PartMarquee device={device} />
       <InsideSection key={device.id} device={device} />
       <HowItWorks device={measuredDrive()} />
