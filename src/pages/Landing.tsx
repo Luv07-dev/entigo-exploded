@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { StageSwitcher } from "@/three/HeroStage";
+import WayglimBackground from "@/components/WayglimBackground";
 import { LogoLoader } from "@/components/LogoLoader";
 import { Section, SectionHeader } from "@/components/Section";
 import { Reveal } from "@/components/Reveal";
@@ -427,7 +428,7 @@ function Hero({
   return (
     <section
       ref={storyRef}
-      className="relative mx-auto flex w-full max-w-[1680px] flex-col px-[clamp(24px,2.4vw,56px)] min-[900px]:grid min-[900px]:grid-cols-12 min-[900px]:gap-x-12"
+      className="relative z-10 mx-auto flex w-full max-w-[1680px] flex-col px-[clamp(24px,2.4vw,56px)] min-[900px]:grid min-[900px]:grid-cols-12 min-[900px]:gap-x-12"
     >
       {/*
        * The model column: 6 of 12, sticky on desktop for as long as the story
@@ -1039,7 +1040,18 @@ export default function Landing() {
 
   return (
     <main>
-      <Hero device={device} reduced={reduced} />
+      {/*
+       * The opening ribbon. It is absolutely positioned behind the first
+       * viewport only, so the story steps below scroll onto plain black rather
+       * than dragging a cropped WebGL canvas through three more sections.
+       */}
+      <div className="relative isolate">
+        <div aria-hidden className="wayglim-hero-wrap">
+          <WayglimBackground className="wayglim-hero-canvas" />
+          <div aria-hidden className="wayglim-hero-scrim" />
+        </div>
+        <Hero device={device} reduced={reduced} />
+      </div>
       <PartMarquee device={device} />
       <InsideSection key={device.id} device={device} />
       <HowItWorks device={measuredDrive()} />
