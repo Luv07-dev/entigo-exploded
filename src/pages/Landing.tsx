@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { StageSwitcher } from "@/three/HeroStage";
+import WayglimBackground from "@/components/WayglimBackground";
 import { LogoLoader } from "@/components/LogoLoader";
 import { Section, SectionHeader } from "@/components/Section";
 import { Reveal } from "@/components/Reveal";
@@ -407,30 +408,6 @@ function HeroStageRig({ device }: { device: Device }) {
           <span className="hero-rig__index tnum">{label}</span>
         </div>
 
-        <div className="hero-rig__bottom">
-          <div className="hero-rig__identity">
-            <span className="label-mono">
-              {device.category} · {device.parts.length} parts
-            </span>
-            <span className="hero-rig__name">{device.name}</span>
-          </div>
-          <span className="hero-rig__hint">
-            <svg
-              aria-hidden
-              width="13"
-              height="13"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M3 8h10M6 5 3 8l3 3M10 5l3 3-3 3" />
-            </svg>
-            Drag to orbit
-          </span>
-        </div>
       </div>
     </>
   );
@@ -1100,7 +1077,15 @@ export default function Landing() {
 
   return (
     <main>
-      <Hero device={device} reduced={reduced} />
+      {/* The ribbon lives behind the opening viewport only. The story steps
+          below scroll onto plain black rather than dragging a cropped canvas. */}
+      <div className="relative isolate">
+        <div aria-hidden className="wayglim-hero-wrap">
+          <WayglimBackground className="wayglim-hero-canvas" />
+          <div aria-hidden className="wayglim-hero-scrim" />
+        </div>
+        <Hero device={device} reduced={reduced} />
+      </div>
       <PartMarquee device={device} />
       <InsideSection key={device.id} device={device} />
       <HowItWorks device={measuredDrive()} />
