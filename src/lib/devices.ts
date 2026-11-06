@@ -611,7 +611,7 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
     label: "Phone",
     blurb:
       "A glass sandwich around a battery: a stacked logic board, three cameras, a wireless-charging coil and a vapor chamber, all held in one machined frame.",
-    partCount: "83–165 parts",
+    partCount: "83–252 parts",
   },
   {
     id: "smartwatch",
