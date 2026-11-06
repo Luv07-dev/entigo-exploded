@@ -1102,7 +1102,7 @@
 /*
  * The overhead light is a soft ellipse rather than a blurred cone: a large
  * static blur is another full offscreen pass, and the gradient does the same
- * job here. It is widest where it meets the model and gone before the floor.
+ * job here. It is widest where it meets the model and gone before the lower fade.
  */
 .hero-rig__beam {
   position: absolute;
