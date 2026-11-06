@@ -541,13 +541,16 @@ function Hero({
 /**
  * The parts strip under the hero.
  *
- * Two identical copies of the list in one track, and one CSS transform: the
- * browser moves it on its own compositor, so it never waits for React, the
- * scroll position or the 3D scene. There is no JavaScript here beyond building
- * the list, and nothing moves it.
+ * A short slice of the teardown, not the whole inventory: the strip is a
+ * caption for the model, not a second parts list. Capping it at fourteen names
+ * keeps the type large enough to read at the speed it travels, and keeps the
+ * infinite loop from becoming a several-minute wait. Two identical copies share
+ * one compositor transform, so it never waits for React or the 3D scene.
  */
 function PartMarquee({ device }: { device: Device }) {
-  const names = getPartsInTeardownOrder(device).map((part) => part.name);
+  const names = getPartsInTeardownOrder(device)
+    .slice(0, 14)
+    .map((part) => part.name);
   return (
     <div className="marquee relative mt-10 overflow-hidden py-7 md:mt-14 md:py-8">
       <div aria-hidden className="rule-fade" />

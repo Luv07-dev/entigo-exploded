@@ -222,11 +222,11 @@
     /*
      * The parts strip is not a transition and has no start or end, so killing
      * it would leave the row of part names looking broken rather than calm.
-     * It keeps moving, at 120s for a full loop instead of 45s. Declared here
+     * It keeps moving, at 150s for a full loop instead of 90s. Declared here
      * (same layer, later in source) so it wins over the blanket rule above.
      */
     .marquee-track {
-      animation-duration: 120s !important;
+      animation-duration: 150s !important;
       animation-iteration-count: infinite !important;
     }
 
@@ -1375,7 +1375,7 @@
 .marquee-track {
   display: flex;
   width: max-content;
-  animation: marquee 45s linear infinite;
+  animation: marquee 90s linear infinite;
   will-change: transform;
 }
 
