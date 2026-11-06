@@ -381,9 +381,9 @@ function shapeExplode(progress: number): number {
  *
  * Painted rather than rendered: these layers sit behind the WebGL canvas, so
  * they survive the loader, the model swap and a browser that never draws the
- * shader. The reticle gives the idle turn a fixed axis; the plinth gives the
- * object a floor. The labels are deliberately small — the model is the
- * subject, and this is the specimen card beside it.
+ * shader. There is no ring or plinth here — just light, a soft contact shadow
+ * and a fade into the page, so the product stays the only object with edges.
+ * The labels are deliberately small: this is the specimen card beside it.
  */
 function HeroStageRig({ device }: { device: Device }) {
   const reelIndex = HERO_REEL.findIndex((id) => id === device.id);
@@ -395,38 +395,6 @@ function HeroStageRig({ device }: { device: Device }) {
       <div aria-hidden className="hero-rig">
         <div className="hero-rig__backdrop" />
         <div className="hero-rig__beam" />
-        <svg
-          aria-hidden
-          focusable="false"
-          className="hero-rig__reticle"
-          viewBox="0 0 600 600"
-        >
-          <circle cx="300" cy="300" r="282" className="hero-rig__ring" />
-          <circle
-            cx="300"
-            cy="300"
-            r="252"
-            className="hero-rig__ring hero-rig__ring--dashed"
-          />
-          {Array.from({ length: 24 }, (_, tick) => {
-            const angle = (tick / 24) * Math.PI * 2;
-            const major = tick % 6 === 0;
-            const inner = major ? 262 : 272;
-            return (
-              <line
-                key={tick}
-                x1={300 + Math.cos(angle) * inner}
-                y1={300 + Math.sin(angle) * inner}
-                x2={300 + Math.cos(angle) * 282}
-                y2={300 + Math.sin(angle) * 282}
-                className={major ? "hero-rig__tick hero-rig__tick--major" : "hero-rig__tick"}
-              />
-            );
-          })}
-          <path d="M 300 18 A 282 282 0 0 1 582 300" className="hero-rig__arc" />
-          <circle cx="582" cy="300" r="2.2" className="hero-rig__arc-dot" />
-        </svg>
-        <div className="hero-rig__floor" />
         <div className="hero-rig__shadow" />
       </div>
 
