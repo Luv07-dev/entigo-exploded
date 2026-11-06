@@ -1057,6 +1057,315 @@
 }
 
 /*
+ * The hero's studio set.
+ *
+ * The model used to turn in empty black: the canvas is transparent, and a
+ * white bloom behind it is light without a room. These layers are the room —
+ * a soft overhead wash, a hairline measuring reticle, and a lit oval plinth.
+ * They sit behind the WebGL canvas, so they are there while a model loads,
+ * through a device change, and even if the shader never draws a frame.
+ *
+ * The reticle is deliberately one hairline and a handful of ticks, not a HUD.
+ * It gives the idle turn a fixed axis to read against; the object stays the
+ * only thing with detail.
+ */
+.hero-rig {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hero-rig__backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 54% 44% at 52.5% 47%,
+      rgba(186, 202, 255, 0.075) 0%,
+      rgba(186, 202, 255, 0.022) 46%,
+      rgba(186, 202, 255, 0) 72%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0) 48%,
+      rgba(0, 0, 0, 0.16) 72%,
+      rgba(0, 0, 0, 0.46) 100%
+    ),
+    radial-gradient(
+      ellipse 72% 58% at 52.5% 47%,
+      rgba(0, 0, 0, 0) 45%,
+      rgba(0, 0, 0, 0.24) 100%
+    );
+}
+
+/*
+ * The overhead light is a soft ellipse rather than a blurred cone: a large
+ * static blur is another full offscreen pass, and the gradient does the same
+ * job here. It is widest where it meets the model and gone before the floor.
+ */
+.hero-rig__beam {
+  position: absolute;
+  left: 52.5%;
+  top: -20%;
+  width: 82%;
+  height: 108%;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    ellipse 46% 52% at 50% 2%,
+    rgba(255, 255, 255, 0.105) 0%,
+    rgba(255, 255, 255, 0.038) 40%,
+    rgba(255, 255, 255, 0.008) 62%,
+    rgba(255, 255, 255, 0) 76%
+  );
+}
+
+.hero-rig__reticle {
+  position: absolute;
+  left: 52.5%;
+  top: 47%;
+  width: min(92%, 74vh, 760px);
+  aspect-ratio: 1 / 1;
+  height: auto;
+  transform: translate(-50%, -50%);
+  overflow: visible;
+  opacity: 0.9;
+}
+
+.hero-rig__ring {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.075);
+  stroke-width: 1;
+}
+
+.hero-rig__ring--dashed {
+  stroke: rgba(255, 255, 255, 0.04);
+  stroke-dasharray: 1 9;
+}
+
+.hero-rig__tick {
+  stroke: rgba(255, 255, 255, 0.11);
+  stroke-width: 1;
+}
+
+.hero-rig__tick--major {
+  stroke: rgba(255, 255, 255, 0.25);
+}
+
+.hero-rig__arc {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.2);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.hero-rig__arc-dot {
+  fill: rgba(255, 255, 255, 0.72);
+}
+
+.hero-rig__floor {
+  position: absolute;
+  left: 52.5%;
+  bottom: 4.5%;
+  width: min(88%, 680px);
+  height: clamp(90px, 18%, 170px);
+  transform: translateX(-50%);
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background:
+    radial-gradient(
+      ellipse at 50% 46%,
+      rgba(255, 255, 255, 0.1) 0%,
+      rgba(255, 255, 255, 0.035) 34%,
+      rgba(0, 0, 0, 0) 68%
+    ),
+    radial-gradient(
+      ellipse at 50% 50%,
+      rgba(0, 0, 0, 0) 44%,
+      rgba(0, 0, 0, 0.24) 78%,
+      rgba(0, 0, 0, 0.42) 100%
+    );
+  box-shadow:
+    0 0 90px rgba(170, 190, 255, 0.05),
+    inset 0 0 60px rgba(255, 255, 255, 0.025);
+}
+
+.hero-rig__floor::before {
+  content: "";
+  position: absolute;
+  inset: 14% 9%;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+.hero-rig__floor::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 42%;
+  height: 10%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse,
+    rgba(255, 255, 255, 0.15) 0%,
+    rgba(255, 255, 255, 0.04) 45%,
+    rgba(255, 255, 255, 0) 72%
+  );
+}
+
+/*
+ * The small plate around the object. It is chrome, not a control: the stage
+ * already owns the drag gesture, and a second hit target over a canvas is how
+ * a product shot starts feeling like a dashboard.
+ */
+.hero-rig__chrome {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.9);
+  animation: hero-rig-chrome-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-rig__top,
+.hero-rig__bottom {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.hero-rig__top {
+  top: clamp(18px, 3.2vh, 32px);
+}
+
+.hero-rig__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(5, 5, 5, 0.32);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.hero-rig__status .live-dot {
+  width: 4px;
+  height: 4px;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
+}
+
+.hero-rig__status .label-mono {
+  color: rgba(255, 255, 255, 0.66);
+}
+
+.hero-rig__index {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+.hero-rig__bottom {
+  bottom: clamp(16px, 3vh, 28px);
+  align-items: flex-end;
+}
+
+.hero-rig__identity {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.hero-rig__identity .label-mono {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.hero-rig__name {
+  overflow: hidden;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: rgba(255, 255, 255, 0.9);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hero-rig__hint {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  padding-bottom: 1px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.42);
+  white-space: nowrap;
+}
+
+.hero-rig__hint svg {
+  opacity: 0.72;
+}
+
+@keyframes hero-rig-chrome-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 899px) {
+  .hero-rig__beam {
+    left: 50%;
+    top: -30%;
+    width: 120%;
+    height: 100%;
+  }
+
+  /* A full reticle on a 200px plate is a target painted over the phone. The
+     plinth and the light still give the model a floor to sit on. */
+  .hero-rig__reticle {
+    display: none;
+  }
+
+  .hero-rig__floor {
+    left: 50%;
+    bottom: -1%;
+    width: 98%;
+    height: 34%;
+    opacity: 0.82;
+  }
+
+  .hero-rig__chrome {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-rig__chrome {
+    animation: none;
+  }
+}
+
+/*
  * The Wayglim ribbon behind the opening hero.
  *
  * The studio export is brighter than a product page wants to be. It sits over

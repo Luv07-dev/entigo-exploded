@@ -377,6 +377,97 @@ function shapeExplode(progress: number): number {
   return 0.66 + smoothstep(0.74, 0.96, progress) * 0.34;
 }
 
+/**
+ * The set the hero model turns in.
+ *
+ * Painted rather than rendered: these layers sit behind the WebGL canvas, so
+ * they survive the loader, the model swap and a browser that never draws the
+ * shader. The reticle gives the idle turn a fixed axis; the plinth gives the
+ * object a floor. The labels are deliberately small — the model is the
+ * subject, and this is the specimen card beside it.
+ */
+function HeroStageRig({ device }: { device: Device }) {
+  const reelIndex = HERO_REEL.findIndex((id) => id === device.id);
+  const position = (reelIndex >= 0 ? reelIndex : 0) + 1;
+  const label = `${String(position).padStart(2, "0")} / ${String(HERO_REEL.length).padStart(2, "0")}`;
+
+  return (
+    <>
+      <div aria-hidden className="hero-rig">
+        <div className="hero-rig__backdrop" />
+        <div className="hero-rig__beam" />
+        <svg
+          aria-hidden
+          focusable="false"
+          className="hero-rig__reticle"
+          viewBox="0 0 600 600"
+        >
+          <circle cx="300" cy="300" r="282" className="hero-rig__ring" />
+          <circle
+            cx="300"
+            cy="300"
+            r="252"
+            className="hero-rig__ring hero-rig__ring--dashed"
+          />
+          {Array.from({ length: 24 }, (_, tick) => {
+            const angle = (tick / 24) * Math.PI * 2;
+            const major = tick % 6 === 0;
+            const inner = major ? 262 : 272;
+            return (
+              <line
+                key={tick}
+                x1={300 + Math.cos(angle) * inner}
+                y1={300 + Math.sin(angle) * inner}
+                x2={300 + Math.cos(angle) * 282}
+                y2={300 + Math.sin(angle) * 282}
+                className={major ? "hero-rig__tick hero-rig__tick--major" : "hero-rig__tick"}
+              />
+            );
+          })}
+          <path d="M 300 18 A 282 282 0 0 1 582 300" className="hero-rig__arc" />
+          <circle cx="582" cy="300" r="2.2" className="hero-rig__arc-dot" />
+        </svg>
+        <div className="hero-rig__floor" />
+      </div>
+
+      <div key={device.id} aria-hidden className="hero-rig__chrome hidden min-[900px]:block">
+        <div className="hero-rig__top">
+          <span className="hero-rig__status">
+            <span className="live-dot" />
+            <span className="label-mono">Live 3D</span>
+          </span>
+          <span className="hero-rig__index tnum">{label}</span>
+        </div>
+
+        <div className="hero-rig__bottom">
+          <div className="hero-rig__identity">
+            <span className="label-mono">
+              {device.category} · {device.parts.length} parts
+            </span>
+            <span className="hero-rig__name">{device.name}</span>
+          </div>
+          <span className="hero-rig__hint">
+            <svg
+              aria-hidden
+              width="13"
+              height="13"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M3 8h10M6 5 3 8l3 3M10 5l3 3-3 3" />
+            </svg>
+            Drag to orbit
+          </span>
+        </div>
+      </div>
+    </>
+  );
+}
+
 function Hero({
   device,
   reduced,
@@ -439,6 +530,7 @@ function Hero({
        */}
       <div className="relative -mx-[clamp(24px,2.4vw,56px)] h-[clamp(200px,32svh,340px)] overflow-hidden bg-black min-[900px]:order-2 min-[900px]:col-span-6 min-[900px]:mx-0 min-[900px]:h-auto min-[900px]:overflow-visible min-[900px]:bg-transparent">
         <div className="relative h-full min-[900px]:sticky min-[900px]:top-[var(--nav-height)] min-[900px]:h-[calc(100vh-64px)]">
+          <HeroStageRig device={device} />
           <StageSwitcher
             device={device}
             explode={explode}
