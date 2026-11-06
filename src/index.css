@@ -1056,6 +1056,70 @@
   }
 }
 
+/*
+ * The Wayglim ribbon behind the opening hero.
+ *
+ * The studio export is brighter than a product page wants to be. It sits over
+ * the black ground at just over half strength and is screened rather than
+ * pasted, so its near-black plate disappears and only the coloured sheet is
+ * left. A scrim protects the headline on the left and the phone on the right;
+ * on a phone the copy is below the model, so the scrim turns with it.
+ *
+ * The whole layer is masked away before the story steps begin. That is what
+ * keeps the animation a backdrop for the first screen instead of a tall,
+ * cropped canvas following the visitor through three more sections, and it
+ * leaves no hard edge where the artwork stops.
+ */
+.wayglim-hero-wrap {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100svh;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 56%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 56%, transparent 100%);
+}
+
+.wayglim-hero-canvas {
+  opacity: 0.58;
+  mix-blend-mode: screen;
+}
+
+.wayglim-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.78) 0%,
+      rgba(0, 0, 0, 0.46) 34%,
+      rgba(0, 0, 0, 0.06) 66%,
+      rgba(0, 0, 0, 0.38) 100%
+    ),
+    radial-gradient(
+      ellipse 120% 90% at 54% 42%,
+      rgba(0, 0, 0, 0) 18%,
+      rgba(0, 0, 0, 0.16) 58%,
+      rgba(0, 0, 0, 0.66) 100%
+    );
+}
+
+@media (max-width: 899px) {
+  .wayglim-hero-canvas {
+    opacity: 0.5;
+  }
+
+  .wayglim-hero-scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.08) 0%,
+      rgba(0, 0, 0, 0.2) 34%,
+      rgba(0, 0, 0, 0.64) 74%,
+      #000 100%
+    );
+  }
+}
+
 @keyframes entigo-pulse {
   0%,
   100% {
