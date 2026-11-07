@@ -381,16 +381,12 @@ function shapeExplode(progress: number): number {
 /**
  * The set the hero model turns in.
  *
- * The Wayglim shader is the room now. Only a soft contact shadow and a bottom
- * fade sit behind the canvas, so there is no plate, reticle, label or other
- * edge competing with the product.
+ * The Wayglim shader is the room now. Only the bottom fade sits behind the
+ * canvas, so there is no plate, shadow, reticle, label or other edge
+ * competing with the product.
  */
 function HeroStageRig() {
-  return (
-    <div aria-hidden className="hero-rig">
-      <div className="hero-rig__shadow" />
-    </div>
-  );
+  return <div aria-hidden className="hero-rig" />;
 }
 
 function Hero({

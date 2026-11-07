@@ -321,6 +321,8 @@ export interface MouseStageProps {
   zoom?: number;
   /** Keep the drawing buffer so the canvas can be read back as an image. */
   preserve?: boolean;
+  /** Draw the viewer's own contact shadow. The home hero paints its own set. */
+  shadow?: boolean;
   /** Show the touch zoom / fit pill on narrow screens. */
   zoomControls?: boolean;
   className?: string;
@@ -653,6 +655,7 @@ export function MouseStage({
   fill = false,
   zoom = 1,
   preserve = false,
+  shadow = true,
   zoomControls = false,
   className,
   onHoverPart,
@@ -701,7 +704,7 @@ export function MouseStage({
           autoRotate,
           pickable: interactive,
           preserve,
-          shadow: true,
+          shadow,
           distanceScale,
           partScale: SCAN_GEOMETRY_FIXES[file],
           partShift: SCAN_PART_SHIFTS[file],
@@ -779,7 +782,7 @@ export function MouseStage({
       // hand the next viewer on the same element a dead one.
       viewer?.destroy();
     };
-  }, [file, autoRotate, interactive, preserve, distanceScale, fitToCanvas, fitExplosion, fill, viewRef, zoom, gesture]);
+  }, [file, autoRotate, interactive, preserve, shadow, distanceScale, fitToCanvas, fitExplosion, fill, viewRef, zoom, gesture]);
 
   /* Keep the shared camera angle current while this stage is on screen. */
   useEffect(() => {

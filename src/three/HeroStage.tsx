@@ -105,6 +105,9 @@ export function HeroStage({
           explode={explode}
           interactive={!isPanel}
           autoRotate={reduced ? 0 : IDLE_SPIN}
+          // The home stage has its own CSS grounding; the viewer's black
+          // contact plane would otherwise sit over the shader as a dark sheet.
+          shadow={false}
           distanceScale={isPanel ? PANEL_DISTANCE_SCALE : HERO_DISTANCE_SCALE}
           // A keyboard is fitted to the canvas rather than to the scan's baked
           // distance: it is the widest device in the reel, and filling the

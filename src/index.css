@@ -1059,9 +1059,9 @@
 /*
  * The hero's grounding.
  *
- * The shader is the room; this layer only gives the device a contact shadow and
- * carries the bottom of the stage into black. There is no backdrop plate, ring,
- * plinth or chrome behind the model.
+ * The shader is the room; this layer only carries the bottom of the stage into
+ * black. There is no backdrop plate, contact shadow, ring, plinth or chrome
+ * behind the model.
  */
 .hero-rig {
   position: absolute;
@@ -1069,31 +1069,6 @@
   z-index: 1;
   overflow: hidden;
   pointer-events: none;
-}
-
-/*
- * A contact shadow, not a floor. The dark pool directly under the object makes
- * the device sit on the set instead of floating over it, while the soft edge
- * keeps it from reading as another graphic shape. It stays behind the canvas.
- */
-.hero-rig__shadow {
-  position: absolute;
-  left: 52.5%;
-  bottom: 9%;
-  width: min(38%, 320px);
-  height: clamp(24px, 5%, 54px);
-  transform: translateX(-50%);
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at 50% 50%,
-    rgba(0, 0, 0, 0.96) 0%,
-    rgba(0, 0, 0, 0.68) 30%,
-    rgba(0, 0, 0, 0.26) 58%,
-    rgba(0, 0, 0, 0) 78%
-  );
-  box-shadow: 0 18px 50px 8px rgba(0, 0, 0, 0.4);
-  filter: blur(14px);
-  opacity: 0.92;
 }
 
 /*
@@ -1116,14 +1091,6 @@
   );
 }
 
-@media (max-width: 899px) {
-  .hero-rig__shadow {
-    bottom: 7%;
-    width: 48%;
-    height: 9%;
-    opacity: 0.7;
-  }
-}
 
 /*
  * The opening ribbon.
