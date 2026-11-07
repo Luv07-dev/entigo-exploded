@@ -1622,7 +1622,7 @@ export const MOUSE_MODEL_META: Record<MouseModelMeta["file"], MouseModelMeta> = 
     size: [341.74, 14.84, 239.97],
     /* The closed laptop reads best from above: the default low angle showed
        the underside instead of the lid and its edges. */
-    view: [0.55, 0.55],
+    view: [0.55, 0.72],
     openable: true,
     parts: [
       { name: "Bottom case (aluminium)", group: "frame", off: [0.00, -200.57, 0.00] },

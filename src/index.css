@@ -1119,6 +1119,13 @@
 .wayglim-hero-canvas {
   opacity: 0.58;
   mix-blend-mode: screen;
+  /*
+   * The ribbon's tail runs back along the left edge, where the phone's light
+   * does not reach it: on a phone that reads as a stray dark arc floating
+   * beside the device. Fade that edge out instead of drawing it.
+   */
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, transparent 8%, #000 18%);
+  mask-image: linear-gradient(to right, transparent 0%, transparent 8%, #000 18%);
 }
 
 .wayglim-hero-scrim {
