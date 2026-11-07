@@ -1059,9 +1059,9 @@
 /*
  * The hero's grounding.
  *
- * The stage is plain black; this layer only carries the bottom of the stage
- * into the page. There is no backdrop plate, contact shadow, ring, plinth or
- * chrome behind the model.
+ * The shader is the room; this layer only carries the bottom of the stage into
+ * black. There is no backdrop plate, contact shadow, ring, plinth or chrome
+ * behind the model.
  */
 .hero-rig {
   position: absolute;
@@ -1089,6 +1089,72 @@
     rgba(0, 0, 0, 0.78) 82%,
     #000 100%
   );
+}
+
+/*
+ * The opening ribbon.
+ *
+ * Wayglim is a full-viewport shader behind the hero only. It is painted behind
+ * the hero section, faded out before the story steps begin, and screens over
+ * black so its light never lifts the page's blacks. The scrim is separate from
+ * the shader: it protects the copy without changing the ribbon itself.
+ */
+.wayglim-hero-wrap {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 0;
+  height: 100svh;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 56%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(to bottom, #000 0%, #000 56%, transparent 100%);
+}
+
+.wayglim-hero-canvas {
+  opacity: 0.58;
+  mix-blend-mode: screen;
+}
+
+.wayglim-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.86) 0%,
+      rgba(0, 0, 0, 0.68) 32%,
+      rgba(0, 0, 0, 0.32) 56%,
+      rgba(0, 0, 0, 0.08) 72%,
+      rgba(0, 0, 0, 0.42) 100%
+    ),
+    radial-gradient(
+      120% 90% at 54% 42%,
+      rgba(0, 0, 0, 0) 18%,
+      rgba(0, 0, 0, 0.16) 58%,
+      rgba(0, 0, 0, 0.66) 100%
+    );
+}
+
+@media (max-width: 899px) {
+  .wayglim-hero-canvas {
+    opacity: 0.5;
+  }
+
+  .wayglim-hero-scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.06) 0%,
+      rgba(0, 0, 0, 0.14) 30%,
+      rgba(0, 0, 0, 0.5) 56%,
+      rgba(0, 0, 0, 0.82) 80%,
+      #000 100%
+    );
+  }
 }
 
 @keyframes entigo-pulse {

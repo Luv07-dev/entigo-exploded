@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import WayglimBackground from "@/components/WayglimBackground";
 import { Link, useNavigate } from "react-router";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { StageSwitcher } from "@/three/HeroStage";
@@ -380,9 +381,9 @@ function shapeExplode(progress: number): number {
 /**
  * The set the hero model turns in.
  *
- * The stage is plain black. Only the bottom fade sits behind the canvas, so
- * there is no plate, shadow, reticle, label or other edge competing with the
- * product.
+ * The Wayglim shader is the room now. Only the bottom fade sits behind the
+ * canvas, so there is no plate, shadow, reticle, label or other edge
+ * competing with the product.
  */
 function HeroStageRig() {
   return <div aria-hidden className="hero-rig" />;
@@ -1055,10 +1056,13 @@ export default function Landing() {
 
   return (
     <main>
-      {/* The opening stage is plain black: the model's own stage light is the
-          only thing behind it, so there is no ribbon or backdrop edge to
-          compete with the device. */}
+      {/* The ribbon lives behind the opening viewport only. The story steps
+          below scroll onto plain black rather than dragging a cropped canvas. */}
       <div className="relative isolate">
+        <div aria-hidden className="wayglim-hero-wrap">
+          <WayglimBackground className="wayglim-hero-canvas" />
+          <div aria-hidden className="wayglim-hero-scrim" />
+        </div>
         <Hero device={device} reduced={reduced} />
       </div>
       <PartMarquee device={device} />
