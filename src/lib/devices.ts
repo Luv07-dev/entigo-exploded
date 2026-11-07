@@ -18,7 +18,8 @@ export type DeviceCategory =
   | "phone"
   | "smartwatch"
   | "webcam"
-  | "controller";
+  | "controller"
+  | "laptop";
 
 /**
  * A generic fallback shape. Any device can be described with nothing but these,
@@ -555,7 +556,7 @@ export interface Device {
    * Set for devices drawn from a real model file by the standalone viewer in
    * src/mouse, rather than from the procedural part builders.
    */
-  model?: { file: "g502" | "g203" | "magic" | "mxv" | "razer" | "g413" | "buds" | "airpods" | "jbl" | "bose" | "airpodspro3" | "airpodsmax" | "iphone17" | "applewatchultra2" | "applewatchseries9" | "zfold7" | "iphone18" | "s26ultra" | "iphoneduofold" };
+  model?: { file: "g502" | "g203" | "magic" | "mxv" | "razer" | "g413" | "buds" | "airpods" | "jbl" | "bose" | "airpodspro3" | "airpodsmax" | "iphone17" | "applewatchultra2" | "applewatchseries9" | "zfold7" | "iphone18" | "s26ultra" | "iphoneduofold" | "macbookair15" };
 }
 
 export interface DeviceCategoryInfo {
@@ -633,6 +634,13 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
     blurb:
       "Two analog sticks built from potentiometers, plus rumble motors and a radio.",
     partCount: "21 parts",
+  },
+  {
+    id: "laptop",
+    label: "Laptop",
+    blurb:
+      "A thin aluminium shell around a keyboard, a battery and one small board: a fanless chip, a hinge that carries the screen cable, and a display built as a stack of films.",
+    partCount: "210 parts",
   },
 ];
 
