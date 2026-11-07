@@ -186,14 +186,14 @@ function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
               {device.model ? (
                 <MouseStage
                   device={device}
-                  explode={hovered ? 0.42 : 0}
+                  autoRotate={reduced ? 0 : 0.18}
+                  fitToCanvas={device.category === "laptop"}
                   className="canvas-frame canvas-frame-plain"
                   onReady={() => setDrawn(true)}
                 />
               ) : (
                 <CardStage
                   device={device}
-                  hovered={hovered}
                   reduced={reduced}
                   className="canvas-frame canvas-frame-plain"
                   onReady={() => setDrawn(true)}
@@ -214,7 +214,7 @@ function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
 
           <div className="pointer-events-none absolute bottom-5 right-5">
             <span className="code-chip">
-              {hovered ? "exploded" : "open in 3D"}
+              {hovered ? "rotating" : "open in 3D"}
             </span>
           </div>
         </div>

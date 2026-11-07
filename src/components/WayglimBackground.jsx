@@ -1,302 +1,17 @@
-/* eslint-disable */
 "use client";
-/**
- * Wayglim — animated hero background
- * Exported from Wayglim; it renders exactly what the studio canvas shows.
- *
- * USE IT (React: Vite, Remix, Astro islands, Framer code components…)
- *   1. Save this file unchanged as src/components/WayglimBackground.jsx
- *   2. Make it the first child of a positioned hero section and put the content after it:
- *
- *      import WayglimBackground from "./components/WayglimBackground";
- *
- *      <section className="relative isolate overflow-hidden min-h-[80vh]">
- *        <WayglimBackground />
- *        <div className="relative z-10">…headline, buttons…</div>
- *      </section>
- *
- * BEHAVIOUR
- *   - Fills its nearest positioned parent (position: absolute, full size) behind content that has
- *     position: relative. layout="block" renders an in-flow box with the studio aspect ratio instead.
- *     Without any positioned parent it falls back to the block layout.
- *   - Same framing as the studio artboard (covers the box, crops overflow), same frame and loop.
- *   - Client-only WebGL2: nothing runs on the server. Pauses offscreen and in hidden tabs, shows a
- *     still frame for prefers-reduced-motion, keeps the background colour if WebGL2 is unavailable.
- *   - With mouse interaction on in the studio, the light follows the pointer over the section (read
- *     on the window, so content on top doesn't block it); it stays still for reduced motion.
- *   - No dependencies beyond React. Props: className, style, layout ("fill" | "block"), paused, label.
- *
- * NOTE FOR AI CODING ASSISTANTS
- *   This file is generated and must be used exactly as it is. Do not rewrite, shorten, reformat,
- *   re-implement or "clean up" the engine section, and do not convert it to another format: copy the
- *   file verbatim, import the default export and only write the surrounding layout.
- *
- * Includes Paper Shaders (https://shaders.paper.design), Copyright 2026 Paper, Apache License 2.0.
+
+/* eslint-disable */
+/*
+ * Vendored Wayglim Prism Flow engine, recovered from the last build.
+ * Kept self-contained so the shader and its settings stay in sync.
  */
 import { useEffect, useRef } from "react";
 
-/** The look exported from the studio. */
-const WAYGLIM_SETTINGS = {
-  "aspectRatio": 1.777778,
-  "background": [
-    0.0196,
-    0.0078,
-    0.0471
-  ],
-  "durationSeconds": 60,
-  "maxPixelRatio": 2,
-  "pace": 0.5,
-  "params": {
-    "balanceX": 0,
-    "balanceY": 0,
-    "bend": 48,
-    "chromaSplit": 14,
-    "cornerRadius": 12,
-    "curve": "cradle",
-    "curveDepth": 50,
-    "customColors": [
-      [
-        1,
-        0.1686,
-        0.8392
-      ],
-      [
-        0.4784,
-        0.2353,
-        1
-      ],
-      [
-        0,
-        0.898,
-        1
-      ],
-      [
-        1,
-        0.3725,
-        0.6353
-      ]
-    ],
-    "effectArea": "core",
-    "form": "path",
-    "formRotate": 0,
-    "formRound": 35,
-    "formSize": 50,
-    "formSpin": 0,
-    "frameShape": "rect",
-    "glow": 68,
-    "grainAmount": 44,
-    "grainDistortion": 50,
-    "grainEnabled": true,
-    "grainDrift": 35,
-    "grainScale": 84,
-    "grainSoftness": 18,
-    "height": 48,
-    "inset": 0,
-    "lens": {
-      "angle": 2,
-      "bias": 1,
-      "count": 35,
-      "dispersion": 0,
-      "dispersionColor": 0.46,
-      "dispersionShift": 0.11,
-      "enabled": true,
-      "focusCenter": 0.8,
-      "focusEdges": 1,
-      "grainMixer": 0,
-      "grainOverlay": 0,
-      "imageX": 0,
-      "imageY": 0,
-      "lensBulge": 0,
-      "lensCircle": 0,
-      "noise": 0,
-      "noiseFrequency": 0.25,
-      "noiseOffset": 0,
-      "perspective": 0.1,
-      "spread": 0.97,
-      "swirl": -0.14
-    },
-    "lightTravel": 80,
-    "masks": [
-      {
-        "blur": 60,
-        "centerX": 0,
-        "centerY": 0,
-        "height": 80,
-        "rotation": 0,
-        "width": 120
-      }
-    ],
-    "masksEnabled": false,
-    "mode": "central",
-    "path": [
-      -0.06,
-      0.58,
-      -0.0394,
-      0.5617,
-      -0.0189,
-      0.5434,
-      0.0016,
-      0.525,
-      0.022,
-      0.5063,
-      0.0423,
-      0.4871,
-      0.0624,
-      0.4671,
-      0.082,
-      0.4459,
-      0.1011,
-      0.4232,
-      0.1197,
-      0.3991,
-      0.1379,
-      0.3743,
-      0.1563,
-      0.3498,
-      0.1751,
-      0.3264,
-      0.1947,
-      0.3051,
-      0.2152,
-      0.2865,
-      0.2364,
-      0.2707,
-      0.2581,
-      0.2573,
-      0.2801,
-      0.2458,
-      0.3025,
-      0.2362,
-      0.3251,
-      0.2286,
-      0.3478,
-      0.2234,
-      0.3708,
-      0.221,
-      0.3937,
-      0.2222,
-      0.4165,
-      0.2273,
-      0.4389,
-      0.2364,
-      0.4607,
-      0.2493,
-      0.4817,
-      0.2659,
-      0.5016,
-      0.2864,
-      0.5199,
-      0.311,
-      0.536,
-      0.3401,
-      0.549,
-      0.3737,
-      0.5588,
-      0.4106,
-      0.5658,
-      0.4495,
-      0.5708,
-      0.4894,
-      0.5745,
-      0.5297,
-      0.5776,
-      0.5702,
-      0.58,
-      0.6108,
-      0.5816,
-      0.6515,
-      0.5823,
-      0.6924,
-      0.5821,
-      0.7332,
-      0.5814,
-      0.7741,
-      0.5807,
-      0.8149,
-      0.5802,
-      0.8557,
-      0.5801,
-      0.8966,
-      0.58,
-      0.9374,
-      0.58,
-      0.9783,
-      0.58,
-      1.0191,
-      0.58,
-      1.06
-    ],
-    "phase": 31,
-    "pointer": {
-      "color": 35,
-      "enabled": false,
-      "glow": 25,
-      "grain": 50,
-      "pull": 40,
-      "reach": 35,
-      "smoothing": 45
-    },
-    "position": 50,
-    "refraction": 49,
-    "saturation": 100,
-    "secondaryMotion": 48,
-    "shading": 0,
-    "softness": 70,
-    "spectrum": "mono",
-    "speed": 3,
-    "spread": 62,
-    "surfaceGrain": true,
-    "wobble": 30
-  },
-  "pauseOffscreen": true,
-  "respectReducedMotion": true,
-  "startSeconds": 2.3868
-};
-
+const WAYGLIM_SETTINGS = {aspectRatio:1.777778,background:[.0196,.0078,.0471],durationSeconds:60,maxPixelRatio:2,pace:.5,params:{balanceX:0,balanceY:0,bend:48,chromaSplit:14,cornerRadius:12,curve:"cradle",curveDepth:50,customColors:[[1,.1686,.8392],[.4784,.2353,1],[0,.898,1],[1,.3725,.6353]],effectArea:"core",form:"path",formRotate:0,formRound:35,formSize:50,formSpin:0,frameShape:"rect",glow:68,grainAmount:44,grainDistortion:50,grainEnabled:!0,grainDrift:35,grainScale:84,grainSoftness:18,height:48,inset:0,lens:{angle:2,bias:1,count:35,dispersion:0,dispersionColor:.46,dispersionShift:.11,enabled:!0,focusCenter:.8,focusEdges:1,grainMixer:0,grainOverlay:0,imageX:0,imageY:0,lensBulge:0,lensCircle:0,noise:0,noiseFrequency:.25,noiseOffset:0,perspective:.1,spread:.97,swirl:-.14},lightTravel:80,masks:[{blur:60,centerX:0,centerY:0,height:80,rotation:0,width:120}],masksEnabled:!1,mode:"central",path:[-.06,.58,-.0394,.5617,-.0189,.5434,.0016,.525,.022,.5063,.0423,.4871,.0624,.4671,.082,.4459,.1011,.4232,.1197,.3991,.1379,.3743,.1563,.3498,.1751,.3264,.1947,.3051,.2152,.2865,.2364,.2707,.2581,.2573,.2801,.2458,.3025,.2362,.3251,.2286,.3478,.2234,.3708,.221,.3937,.2222,.4165,.2273,.4389,.2364,.4607,.2493,.4817,.2659,.5016,.2864,.5199,.311,.536,.3401,.549,.3737,.5588,.4106,.5658,.4495,.5708,.4894,.5745,.5297,.5776,.5702,.58,.6108,.5816,.6515,.5823,.6924,.5821,.7332,.5814,.7741,.5807,.8149,.5802,.8557,.5801,.8966,.58,.9374,.58,.9783,.58,1.0191,.58,1.06],phase:31,pointer:{color:35,enabled:!1,glow:25,grain:50,pull:40,reach:35,smoothing:45},position:50,refraction:49,saturation:100,secondaryMotion:48,shading:0,softness:70,spectrum:"mono",speed:3,spread:62,surfaceGrain:!0,wobble:30},pauseOffscreen:!0,respectReducedMotion:!0,startSeconds:2.3868};
 const WAYGLIM_BACKGROUND = "rgb(5, 2, 12)";
 const WAYGLIM_ASPECT = 1.777778;
 
-export default function WayglimBackground({ className, style, layout = "fill", paused = false, label }) {
-  const containerRef = useRef(null);
-  const playerRef = useRef(null);
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return undefined;
-    const player = mountWayglim(container, WAYGLIM_SETTINGS);
-    playerRef.current = player;
-    return () => {
-      player.destroy();
-      playerRef.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    playerRef.current?.setPaused(paused);
-  }, [paused]);
-
-  const box =
-    layout === "block"
-      ? { position: "relative", width: "100%", aspectRatio: String(WAYGLIM_ASPECT) }
-      : { position: "absolute", top: 0, left: 0, width: "100%", height: "100%" };
-  return (
-    <div
-      ref={containerRef}
-      className={className}
-      role={label ? "img" : undefined}
-      aria-label={label}
-      aria-hidden={label ? undefined : true}
-      data-wayglim=""
-      style={{ ...box, overflow: "hidden", pointerEvents: "none", backgroundColor: WAYGLIM_BACKGROUND, ...style }}
-    />
-  );
-}
-
-/* ---------------------------------------------------------------------------
- * Engine — generated by Wayglim. Keep verbatim.
- * ------------------------------------------------------------------------ */
-const mountWayglim = (() => {
-const PAPER_GRAIN_NOISE_GLSL=`vec3 permute(vec3 x){return mod(((x*34.0)+ 1.0)*x,289.0);}
+const mountWayglim = (()=>{const t=`vec3 permute(vec3 x){return mod(((x*34.0)+ 1.0)*x,289.0);}
 float snoise(vec2 v){
 const vec4 C=vec4(0.211324865405187,0.366025403784439,
 -0.577350269189626,0.024390243902439);
@@ -361,7 +76,7 @@ n3*=1.99;
 amplitude*=0.6;
 }
 return total;
-}`,PAPER_GRAIN_SHAPE_GLSL=`float baseNoise=snoise(grain_uv*.5);
+}`,e=`float baseNoise=snoise(grain_uv*.5);
 vec4 fbmVals=fbmR(
 .002*grain_uv+10.,
 .003*grain_uv,
@@ -376,7 +91,7 @@ shape +=u_noise*10./u_colorsCount*noise;
 float aa=fwidth(shape);
 shape=clamp(shape-.5/u_colorsCount,0.,1.);
 float totalShape=smoothstep(0.,u_softness+2.*aa,clamp(shape*u_colorsCount,0.,1.));
-float mixer=shape*(u_colorsCount-1.);`,PAPER_LENS_FRAGMENT_GLSL=`#version 300 es
+float mixer=shape*(u_colorsCount-1.);`,a=`#version 300 es
 precision mediump float;
 uniform sampler2D u_image;
 uniform float u_imageAspectRatio;
@@ -591,14 +306,14 @@ float grainV=grain*2.-1.;
 float grainStrength=pow(u_grainOverlay*abs(grainV),.8)*fragColor.a;
 fragColor.rgb=mix(fragColor.rgb,vec3(step(0.,grainV))*fragColor.a,.35*grainStrength);
 }
-}`,PAPER_NOISE_TEXTURE_R8_BASE64="",CF_MOTION_MAX_MASKS=12,CF_MOTION_MAX_PATH=48,CF_MOTION_QUAD_VERTEX=`#version 300 es
+}`,n=`#version 300 es
 precision highp float;
 in vec2 aPosition;
 out vec2 vUv;
 void main(){
 vUv=aPosition*0.5+0.5;
 gl_Position=vec4(aPosition,0.0,1.0);
-}`,CF_MOTION_FRAME_GLSL=`uniform int uFrameShape;
+}`,i=`uniform int uFrameShape;
 uniform float uFrameRadius;
 uniform vec2 uFrameOffset;
 uniform vec2 uFrameSize;
@@ -612,7 +327,7 @@ float r=min(shortEdge*0.5,shortEdge*uFrameRadius);
 vec2 q=abs(p)- halfSize+r;
 float d=length(max(q,0.0))+ min(max(q.x,q.y),0.0)- r;
 return clamp(0.5-d,0.0,1.0);
-}`,CF_MOTION_REMOVE_BACKDROP_GLSL=`vec4 dispersionRemoveBackdrop(vec4 composite,vec3 background){
+}`,o=`vec4 dispersionRemoveBackdrop(vec4 composite,vec3 background){
 vec3 color=clamp(composite.rgb+background*(1.0-composite.a),0.0,1.0);
 vec3 delta=color-background;
 vec3 coverage=max(
@@ -621,7 +336,7 @@ delta/max(vec3(1.0)- background,vec3(1e-5)),
 );
 float alpha=clamp(max(coverage.r,max(coverage.g,coverage.b)),0.0,1.0);
 return vec4(clamp(color-background*(1.0-alpha),0.0,alpha),alpha);
-}`,CF_MOTION_PAPER_GRAIN_GLSL=`vec3 paperGrainShape(
+}`,l=`vec3 paperGrainShape(
 vec2 grain_uv,
 float u_intensity,
 float u_noise,
@@ -629,7 +344,7 @@ float u_softness
 ){
 float u_colorsCount=4.0;
 float shape=0.0;
-${PAPER_GRAIN_SHAPE_GLSL}
+${e}
 return vec3(totalShape,mixer,aa);
 }
 vec3 paperSpectrumStop(float angle){
@@ -659,7 +374,7 @@ vec4 paperGrainSample(vec2 grainUv,float intensity,float amount,float softness){
 vec3 paperShape=paperGrainShape(grainUv,intensity,amount,softness);
 vec3 grainColor=paperSpectrumGradient(paperShape.y,softness,paperShape.z);
 return vec4(grainColor,paperShape.x);
-}`,CF_MOTION_MASK_GLSL=`const int DISPERSION_MAX_MASKS=12;
+}`,u=`const int DISPERSION_MAX_MASKS=12;
 uniform int uMaskCount;
 uniform vec2 uMaskCenter[12];
 uniform vec4 uMaskAxes[12];
@@ -688,7 +403,7 @@ float coverage=feather<=0.00001
 remaining*=1.0-coverage;
 }
 return 1.0-remaining;
-}`,CF_MOTION_FORM_GLSL=`uniform float uForm;
+}`,h=`uniform float uForm;
 uniform float uFormSize;
 uniform float uFormRound;
 uniform float uFormAngle;
@@ -748,7 +463,7 @@ if(uForm>1.5&&uForm<2.5)p.y +=0.3*R;
 float a=atan(abs(p.x),-p.y);
 float along=0.6*R*(a-1.5707963-0.5*sin(2.0*a));
 return vec2(along,cfFormDistance(p,R,rr));
-}`,CF_MOTION_SHEET_GLSL=`float dispersionCurveProfile(float u){
+}`,f=`float dispersionCurveProfile(float u){
 if(uCurveForm<0.5)return 0.0;
 if(uCurveForm<1.5)return u*u;
 if(uCurveForm<2.5)return -(u*u);
@@ -841,7 +556,7 @@ result.color=accumulatedColor;
 result.sheetW=sheetW;
 result.sheetAcc=sheetAcc;
 return result;
-}`,CF_MOTION_COMPOSE_GLSL=`float generateFineNoise(vec2 p){
+}`,m=`float generateFineNoise(vec2 p){
 vec3 p3=fract(vec3(p.xyx)*8.6231);
 p3 +=dot(p3,p3.yzx+67.92);
 return fract((p3.x+p3.y)*p3.z);
@@ -937,7 +652,7 @@ alpha=max(alpha,maskOverlayAlpha);
 }
 vec4 composite=vec4(rgb,alpha);
 return uRemoveBackdrop>0.5?dispersionRemoveBackdrop(composite,uBg):composite;
-}`,CF_MOTION_FIELD_FRAGMENT=`#version 300 es
+}`,p=`#version 300 es
 precision highp float;
 precision highp int;
 uniform vec3 iResolution;
@@ -995,14 +710,14 @@ uniform float uPointerGrain;
 uniform float uPointerGlow;
 float cfPointerFalloff=0.0;
 out vec4 cfFragColor;
-${CF_MOTION_REMOVE_BACKDROP_GLSL}
-${CF_MOTION_MASK_GLSL}
-${CF_MOTION_FRAME_GLSL}
-${PAPER_GRAIN_NOISE_GLSL}
-${CF_MOTION_PAPER_GRAIN_GLSL}
-${CF_MOTION_FORM_GLSL}
-${CF_MOTION_SHEET_GLSL}
-${CF_MOTION_COMPOSE_GLSL}
+${o}
+${u}
+${i}
+${t}
+${l}
+${h}
+${f}
+${m}
 void main(){
 vec2 fragCoord=gl_FragCoord.xy+uViewOffset;
 vec2 sheetCoord=fragCoord;
@@ -1024,21 +739,21 @@ vec4 color=composeDispersionSheet(sheet,fragCoord,iTime,uGrainDistribution,uEdge
 color=clamp(color,0.0,1.0);
 if(uPremultiply>0.5)color.rgb*=color.a;
 cfFragColor=color*cfFrameCoverage(gl_FragCoord.xy);
-}`;function cfLensFragment(){return`#version 300 es
-${PAPER_LENS_FRAGMENT_GLSL.replace(/^#version 300 es\s*/u,"").replace("uniform sampler2D u_image;",`uniform sampler2D u_image;
+}`;function y(){return`#version 300 es
+${a.replace(/^#version 300 es\s*/u,"").replace("uniform sampler2D u_image;",`uniform sampler2D u_image;
 uniform highp vec4 uViewWindow;`).replace("texture(u_image,uv)","texture(u_image,(uv-uViewWindow.xy)/uViewWindow.zw)").replace("img.a*getUvFrame(uv)","img.a").replace("float rn=radius/inradius;","float rn=radius/(u_lensBulge>0.?boxOutradius():inradius);").replace("fromCenter=dir*mix(r,g,u_lensCircle);","fromCenter=dir*mix(r,g,u_lensCircle*(1.-smoothstep(inradius,inradius*1.015,r)));").replace("void main(){","void paperLensMain(){")}
 precision highp float;
 uniform float uRemoveBackdrop;
 uniform vec3 uBg;
-${CF_MOTION_REMOVE_BACKDROP_GLSL}
-${CF_MOTION_FRAME_GLSL}
+${o}
+${i}
 void main(){
 paperLensMain();
 if(uRemoveBackdrop>0.5){
 fragColor=dispersionRemoveBackdrop(fragColor,uBg);
 }
 fragColor*=cfFrameCoverage(gl_FragCoord.xy);
-}`}const CF_MOTION_LENS_FRAGMENT=cfLensFragment(),CF_MOTION_LENS_VERTEX=`#version 300 es
+}`}const b=y(),v=`#version 300 es
 precision highp float;
 in vec2 aPosition;
 uniform highp vec4 uViewWindow;
@@ -1047,14 +762,75 @@ void main(){
 vec2 uv=aPosition*0.5+0.5;
 v_imageUV=uv*uViewWindow.zw+uViewWindow.xy;
 gl_Position=vec4(aPosition,0.0,1.0);
-}`,CF_MOTION_COPY_FRAGMENT=`#version 300 es
+}`,k=`#version 300 es
 precision highp float;
 in vec2 vUv;
 uniform sampler2D uTexture;
 out vec4 cfFragColor;
-${CF_MOTION_FRAME_GLSL}
+${i}
 void main(){
 cfFragColor=texture(uTexture,vUv)*cfFrameCoverage(gl_FragCoord.xy);
-}`;function cfRequire(e,o){if(e===null)throw new Error(`Wayglim Motion could not create ${o}.`);return e}function cfCompileShader(e,o,t){const a=cfRequire(e.createShader(o),"a shader");if(e.shaderSource(a,t),e.compileShader(a),!e.getShaderParameter(a,e.COMPILE_STATUS)&&!e.isContextLost()){const n=e.getShaderInfoLog(a)??"unknown error";throw e.deleteShader(a),new Error(`Wayglim Motion shader failed to compile: ${n}`)}return a}function cfCreateProgram(e,o,t){const a=cfCompileShader(e,e.VERTEX_SHADER,o),n=cfCompileShader(e,e.FRAGMENT_SHADER,t),r=cfRequire(e.createProgram(),"a shader program");if(e.attachShader(r,a),e.attachShader(r,n),e.bindAttribLocation(r,0,"aPosition"),e.linkProgram(r),e.deleteShader(a),e.deleteShader(n),!e.getProgramParameter(r,e.LINK_STATUS)&&!e.isContextLost()){const i=e.getProgramInfoLog(r)??"unknown error";throw e.deleteProgram(r),new Error(`Wayglim Motion program failed to link: ${i}`)}return{program:r,uniforms:new Map}}function cfUniform(e,o,t){return o.uniforms.has(t)||o.uniforms.set(t,e.getUniformLocation(o.program,t)),o.uniforms.get(t)??null}function cfCreateQuad(e){const o=cfRequire(e.createBuffer(),"a quad buffer");return e.bindBuffer(e.ARRAY_BUFFER,o),e.bufferData(e.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),e.STATIC_DRAW),o}function cfDrawQuad(e,o){e.bindBuffer(e.ARRAY_BUFFER,o),e.enableVertexAttribArray(0),e.vertexAttribPointer(0,2,e.FLOAT,!1,0,0),e.drawArrays(e.TRIANGLES,0,3)}function cfMaxSize(e){const o=e.getParameter(e.MAX_VIEWPORT_DIMS),t=Number(e.getParameter(e.MAX_RENDERBUFFER_SIZE))||4096,a=o?Math.min(o[0]??t,o[1]??t):t;return Math.max(1,Math.min(t,a))}function cfCreateTarget(e,o,t){const a=cfRequire(e.createTexture(),"a render texture");e.bindTexture(e.TEXTURE_2D,a),e.texStorage2D(e.TEXTURE_2D,1,e.RGBA8,o,t),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MIN_FILTER,e.LINEAR),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MAG_FILTER,e.LINEAR),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_S,e.MIRRORED_REPEAT),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_T,e.MIRRORED_REPEAT);const n=cfRequire(e.createFramebuffer(),"a framebuffer");return e.bindFramebuffer(e.FRAMEBUFFER,n),e.framebufferTexture2D(e.FRAMEBUFFER,e.COLOR_ATTACHMENT0,e.TEXTURE_2D,a,0),e.bindFramebuffer(e.FRAMEBUFFER,null),{framebuffer:n,height:t,texture:a,width:o}}function cfDeleteTarget(e,o){e.deleteFramebuffer(o.framebuffer),e.deleteTexture(o.texture)}const CF_NOISE_SIZE=128;function cfDecodeNoise(e){const t=CF_NOISE_SIZE,a=new Uint8Array(t*t);if(!e){let s=2166136261;for(let i=0;i<a.length;i+=1){s^=s<<13;s^=s>>>17;s^=s<<5;a[i]=s&255}return a}const o=atob(e);if(o.length<t*t){console.warn("Wayglim Prism Flow: the grain noise texture is incomplete.");a.fill(128);return a}for(let n=0;n<t;n+=1)for(let r=0;r<t;r+=1)a[n*t+r]=o.charCodeAt((t-1-n)*t+r);return a}function cfCreateNoiseTexture(e,o){const t=cfDecodeNoise(o),a=cfRequire(e.createTexture(),"the noise texture");e.bindTexture(e.TEXTURE_2D,a);const n=cfRequire(e.createBuffer(),"the noise upload buffer");return e.bindBuffer(e.PIXEL_UNPACK_BUFFER,n),e.bufferData(e.PIXEL_UNPACK_BUFFER,t,e.STATIC_DRAW),e.texStorage2D(e.TEXTURE_2D,1,e.R8,CF_NOISE_SIZE,CF_NOISE_SIZE),e.pixelStorei(e.UNPACK_ALIGNMENT,1),e.texSubImage2D(e.TEXTURE_2D,0,0,0,CF_NOISE_SIZE,CF_NOISE_SIZE,e.RED,e.UNSIGNED_BYTE,0),e.pixelStorei(e.UNPACK_ALIGNMENT,4),e.bindBuffer(e.PIXEL_UNPACK_BUFFER,null),e.deleteBuffer(n),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MIN_FILTER,e.NEAREST),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MAG_FILTER,e.NEAREST),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_S,e.REPEAT),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_T,e.REPEAT),a}const CF_LOOP_RADIANS=20*Math.PI,CF_DEFAULT_LOOP_SECONDS=60,cfModeFraming={central:{glowSpreadScale:1,tilt:0,wave1AmpScale:1,wave1FreqScale:1,waveHeightScale:1,yShift:0,zoom:1},diagonal:{glowSpreadScale:1,tilt:.34,wave1AmpScale:1,wave1FreqScale:1,waveHeightScale:1,yShift:0,zoom:1},edge:{glowSpreadScale:.9,tilt:0,wave1AmpScale:1,wave1FreqScale:1,waveHeightScale:.5,yShift:.62,zoom:.92},halo:{glowSpreadScale:.85,tilt:0,wave1AmpScale:1.2,wave1FreqScale:1.3,waveHeightScale:1.7,yShift:0,zoom:1.55},ripple:{glowSpreadScale:1,tilt:0,wave1AmpScale:1.6,wave1FreqScale:2.2,waveHeightScale:.85,yShift:0,zoom:1}},cfCurveIndex={arch:2,cradle:5,drape:4,line:0,scurve:3,valley:1},cfAreaIndex={all:0,bands:3,core:1,glow:2,veil:4},cfShapeIndex={circle:2,rect:0,rounded:1},cfFormIndex={flow:0,path:4,ring:1,square:3,triangle:2},cfSpectra={aurora:{amp:[.78,1.02,1.08],amp2:[0,0,0],base:[.78,1.02,1.08],chroma:1,phase:[2.1,1.05,0]},dusk:{amp:[.58,.34,.44],amp2:[0,0,0],base:[.72,.56,.56],chroma:.95,phase:[0,1,2.7]},ice:{amp:[.35,.55,.75],amp2:[0,0,0],base:[.78,.95,1.1],chroma:.9,phase:[2.4,2,1.5]},mono:{amp:[1,1,1],amp2:[0,0,0],base:[1,1,1],chroma:0,phase:[0,1,2]},porcelain:{amp:[.31,.24,.05],amp2:[0,0,0],base:[.93,.98,1.05],chroma:1,phase:[Math.PI/2,Math.PI/2,Math.PI*1.5]},prism:{amp:[1,1,1],amp2:[0,0,0],base:[1,1,1],chroma:1,phase:[0,1,2]},sunset:{amp:[1.08,.96,.82],amp2:[0,0,0],base:[1.08,.96,.82],chroma:1,phase:[0,1.05,2.35]}},CF_LENS_KEYS=["angle","bias","dispersion","dispersionColor","dispersionShift","focusCenter","focusEdges","grainMixer","grainOverlay","imageX","imageY","lensBulge","lensCircle","noise","noiseFrequency","noiseOffset","perspective","spread","swirl"];function cfClamp01(e){return Math.min(1,Math.max(0,e))}function cfCustomPalette(e){const o=[0,0,0],t=[0,0,0],a=[0,0,0],n=[0,0,0];for(let r=0;r<3;r+=1){const[i,s,c,f]=e.map(C=>(C[r]??0)*2),l=((i??0)-(c??0))/2,v=((s??0)-(f??0))/2;o[r]=Math.hypot(l,v),t[r]=((i??0)-(s??0)+(c??0)-(f??0))/4,a[r]=((i??0)+(s??0)+(c??0)+(f??0))/4,n[r]=Math.atan2(-v,l)}return{amp:o,amp2:t,base:a,chroma:1,phase:n}}const CF_PACE_COMPRESSION=15;function cfLoopCycles(e,o){const t=Math.min(900,Math.max(40,250*2**((60-Math.min(100,Math.max(0,e)))/25))),a=Number.isFinite(o)&&o>0?o:CF_DEFAULT_LOOP_SECONDS;return Math.min(200,Math.max(1,Math.round(a*CF_PACE_COMPRESSION/t)))}function cfLoopTime(e,o){const t=(o.loopProgress%1+1)%1,a=cfLoopCycles(e.speed,o.durationSeconds);return(t+cfClamp01(e.phase/100))*a%1*CF_LOOP_RADIANS}function cfSetFieldUniforms(e,o,t,a){const n=f=>cfUniform(e,o,f),r=cfModeFraming[t.mode]??cfModeFraming.central,i=t.spectrum==="custom"?cfCustomPalette(t.customColors):cfSpectra[t.spectrum]??cfSpectra.prism,s=cfClamp01(t.softness/100);e.uniform1f(n("iTime"),a),e.uniform1f(n("uTimeScale"),1),e.uniform1f(n("uWaveSpeed"),.5);const c=t.form&&t.form!=="flow"&&t.form!=="path"?.55:1;e.uniform1f(n("uWaveHeight"),t.wobble/21*r.waveHeightScale*c),e.uniform1f(n("uWave1Freq"),3*r.wave1FreqScale),e.uniform1f(n("uWave1Amp"),t.secondaryMotion/100*.10526*r.wave1AmpScale),e.uniform1f(n("uWave2Freq"),.4),e.uniform1f(n("uWave2Amp"),-(t.refraction/80)*.26667),e.uniform1f(n("uWave3FreqX"),-.7),e.uniform1f(n("uWave3FreqZ"),-.7),e.uniform1f(n("uWave3Amp"),t.refraction/80*.26667),e.uniform1f(n("uChannelSplit"),t.chromaSplit/100*.12),e.uniform1f(n("uFoldingOffset"),20),e.uniform1f(n("uStepBase"),.104+s*.014),e.uniform1f(n("uPatternSoft"),s),e.uniform1f(n("uGlowIntensity"),t.glow/72*.011*(1+.3*(s-.44))),e.uniform1f(n("uGlowSpread"),4*2**((36-t.height)/24)*r.glowSpreadScale),e.uniform1f(n("uZoom"),r.zoom),e.uniform1f(n("uYShift"),(50-t.position)/100*1.6+r.yShift),e.uniform1f(n("uTiltX"),(t.bend-50)/50*.45+r.tilt),e.uniform1f(n("uCurveForm"),cfCurveIndex[t.curve]??0),e.uniform1f(n("uCurveAmp"),t.form==="path"?0:cfClamp01(t.curveDepth/100)**1.2*2.4),e.uniform1f(n("uShading"),cfClamp01(t.shading/100)),e.uniform1f(n("uPaletteFreq"),t.spread/58*3),e.uniform3f(n("uPalettePhase"),i.phase[0],i.phase[1],i.phase[2]),e.uniform3f(n("uPaletteBase"),i.base[0],i.base[1],i.base[2]),e.uniform3f(n("uPaletteAmp"),i.amp[0],i.amp[1],i.amp[2]),e.uniform3f(n("uPalette2Amp"),i.amp2[0],i.amp2[1],i.amp2[2]),e.uniform1f(n("uChroma"),i.chroma),e.uniform1f(n("uPaletteShift"),(t.lightTravel-52)/100*Math.PI*2),e.uniform1f(n("uSaturationX"),.55+cfClamp01(t.saturation/88)*.45),e.uniform2f(n("uColorBalance"),t.balanceX,t.balanceY),e.uniform1f(n("uEdgeFade"),(t.inset/40)**1.6*.25)}function cfSetPointerUniforms(e,o,t,a,n){const r=f=>cfUniform(e,o,f),i=t.pointer,s=i&&i.enabled&&a&&a.presence>.001?a:null;if(e.uniform3f(r("uPointer"),s?s.x*n[0]:0,s?(1-s.y)*n[1]:0,s?cfClamp01(s.presence):0),!s)return;const c=Math.max(-100,Math.min(100,i.pull))/100;e.uniform1f(r("uPointerReach"),.04+cfClamp01(i.reach/100)*.56),e.uniform1f(r("uPointerPull"),c*(c>0?1.2:.75)),e.uniform1f(r("uPointerColor"),cfClamp01(i.color/100)*Math.PI),e.uniform1f(r("uPointerGrain"),t.grainEnabled===!1?0:cfClamp01(i.grain/100)*.6),e.uniform1f(r("uPointerGlow"),cfClamp01(i.glow/100)*1.4)}function cfFollowPointer(e,o,t,a){const n=Math.max(0,Math.min(.25,t)),r=1-Math.exp(-n/(.02+cfClamp01(a/100)**1.5*.5)),i=1-Math.exp(-n/.18);e.presence<.01&&o.presence>0&&(e.x=o.x,e.y=o.y);const s=o.x-e.x,c=o.y-e.y,f=o.presence-e.presence;return e.x+=s*r,e.y+=c*r,e.presence+=f*i,Math.abs(f)<.002&&(e.presence=o.presence),Math.abs(s)+Math.abs(c)>5e-4||Math.abs(f)>.002}function cfSetFormUniforms(e,o,t,a){const n=l=>cfUniform(e,o,l),r=(a%1+1)%1,i=Math.round(t.formSpin)*r;e.uniform1f(n("uForm"),cfFormIndex[t.form]??0),e.uniform1f(n("uFormSize"),.2+cfClamp01(t.formSize/100)*.9),e.uniform1f(n("uFormRound"),cfClamp01(t.formRound/100)),e.uniform1f(n("uFormAngle"),t.form==="path"?0:t.formRotate/180*Math.PI+i*Math.PI*2);const s=t.form==="path"&&t.path?t.path:[],c=Math.min(48,Math.floor(s.length/2)),f=new Float32Array(96);for(let l=0;l<c*2;l+=1)f[l]=Number(s[l])||0;e.uniform4fv(n("uPath"),f),e.uniform1f(n("uPathCount"),c)}function cfSetEffectUniforms(e,o,t){const a=n=>cfUniform(e,o,n);e.uniform1f(a("uEffectArea"),cfAreaIndex[t.effectArea]??0),e.uniform1f(a("uGrainAmount"),t.grainEnabled===!1?0:t.grainAmount/100),e.uniform1f(a("uGrainDistribution"),t.surfaceGrain?1:0),e.uniform1f(a("uGrainScale"),1.6*(.5+t.grainScale/100)),e.uniform1f(a("uGrainSoftness"),t.grainSoftness/100),e.uniform1f(a("uGrainDistortion"),t.grainDistortion/100),e.uniform1f(a("uGrainDrift"),t.grainDrift/100)}function cfSetMaskUniforms(e,o,t,a){const n=f=>cfUniform(e,o,f),r=Math.min(12,t.masks.length),i=new Float32Array(24),s=new Float32Array(48),c=new Float32Array(12);for(let f=0;f<12;f+=1){const l=t.masks[f];if(!l){i.set([.5,.5],f*2),s.set([1,0,1,1],f*4);continue}const v=l.rotation*Math.PI/180;i.set([(l.centerX+1)/2,(1-l.centerY)/2],f*2),s.set([Math.cos(v),Math.sin(v),200/l.width,200/l.height],f*4),c[f]=l.blur/100}e.uniform1i(n("uMaskCount"),r),e.uniform2fv(n("uMaskCenter[0]"),i),e.uniform4fv(n("uMaskAxes[0]"),s),e.uniform1fv(n("uMaskBlur[0]"),c),e.uniform1f(n("uMaskEnabled"),t.masksEnabled?1:0),e.uniform1f(n("uMaskPreview"),a?1:0)}function cfSetFrameUniforms(e,o,t,a){e.uniform1i(cfUniform(e,o,"uFrameShape"),a?cfShapeIndex[t.frameShape]??0:0),e.uniform1f(cfUniform(e,o,"uFrameRadius"),cfClamp01(t.cornerRadius/100)),e.uniform2f(cfUniform(e,o,"uFrameOffset"),a?.offsetX??0,a?.offsetY??0),e.uniform2f(cfUniform(e,o,"uFrameSize"),a?.width??1,a?.height??1)}function cfBeginPass(e,o,t,a){e.bindFramebuffer(e.FRAMEBUFFER,o),e.viewport(0,0,t.width,t.height),e.disable(e.BLEND),e.clearColor(0,0,0,0),e.clear(e.COLOR_BUFFER_BIT),e.useProgram(a.program)}function cfDrawFieldPass(e,o,t,a,n,r,i){const s=o.field,{scale:c,view:f}=i,l=r.composite==="over-backdrop",v=r.background;cfBeginPass(e,t,a,s),e.uniform3f(cfUniform(e,s,"iResolution"),f?f.width*c:a.width,f?f.height*c:a.height,1),e.uniform2f(cfUniform(e,s,"uViewOffset"),f?f.offsetX*c:0,f?f.offsetY*c:0),cfSetFieldUniforms(e,s,n,cfLoopTime(n,r)),cfSetFormUniforms(e,s,n,r.loopProgress),cfSetPointerUniforms(e,s,n,r.pointer,[f?f.width*c:a.width,f?f.height*c:a.height]),cfSetEffectUniforms(e,s,n),cfSetMaskUniforms(e,s,n,r.maskPreview===!0),cfSetFrameUniforms(e,s,n,i.box),e.uniform1f(cfUniform(e,s,"uOpaque"),r.composite==="transparent"?0:1),e.uniform1f(cfUniform(e,s,"uRemoveBackdrop"),l&&!n.lens.enabled?1:0),e.uniform1f(cfUniform(e,s,"uPremultiply"),l?0:1),e.uniform3f(cfUniform(e,s,"uBg"),v[0],v[1],v[2]),e.activeTexture(e.TEXTURE0),e.bindTexture(e.TEXTURE_2D,o.noise),e.uniform1i(cfUniform(e,s,"u_noiseTexture"),0),cfDrawQuad(e,o.quad)}function cfDrawLensPass(e,o,t,a,n,r,i,s){const c=o.lens,f=i.background;cfBeginPass(e,t,a,c),e.activeTexture(e.TEXTURE0),e.bindTexture(e.TEXTURE_2D,n),e.uniform1i(cfUniform(e,c,"u_image"),0),e.uniform4f(cfUniform(e,c,"uViewWindow"),0,0,1,1),e.uniform1f(cfUniform(e,c,"uRemoveBackdrop"),i.composite==="over-backdrop"?1:0),e.uniform3f(cfUniform(e,c,"uBg"),f[0],f[1],f[2]),e.uniform1f(cfUniform(e,c,"u_imageAspectRatio"),a.width/a.height);for(const l of CF_LENS_KEYS)e.uniform1f(cfUniform(e,c,`u_${l}`),r.lens[l]);e.uniform1f(cfUniform(e,c,"u_count"),Math.min(50,Math.round(r.lens.count))),cfSetFrameUniforms(e,c,r,s),cfDrawQuad(e,o.quad)}function cfDrawCopyPass(e,o,t,a,n,r){const i=o.copy;cfBeginPass(e,null,t,i),e.activeTexture(e.TEXTURE0),e.bindTexture(e.TEXTURE_2D,a),e.uniform1i(cfUniform(e,i,"uTexture"),0),cfSetFrameUniforms(e,i,n,r),cfDrawQuad(e,o.quad)}function createCfMotion(e,o={}){const t=e.getContext("webgl2",{alpha:!0,antialias:!1,depth:!1,powerPreference:"high-performance",premultipliedAlpha:!0,preserveDrawingBuffer:o.preserveDrawingBuffer===!0,stencil:!1});if(!t)return null;let a=null,n=null,r=null;const i=cfMaxSize(t),s=()=>(a??(a={copy:cfCreateProgram(t,CF_MOTION_QUAD_VERTEX,CF_MOTION_COPY_FRAGMENT),field:cfCreateProgram(t,CF_MOTION_QUAD_VERTEX,CF_MOTION_FIELD_FRAGMENT),lens:cfCreateProgram(t,CF_MOTION_LENS_VERTEX,CF_MOTION_LENS_FRAGMENT),noise:cfCreateNoiseTexture(t,o.noiseTexture),quad:cfCreateQuad(t)}),a),c=(v,C,A)=>v&&v.width===C&&v.height===A?v:(v&&cfDeleteTarget(t,v),cfCreateTarget(t,C,A));return{dispose:()=>{t.isContextLost()||(a&&(t.deleteProgram(a.copy.program),t.deleteProgram(a.field.program),t.deleteProgram(a.lens.program),t.deleteTexture(a.noise),t.deleteBuffer(a.quad)),n&&cfDeleteTarget(t,n),r&&cfDeleteTarget(t,r)),a=null,n=null,r=null},isLost:()=>t.isContextLost(),maxSize:()=>i,render:(v,C)=>{if(t.isContextLost())return;const A=Math.max(1,Math.round(C.width)),g=Math.max(1,Math.round(C.height));e.width!==A&&(e.width=A),e.height!==g&&(e.height=g);const D=s(),b=Math.min(1,Math.max(.1,C.internalScale??1)),d={height:Math.max(1,Math.round(g*b)),width:Math.max(1,Math.round(A*b))},Q=v.lens.enabled,w=d.width===A&&d.height===g,h=!Q&&w,k=!Q&&C.view?C.view:null,B=k??{height:g,offsetX:0,offsetY:0,width:A};if(h||(n=c(n,d.width,d.height)),cfDrawFieldPass(t,D,h?null:n?.framebuffer??null,d,v,C,{box:h?B:null,scale:b,view:k}),h||!n)return;let F=n.texture;if(Q){if(w||(r=c(r,d.width,d.height)),cfDrawLensPass(t,D,w?null:r?.framebuffer??null,d,F,v,C,w?B:null),w||!r)return;F=r.texture}cfDrawCopyPass(t,D,{height:g,width:A},F,v,B)},reset:()=>{a=null,n=null,r=null},surface:e}}function mountCfMotion(e,o){const t=document.createElement("canvas");t.setAttribute("aria-hidden","true"),t.style.cssText="display:block;position:absolute;max-width:none;pointer-events:none;",e.appendChild(t);const a=createCfMotion(t,{noiseTexture:o.noise});if(!a)return t.remove(),{destroy:()=>{},setPaused:()=>{}};let n=!1,r=!1,i=!1,s=!0,c=typeof document>"u"||document.visibilityState!=="hidden",f=0;const l=Math.max(.5,o.durationSeconds);let v=((o.startSeconds||0)%l+l)%l;const C=typeof o.pace=="number"&&o.pace>0?Math.min(4,o.pace):1;let A=null,g=1,D=1,b=1,d=1,Q=1,w=1,h=0;const k=o.background?"opaque":"transparent",B=o.background??[0,0,0],F=o.params.lens.enabled,W=o.respectReducedMotion&&typeof window.matchMedia=="function"?window.matchMedia("(prefers-reduced-motion: reduce)"):null,y=!!(o.params.pointer&&o.params.pointer.enabled),I={presence:0,x:.5,y:.5},M={presence:0,x:.5,y:.5};let S=!1;const L=u=>{const m=e.getBoundingClientRect(),P=o.aspectRatio>0?o.aspectRatio:m.width/Math.max(1,m.height),p=Math.max(m.width,m.height*P),x=p/P,T=u.clientX>=m.left&&u.clientX<=m.right&&u.clientY>=m.top&&u.clientY<=m.bottom;I.x=Math.min(1,Math.max(0,(u.clientX-m.left-(m.width-p)/2)/p)),I.y=Math.min(1,Math.max(0,(u.clientY-m.top-(m.height-x)/2)/x)),I.presence=T?1:0,S=!0,E()},R=()=>{I.presence=0,S=!0,E()},z=u=>{u.pointerType!=="mouse"&&R()},G=u=>2*Math.round(u/4),N=()=>{if(n||r)return;const u=w/Math.max(1,Q),m=Math.max(1,Math.round(g*u)),P=Math.max(1,Math.round(D*u)),p=Math.max(m,Math.round(b*Q*u)),x=Math.max(P,Math.round(d*Q*u));a.render(o.params,{background:[B[0],B[1],B[2]],composite:k,durationSeconds:l,height:D,internalScale:u,loopProgress:v/l,pointer:y&&M.presence>.001?{presence:M.presence,x:M.x,y:M.y}:void 0,view:F?void 0:{height:x/u,offsetX:G(p-m)/u,offsetY:G(x-P)/u,width:p/u},width:g})},_=()=>!n&&!r&&!i&&c&&s&&!(W&&W.matches),Y=u=>{if(f=0,!_()){A=null;return}if(A!==null){const m=u-A;v=(v+Math.min(m,250)/1e3*C)%l,h=m>34?h+1:Math.max(0,h-1),h>24&&w>.5&&(w=Math.max(.5,w-.125),h=0)}if(y&&(S||M.presence>.001)){const m=A===null?.016666666666666666:(u-A)/1e3;S=cfFollowPointer(M,I,m,o.params.pointer.smoothing)}A=u,N(),f=window.requestAnimationFrame(Y)},E=()=>{f||!_()||(f=window.requestAnimationFrame(Y))},V=()=>{const u=Math.min(window.devicePixelRatio||1,Math.max(.5,o.maxPixelRatio)),m=e.getBoundingClientRect(),P=Math.max(1,m.width),p=Math.max(1,m.height),x=o.aspectRatio>0?o.aspectRatio:P/p,T=Math.max(P,p*x),X=T/x,Z=F?T:P,O=F?X:p;t.style.width=`${Z}px`,t.style.height=`${O}px`,t.style.left=`${(P-Z)/2}px`,t.style.top=`${(p-O)/2}px`;const ee=a.maxSize(),U=Math.min(1,ee/Math.max(T*u,X*u));g=Math.max(1,Math.round(Z*u*U)),D=Math.max(1,Math.round(O*u*U)),b=T*U,d=X*U,Q=u,N()},J=typeof ResizeObserver=="function"?new ResizeObserver(V):null;J?.observe(e);const K=o.pauseOffscreen&&typeof IntersectionObserver=="function"?new IntersectionObserver(u=>{s=u.some(m=>m.isIntersecting),E()}):null;K?.observe(e);const j=()=>{c=document.visibilityState!=="hidden",E()};document.addEventListener("visibilitychange",j),y&&(window.addEventListener("pointermove",L,{passive:!0}),window.addEventListener("pointerdown",L,{passive:!0}),window.addEventListener("pointerup",z,{passive:!0}),window.addEventListener("pointercancel",R,{passive:!0}),document.documentElement.addEventListener("pointerleave",R));const q=()=>{N(),E()};W?.addEventListener?.("change",q);const H=u=>{u.preventDefault(),r=!0},$=()=>{r=!1,a.reset(),N(),E()};if(t.addEventListener("webglcontextlost",H),t.addEventListener("webglcontextrestored",$),getComputedStyle(e).position==="absolute"){const u=e.offsetParent;(!u||u===document.documentElement||u===document.body)&&getComputedStyle(document.body).position==="static"&&(console.warn("Wayglim Prism Flow: no positioned parent found (add position: relative to the hero section), so it renders as a block with the studio aspect ratio."),e.style.position="relative",e.style.top="",e.style.left="",e.style.width="100%",e.style.height="auto",e.style.aspectRatio=String(o.aspectRatio>0?o.aspectRatio:16/9))}return e.getBoundingClientRect().height<1&&typeof console<"u"&&console.warn("Wayglim Prism Flow: the container has no height. Give it a height, or place it inside a positioned (position: relative) section with a height."),V(),E(),{destroy:()=>{n=!0,f&&window.cancelAnimationFrame(f),J?.disconnect(),K?.disconnect(),document.removeEventListener("visibilitychange",j),window.removeEventListener("pointermove",L),window.removeEventListener("pointerdown",L),window.removeEventListener("pointerup",z),window.removeEventListener("pointercancel",R),document.documentElement.removeEventListener("pointerleave",R),W?.removeEventListener?.("change",q),t.removeEventListener("webglcontextlost",H),t.removeEventListener("webglcontextrestored",$),a.dispose(),t.remove()},setPaused:u=>{i=u,u||E()}}}
-return mountCfMotion;
-})();
+}`;function x(L,ce){if(L===null)throw new Error(`Wayglim Motion could not create ${ce}.`);return L}function S(L,ce,G){const ue=x(L.createShader(ce),"a shader");if(L.shaderSource(ue,G),L.compileShader(ue),!L.getShaderParameter(ue,L.COMPILE_STATUS)&&!L.isContextLost()){const se=L.getShaderInfoLog(ue)??"unknown error";throw L.deleteShader(ue),new Error(`Wayglim Motion shader failed to compile: ${se}`)}return ue}function C(L,ce,G){const ue=S(L,L.VERTEX_SHADER,ce),se=S(L,L.FRAGMENT_SHADER,G),pe=x(L.createProgram(),"a shader program");if(L.attachShader(pe,ue),L.attachShader(pe,se),L.bindAttribLocation(pe,0,"aPosition"),L.linkProgram(pe),L.deleteShader(ue),L.deleteShader(se),!L.getProgramParameter(pe,L.LINK_STATUS)&&!L.isContextLost()){const Te=L.getProgramInfoLog(pe)??"unknown error";throw L.deleteProgram(pe),new Error(`Wayglim Motion program failed to link: ${Te}`)}return{program:pe,uniforms:new Map}}function _(L,ce,G){return ce.uniforms.has(G)||ce.uniforms.set(G,L.getUniformLocation(ce.program,G)),ce.uniforms.get(G)??null}function M(L){const ce=x(L.createBuffer(),"a quad buffer");return L.bindBuffer(L.ARRAY_BUFFER,ce),L.bufferData(L.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),L.STATIC_DRAW),ce}function E(L,ce){L.bindBuffer(L.ARRAY_BUFFER,ce),L.enableVertexAttribArray(0),L.vertexAttribPointer(0,2,L.FLOAT,!1,0,0),L.drawArrays(L.TRIANGLES,0,3)}function B(L){const ce=L.getParameter(L.MAX_VIEWPORT_DIMS),G=Number(L.getParameter(L.MAX_RENDERBUFFER_SIZE))||4096,ue=ce?Math.min(ce[0]??G,ce[1]??G):G;return Math.max(1,Math.min(G,ue))}function A(L,ce,G){const ue=x(L.createTexture(),"a render texture");L.bindTexture(L.TEXTURE_2D,ue),L.texStorage2D(L.TEXTURE_2D,1,L.RGBA8,ce,G),L.texParameteri(L.TEXTURE_2D,L.TEXTURE_MIN_FILTER,L.LINEAR),L.texParameteri(L.TEXTURE_2D,L.TEXTURE_MAG_FILTER,L.LINEAR),L.texParameteri(L.TEXTURE_2D,L.TEXTURE_WRAP_S,L.MIRRORED_REPEAT),L.texParameteri(L.TEXTURE_2D,L.TEXTURE_WRAP_T,L.MIRRORED_REPEAT);const se=x(L.createFramebuffer(),"a framebuffer");return L.bindFramebuffer(L.FRAMEBUFFER,se),L.framebufferTexture2D(L.FRAMEBUFFER,L.COLOR_ATTACHMENT0,L.TEXTURE_2D,ue,0),L.bindFramebuffer(L.FRAMEBUFFER,null),{framebuffer:se,height:G,texture:ue,width:ce}}function D(L,ce){L.deleteFramebuffer(ce.framebuffer),L.deleteTexture(ce.texture)}const N=128;function j(L){const ce=N,G=new Uint8Array(ce*ce);if(!L){let se=2166136261;for(let pe=0;pe<G.length;pe+=1)se^=se<<13,se^=se>>>17,se^=se<<5,G[pe]=se&255;return G}const ue=atob(L);if(ue.length<ce*ce)return console.warn("Wayglim Prism Flow: the grain noise texture is incomplete."),G.fill(128),G;for(let se=0;se<ce;se+=1)for(let pe=0;pe<ce;pe+=1)G[se*ce+pe]=ue.charCodeAt((ce-1-se)*ce+pe);return G}function K(L,ce){const G=j(ce),ue=x(L.createTexture(),"the noise texture");L.bindTexture(L.TEXTURE_2D,ue);const se=x(L.createBuffer(),"the noise upload buffer");return L.bindBuffer(L.PIXEL_UNPACK_BUFFER,se),L.bufferData(L.PIXEL_UNPACK_BUFFER,G,L.STATIC_DRAW),L.texStorage2D(L.TEXTURE_2D,1,L.R8,N,N),L.pixelStorei(L.UNPACK_ALIGNMENT,1),L.texSubImage2D(L.TEXTURE_2D,0,0,0,N,N,L.RED,L.UNSIGNED_BYTE,0),L.pixelStorei(L.UNPACK_ALIGNMENT,4),L.bindBuffer(L.PIXEL_UNPACK_BUFFER,null),L.deleteBuffer(se),L.texParameteri(L.TEXTURE_2D,L.TEXTURE_MIN_FILTER,L.NEAREST),L.texParameteri(L.TEXTURE_2D,L.TEXTURE_MAG_FILTER,L.NEAREST),L.texParameteri(L.TEXTURE_2D,L.TEXTURE_WRAP_S,L.REPEAT),L.texParameteri(L.TEXTURE_2D,L.TEXTURE_WRAP_T,L.REPEAT),ue}const Q=20*Math.PI,q=60,re={central:{glowSpreadScale:1,tilt:0,wave1AmpScale:1,wave1FreqScale:1,waveHeightScale:1,yShift:0,zoom:1},diagonal:{glowSpreadScale:1,tilt:.34,wave1AmpScale:1,wave1FreqScale:1,waveHeightScale:1,yShift:0,zoom:1},edge:{glowSpreadScale:.9,tilt:0,wave1AmpScale:1,wave1FreqScale:1,waveHeightScale:.5,yShift:.62,zoom:.92},halo:{glowSpreadScale:.85,tilt:0,wave1AmpScale:1.2,wave1FreqScale:1.3,waveHeightScale:1.7,yShift:0,zoom:1.55},ripple:{glowSpreadScale:1,tilt:0,wave1AmpScale:1.6,wave1FreqScale:2.2,waveHeightScale:.85,yShift:0,zoom:1}},ne={arch:2,cradle:5,drape:4,line:0,scurve:3,valley:1},P={all:0,bands:3,core:1,glow:2,veil:4},F={circle:2,rect:0,rounded:1},I={flow:0,path:4,ring:1,square:3,triangle:2},ee={aurora:{amp:[.78,1.02,1.08],amp2:[0,0,0],base:[.78,1.02,1.08],chroma:1,phase:[2.1,1.05,0]},dusk:{amp:[.58,.34,.44],amp2:[0,0,0],base:[.72,.56,.56],chroma:.95,phase:[0,1,2.7]},ice:{amp:[.35,.55,.75],amp2:[0,0,0],base:[.78,.95,1.1],chroma:.9,phase:[2.4,2,1.5]},mono:{amp:[1,1,1],amp2:[0,0,0],base:[1,1,1],chroma:0,phase:[0,1,2]},porcelain:{amp:[.31,.24,.05],amp2:[0,0,0],base:[.93,.98,1.05],chroma:1,phase:[Math.PI/2,Math.PI/2,Math.PI*1.5]},prism:{amp:[1,1,1],amp2:[0,0,0],base:[1,1,1],chroma:1,phase:[0,1,2]},sunset:{amp:[1.08,.96,.82],amp2:[0,0,0],base:[1.08,.96,.82],chroma:1,phase:[0,1.05,2.35]}},z=["angle","bias","dispersion","dispersionColor","dispersionShift","focusCenter","focusEdges","grainMixer","grainOverlay","imageX","imageY","lensBulge","lensCircle","noise","noiseFrequency","noiseOffset","perspective","spread","swirl"];function me(L){return Math.min(1,Math.max(0,L))}function ve(L){const ce=[0,0,0],G=[0,0,0],ue=[0,0,0],se=[0,0,0];for(let pe=0;pe<3;pe+=1){const[Te,Pe,Re,_e]=L.map(Rt=>(Rt[pe]??0)*2),Oe=((Te??0)-(Re??0))/2,qe=((Pe??0)-(_e??0))/2;ce[pe]=Math.hypot(Oe,qe),G[pe]=((Te??0)-(Pe??0)+(Re??0)-(_e??0))/4,ue[pe]=((Te??0)+(Pe??0)+(Re??0)+(_e??0))/4,se[pe]=Math.atan2(-qe,Oe)}return{amp:ce,amp2:G,base:ue,chroma:1,phase:se}}const H=15;function ae(L,ce){const G=Math.min(900,Math.max(40,250*2**((60-Math.min(100,Math.max(0,L)))/25))),ue=Number.isFinite(ce)&&ce>0?ce:q;return Math.min(200,Math.max(1,Math.round(ue*H/G)))}function X(L,ce){const G=(ce.loopProgress%1+1)%1,ue=ae(L.speed,ce.durationSeconds);return(G+me(L.phase/100))*ue%1*Q}function ie(L,ce,G,ue){const se=_e=>_(L,ce,_e),pe=re[G.mode]??re.central,Te=G.spectrum==="custom"?ve(G.customColors):ee[G.spectrum]??ee.prism,Pe=me(G.softness/100);L.uniform1f(se("iTime"),ue),L.uniform1f(se("uTimeScale"),1),L.uniform1f(se("uWaveSpeed"),.5);const Re=G.form&&G.form!=="flow"&&G.form!=="path"?.55:1;L.uniform1f(se("uWaveHeight"),G.wobble/21*pe.waveHeightScale*Re),L.uniform1f(se("uWave1Freq"),3*pe.wave1FreqScale),L.uniform1f(se("uWave1Amp"),G.secondaryMotion/100*.10526*pe.wave1AmpScale),L.uniform1f(se("uWave2Freq"),.4),L.uniform1f(se("uWave2Amp"),-(G.refraction/80)*.26667),L.uniform1f(se("uWave3FreqX"),-.7),L.uniform1f(se("uWave3FreqZ"),-.7),L.uniform1f(se("uWave3Amp"),G.refraction/80*.26667),L.uniform1f(se("uChannelSplit"),G.chromaSplit/100*.12),L.uniform1f(se("uFoldingOffset"),20),L.uniform1f(se("uStepBase"),.104+Pe*.014),L.uniform1f(se("uPatternSoft"),Pe),L.uniform1f(se("uGlowIntensity"),G.glow/72*.011*(1+.3*(Pe-.44))),L.uniform1f(se("uGlowSpread"),4*2**((36-G.height)/24)*pe.glowSpreadScale),L.uniform1f(se("uZoom"),pe.zoom),L.uniform1f(se("uYShift"),(50-G.position)/100*1.6+pe.yShift),L.uniform1f(se("uTiltX"),(G.bend-50)/50*.45+pe.tilt),L.uniform1f(se("uCurveForm"),ne[G.curve]??0),L.uniform1f(se("uCurveAmp"),G.form==="path"?0:me(G.curveDepth/100)**1.2*2.4),L.uniform1f(se("uShading"),me(G.shading/100)),L.uniform1f(se("uPaletteFreq"),G.spread/58*3),L.uniform3f(se("uPalettePhase"),Te.phase[0],Te.phase[1],Te.phase[2]),L.uniform3f(se("uPaletteBase"),Te.base[0],Te.base[1],Te.base[2]),L.uniform3f(se("uPaletteAmp"),Te.amp[0],Te.amp[1],Te.amp[2]),L.uniform3f(se("uPalette2Amp"),Te.amp2[0],Te.amp2[1],Te.amp2[2]),L.uniform1f(se("uChroma"),Te.chroma),L.uniform1f(se("uPaletteShift"),(G.lightTravel-52)/100*Math.PI*2),L.uniform1f(se("uSaturationX"),.55+me(G.saturation/88)*.45),L.uniform2f(se("uColorBalance"),G.balanceX,G.balanceY),L.uniform1f(se("uEdgeFade"),(G.inset/40)**1.6*.25)}function ke(L,ce,G,ue,se){const pe=_e=>_(L,ce,_e),Te=G.pointer,Pe=Te&&Te.enabled&&ue&&ue.presence>.001?ue:null;if(L.uniform3f(pe("uPointer"),Pe?Pe.x*se[0]:0,Pe?(1-Pe.y)*se[1]:0,Pe?me(Pe.presence):0),!Pe)return;const Re=Math.max(-100,Math.min(100,Te.pull))/100;L.uniform1f(pe("uPointerReach"),.04+me(Te.reach/100)*.56),L.uniform1f(pe("uPointerPull"),Re*(Re>0?1.2:.75)),L.uniform1f(pe("uPointerColor"),me(Te.color/100)*Math.PI),L.uniform1f(pe("uPointerGrain"),G.grainEnabled===!1?0:me(Te.grain/100)*.6),L.uniform1f(pe("uPointerGlow"),me(Te.glow/100)*1.4)}function le(L,ce,G,ue){const se=Math.max(0,Math.min(.25,G)),pe=1-Math.exp(-se/(.02+me(ue/100)**1.5*.5)),Te=1-Math.exp(-se/.18);L.presence<.01&&ce.presence>0&&(L.x=ce.x,L.y=ce.y);const Pe=ce.x-L.x,Re=ce.y-L.y,_e=ce.presence-L.presence;return L.x+=Pe*pe,L.y+=Re*pe,L.presence+=_e*Te,Math.abs(_e)<.002&&(L.presence=ce.presence),Math.abs(Pe)+Math.abs(Re)>5e-4||Math.abs(_e)>.002}function Ae(L,ce,G,ue){const se=Oe=>_(L,ce,Oe),pe=(ue%1+1)%1,Te=Math.round(G.formSpin)*pe;L.uniform1f(se("uForm"),I[G.form]??0),L.uniform1f(se("uFormSize"),.2+me(G.formSize/100)*.9),L.uniform1f(se("uFormRound"),me(G.formRound/100)),L.uniform1f(se("uFormAngle"),G.form==="path"?0:G.formRotate/180*Math.PI+Te*Math.PI*2);const Pe=G.form==="path"&&G.path?G.path:[],Re=Math.min(48,Math.floor(Pe.length/2)),_e=new Float32Array(96);for(let Oe=0;Oe<Re*2;Oe+=1)_e[Oe]=Number(Pe[Oe])||0;L.uniform4fv(se("uPath"),_e),L.uniform1f(se("uPathCount"),Re)}function Ee(L,ce,G){const ue=se=>_(L,ce,se);L.uniform1f(ue("uEffectArea"),P[G.effectArea]??0),L.uniform1f(ue("uGrainAmount"),G.grainEnabled===!1?0:G.grainAmount/100),L.uniform1f(ue("uGrainDistribution"),G.surfaceGrain?1:0),L.uniform1f(ue("uGrainScale"),1.6*(.5+G.grainScale/100)),L.uniform1f(ue("uGrainSoftness"),G.grainSoftness/100),L.uniform1f(ue("uGrainDistortion"),G.grainDistortion/100),L.uniform1f(ue("uGrainDrift"),G.grainDrift/100)}function Be(L,ce,G,ue){const se=_e=>_(L,ce,_e),pe=Math.min(12,G.masks.length),Te=new Float32Array(24),Pe=new Float32Array(48),Re=new Float32Array(12);for(let _e=0;_e<12;_e+=1){const Oe=G.masks[_e];if(!Oe){Te.set([.5,.5],_e*2),Pe.set([1,0,1,1],_e*4);continue}const qe=Oe.rotation*Math.PI/180;Te.set([(Oe.centerX+1)/2,(1-Oe.centerY)/2],_e*2),Pe.set([Math.cos(qe),Math.sin(qe),200/Oe.width,200/Oe.height],_e*4),Re[_e]=Oe.blur/100}L.uniform1i(se("uMaskCount"),pe),L.uniform2fv(se("uMaskCenter[0]"),Te),L.uniform4fv(se("uMaskAxes[0]"),Pe),L.uniform1fv(se("uMaskBlur[0]"),Re),L.uniform1f(se("uMaskEnabled"),G.masksEnabled?1:0),L.uniform1f(se("uMaskPreview"),ue?1:0)}function he(L,ce,G,ue){L.uniform1i(_(L,ce,"uFrameShape"),ue?F[G.frameShape]??0:0),L.uniform1f(_(L,ce,"uFrameRadius"),me(G.cornerRadius/100)),L.uniform2f(_(L,ce,"uFrameOffset"),ue?.offsetX??0,ue?.offsetY??0),L.uniform2f(_(L,ce,"uFrameSize"),ue?.width??1,ue?.height??1)}function be(L,ce,G,ue){L.bindFramebuffer(L.FRAMEBUFFER,ce),L.viewport(0,0,G.width,G.height),L.disable(L.BLEND),L.clearColor(0,0,0,0),L.clear(L.COLOR_BUFFER_BIT),L.useProgram(ue.program)}function ye(L,ce,G,ue,se,pe,Te){const Pe=ce.field,{scale:Re,view:_e}=Te,Oe=pe.composite==="over-backdrop",qe=pe.background;be(L,G,ue,Pe),L.uniform3f(_(L,Pe,"iResolution"),_e?_e.width*Re:ue.width,_e?_e.height*Re:ue.height,1),L.uniform2f(_(L,Pe,"uViewOffset"),_e?_e.offsetX*Re:0,_e?_e.offsetY*Re:0),ie(L,Pe,se,X(se,pe)),Ae(L,Pe,se,pe.loopProgress),ke(L,Pe,se,pe.pointer,[_e?_e.width*Re:ue.width,_e?_e.height*Re:ue.height]),Ee(L,Pe,se),Be(L,Pe,se,pe.maskPreview===!0),he(L,Pe,se,Te.box),L.uniform1f(_(L,Pe,"uOpaque"),pe.composite==="transparent"?0:1),L.uniform1f(_(L,Pe,"uRemoveBackdrop"),Oe&&!se.lens.enabled?1:0),L.uniform1f(_(L,Pe,"uPremultiply"),Oe?0:1),L.uniform3f(_(L,Pe,"uBg"),qe[0],qe[1],qe[2]),L.activeTexture(L.TEXTURE0),L.bindTexture(L.TEXTURE_2D,ce.noise),L.uniform1i(_(L,Pe,"u_noiseTexture"),0),E(L,ce.quad)}function xe(L,ce,G,ue,se,pe,Te,Pe){const Re=ce.lens,_e=Te.background;be(L,G,ue,Re),L.activeTexture(L.TEXTURE0),L.bindTexture(L.TEXTURE_2D,se),L.uniform1i(_(L,Re,"u_image"),0),L.uniform4f(_(L,Re,"uViewWindow"),0,0,1,1),L.uniform1f(_(L,Re,"uRemoveBackdrop"),Te.composite==="over-backdrop"?1:0),L.uniform3f(_(L,Re,"uBg"),_e[0],_e[1],_e[2]),L.uniform1f(_(L,Re,"u_imageAspectRatio"),ue.width/ue.height);for(const Oe of z)L.uniform1f(_(L,Re,`u_${Oe}`),pe.lens[Oe]);L.uniform1f(_(L,Re,"u_count"),Math.min(50,Math.round(pe.lens.count))),he(L,Re,pe,Pe),E(L,ce.quad)}function Me(L,ce,G,ue,se,pe){const Te=ce.copy;be(L,null,G,Te),L.activeTexture(L.TEXTURE0),L.bindTexture(L.TEXTURE_2D,ue),L.uniform1i(_(L,Te,"uTexture"),0),he(L,Te,se,pe),E(L,ce.quad)}function W(L,ce={}){const G=L.getContext("webgl2",{alpha:!0,antialias:!1,depth:!1,powerPreference:"high-performance",premultipliedAlpha:!0,preserveDrawingBuffer:ce.preserveDrawingBuffer===!0,stencil:!1});if(!G)return null;let ue=null,se=null,pe=null;const Te=B(G),Pe=()=>(ue??(ue={copy:C(G,n,k),field:C(G,n,p),lens:C(G,v,b),noise:K(G,ce.noiseTexture),quad:M(G)}),ue),Re=(_e,Oe,qe)=>_e&&_e.width===Oe&&_e.height===qe?_e:(_e&&D(G,_e),A(G,Oe,qe));return{dispose:()=>{G.isContextLost()||(ue&&(G.deleteProgram(ue.copy.program),G.deleteProgram(ue.field.program),G.deleteProgram(ue.lens.program),G.deleteTexture(ue.noise),G.deleteBuffer(ue.quad)),se&&D(G,se),pe&&D(G,pe)),ue=null,se=null,pe=null},isLost:()=>G.isContextLost(),maxSize:()=>Te,render:(_e,Oe)=>{if(G.isContextLost())return;const qe=Math.max(1,Math.round(Oe.width)),Rt=Math.max(1,Math.round(Oe.height));L.width!==qe&&(L.width=qe),L.height!==Rt&&(L.height=Rt);const Je=Pe(),Pt=Math.min(1,Math.max(.1,Oe.internalScale??1)),at={height:Math.max(1,Math.round(Rt*Pt)),width:Math.max(1,Math.round(qe*Pt))},Mt=_e.lens.enabled,wt=at.width===qe&&at.height===Rt,ua=!Mt&&wt,pa=!Mt&&Oe.view?Oe.view:null,Ve=pa??{height:Rt,offsetX:0,offsetY:0,width:qe};if(ua||(se=Re(se,at.width,at.height)),ye(G,Je,ua?null:se?.framebuffer??null,at,_e,Oe,{box:ua?Ve:null,scale:Pt,view:pa}),ua||!se)return;let va=se.texture;if(Mt){if(wt||(pe=Re(pe,at.width,at.height)),xe(G,Je,wt?null:pe?.framebuffer??null,at,va,_e,Oe,wt?Ve:null),wt||!pe)return;va=pe.texture}Me(G,Je,{height:Rt,width:qe},va,_e,Ve)},reset:()=>{ue=null,se=null,pe=null},surface:L}}function Ke(L,ce){const G=document.createElement("canvas");G.setAttribute("aria-hidden","true"),G.style.cssText="display:block;position:absolute;max-width:none;pointer-events:none;",L.appendChild(G);const ue=W(G,{noiseTexture:ce.noise});if(!ue)return G.remove(),{destroy:()=>{},setPaused:()=>{}};let se=!1,pe=!1,Te=!1,Pe=!0,Re=typeof document>"u"||document.visibilityState!=="hidden",_e=0;const Oe=Math.max(.5,ce.durationSeconds);let qe=((ce.startSeconds||0)%Oe+Oe)%Oe;const Rt=typeof ce.pace=="number"&&ce.pace>0?Math.min(4,ce.pace):1;let Je=null,Pt=1,at=1,Mt=1,wt=1,ua=1,pa=1,Ve=0;const va=ce.background?"opaque":"transparent",ha=ce.background??[0,0,0],ia=ce.params.lens.enabled,Ht=ce.respectReducedMotion&&typeof window.matchMedia=="function"?window.matchMedia("(prefers-reduced-motion: reduce)"):null,He=!!(ce.params.pointer&&ce.params.pointer.enabled),pt={presence:0,x:.5,y:.5},St={presence:0,x:.5,y:.5};let qt=!1;const Ge=ze=>{const lt=L.getBoundingClientRect(),ta=ce.aspectRatio>0?ce.aspectRatio:lt.width/Math.max(1,lt.height),Tt=Math.max(lt.width,lt.height*ta),Lt=Tt/ta,Bt=ze.clientX>=lt.left&&ze.clientX<=lt.right&&ze.clientY>=lt.top&&ze.clientY<=lt.bottom;pt.x=Math.min(1,Math.max(0,(ze.clientX-lt.left-(lt.width-Tt)/2)/Tt)),pt.y=Math.min(1,Math.max(0,(ze.clientY-lt.top-(lt.height-Lt)/2)/Lt)),pt.presence=Bt?1:0,qt=!0,ht()},Le=()=>{pt.presence=0,qt=!0,ht()},et=ze=>{ze.pointerType!=="mouse"&&Le()},Ce=ze=>2*Math.round(ze/4),Ie=()=>{if(se||pe)return;const ze=pa/Math.max(1,ua),lt=Math.max(1,Math.round(Pt*ze)),ta=Math.max(1,Math.round(at*ze)),Tt=Math.max(lt,Math.round(Mt*ua*ze)),Lt=Math.max(ta,Math.round(wt*ua*ze));ue.render(ce.params,{background:[ha[0],ha[1],ha[2]],composite:va,durationSeconds:Oe,height:at,internalScale:ze,loopProgress:qe/Oe,pointer:He&&St.presence>.001?{presence:St.presence,x:St.x,y:St.y}:void 0,view:ia?void 0:{height:Lt/ze,offsetX:Ce(Tt-lt)/ze,offsetY:Ce(Lt-ta)/ze,width:Tt/ze},width:Pt})},Fe=()=>!se&&!pe&&!Te&&Re&&Pe&&!(Ht&&Ht.matches),Xe=ze=>{if(_e=0,!Fe()){Je=null;return}if(Je!==null){const lt=ze-Je;qe=(qe+Math.min(lt,250)/1e3*Rt)%Oe,Ve=lt>34?Ve+1:Math.max(0,Ve-1),Ve>24&&pa>.5&&(pa=Math.max(.5,pa-.125),Ve=0)}if(He&&(qt||St.presence>.001)){const lt=Je===null?.016666666666666666:(ze-Je)/1e3;qt=le(St,pt,lt,ce.params.pointer.smoothing)}Je=ze,Ie(),_e=window.requestAnimationFrame(Xe)},ht=()=>{_e||!Fe()||(_e=window.requestAnimationFrame(Xe))},it=()=>{const ze=Math.min(window.devicePixelRatio||1,Math.max(.5,ce.maxPixelRatio)),lt=L.getBoundingClientRect(),ta=Math.max(1,lt.width),Tt=Math.max(1,lt.height),Lt=ce.aspectRatio>0?ce.aspectRatio:ta/Tt,Bt=Math.max(ta,Tt*Lt),Fa=Bt/Lt,pn=ia?Bt:ta,Wt=ia?Fa:Tt;G.style.width=`${pn}px`,G.style.height=`${Wt}px`,G.style.left=`${(ta-pn)/2}px`,G.style.top=`${(Tt-Wt)/2}px`;const ut=ue.maxSize(),za=Math.min(1,ut/Math.max(Bt*ze,Fa*ze));Pt=Math.max(1,Math.round(pn*ze*za)),at=Math.max(1,Math.round(Wt*ze*za)),Mt=Bt*za,wt=Fa*za,ua=ze,Ie()},Gt=typeof ResizeObserver=="function"?new ResizeObserver(it):null;Gt?.observe(L);const Ut=ce.pauseOffscreen&&typeof IntersectionObserver=="function"?new IntersectionObserver(ze=>{Pe=ze.some(lt=>lt.isIntersecting),ht()}):null;Ut?.observe(L);const nt=()=>{Re=document.visibilityState!=="hidden",ht()};document.addEventListener("visibilitychange",nt),He&&(window.addEventListener("pointermove",Ge,{passive:!0}),window.addEventListener("pointerdown",Ge,{passive:!0}),window.addEventListener("pointerup",et,{passive:!0}),window.addEventListener("pointercancel",Le,{passive:!0}),document.documentElement.addEventListener("pointerleave",Le));const st=()=>{Ie(),ht()};Ht?.addEventListener?.("change",st);const gt=ze=>{ze.preventDefault(),pe=!0},Oa=()=>{pe=!1,ue.reset(),Ie(),ht()};if(G.addEventListener("webglcontextlost",gt),G.addEventListener("webglcontextrestored",Oa),getComputedStyle(L).position==="absolute"){const ze=L.offsetParent;(!ze||ze===document.documentElement||ze===document.body)&&getComputedStyle(document.body).position==="static"&&(console.warn("Wayglim Prism Flow: no positioned parent found (add position: relative to the hero section), so it renders as a block with the studio aspect ratio."),L.style.position="relative",L.style.top="",L.style.left="",L.style.width="100%",L.style.height="auto",L.style.aspectRatio=String(ce.aspectRatio>0?ce.aspectRatio:16/9))}return L.getBoundingClientRect().height<1&&typeof console<"u"&&console.warn("Wayglim Prism Flow: the container has no height. Give it a height, or place it inside a positioned (position: relative) section with a height."),it(),ht(),{destroy:()=>{se=!0,_e&&window.cancelAnimationFrame(_e),Gt?.disconnect(),Ut?.disconnect(),document.removeEventListener("visibilitychange",nt),window.removeEventListener("pointermove",Ge),window.removeEventListener("pointerdown",Ge),window.removeEventListener("pointerup",et),window.removeEventListener("pointercancel",Le),document.documentElement.removeEventListener("pointerleave",Le),Ht?.removeEventListener?.("change",st),G.removeEventListener("webglcontextlost",gt),G.removeEventListener("webglcontextrestored",Oa),ue.dispose(),G.remove()},setPaused:ze=>{Te=ze,ze||ht()}}}return Ke})();
+
+/**
+ * A backgrounds-only WebGL ribbon. It fills its positioned parent and never
+ * captures pointer events, so it can sit behind a page or a product stage.
+ */
+export default function WayglimBackground({
+  className,
+  style,
+  layout = "fill",
+  paused = false,
+  label,
+}) {
+  const rootRef = useRef(null);
+  const playerRef = useRef(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const player = mountWayglim(root, WAYGLIM_SETTINGS);
+    playerRef.current = player;
+    return () => {
+      player.destroy();
+      playerRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    playerRef.current?.setPaused(paused);
+  }, [paused]);
+
+  const layoutStyle =
+    layout === "block"
+      ? {
+          position: "relative",
+          width: "100%",
+          aspectRatio: String(WAYGLIM_ASPECT),
+        }
+      : {
+          position: "absolute",
+          top: 0,
+          left: 0,
+          width: "100%",
+          height: "100%",
+        };
+
+  return (
+    <div
+      ref={rootRef}
+      className={className}
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      data-wayglim=""
+      style={{
+        ...layoutStyle,
+        overflow: "hidden",
+        pointerEvents: "none",
+        backgroundColor: WAYGLIM_BACKGROUND,
+        ...style,
+      }}
+    />
+  );
+}

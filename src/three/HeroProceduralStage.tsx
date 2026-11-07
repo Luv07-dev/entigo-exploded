@@ -216,10 +216,11 @@ export default function HeroProceduralStage({
         cameraPosition={[start.x, start.y, start.z]}
         fov={HERO_FOV}
         loadingLabel="Assembling the drive"
-        // The hero stands in the page's black, with no floor plate and no
-        // contact shadow: the stage's ground is a wide plane, and its edge reads
-        // as a rectangle behind the drive. The model is lit from the
-        // environment, so it still has an edge without one.
+        // The 3D stage keeps its ground off: a wide three.js plane ends in a
+        // rectangle behind the drive. The page paints the CSS plinth and the
+        // light pool behind the canvas instead, so there is a floor without a
+        // visible plane edge. The model is lit from the environment, so it
+        // still has an edge without a contact shadow.
         ground={false}
         shadowResolution={128}
         onReady={onReady}

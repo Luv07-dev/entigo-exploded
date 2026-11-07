@@ -222,11 +222,11 @@
     /*
      * The parts strip is not a transition and has no start or end, so killing
      * it would leave the row of part names looking broken rather than calm.
-     * It keeps moving, at 120s for a full loop instead of 45s. Declared here
+     * It keeps moving, at 150s for a full loop instead of 90s. Declared here
      * (same layer, later in source) so it wins over the blanket rule above.
      */
     .marquee-track {
-      animation-duration: 120s !important;
+      animation-duration: 150s !important;
       animation-iteration-count: infinite !important;
     }
 
@@ -1057,32 +1057,75 @@
 }
 
 /*
- * The Wayglim ribbon behind the opening hero.
+ * The hero's grounding.
  *
- * The studio export is brighter than a product page wants to be. It sits over
- * the black ground at just over half strength and is screened rather than
- * pasted, so its near-black plate disappears and only the coloured sheet is
- * left. A scrim protects the headline on the left and the phone on the right;
- * on a phone the copy is below the model, so the scrim turns with it.
+ * The shader is the room; this layer only carries the bottom of the stage into
+ * black. There is no backdrop plate, contact shadow, ring, plinth or chrome
+ * behind the model.
+ */
+.hero-rig {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/*
+ * The bottom of the set dissolves into the page. It is painted above the set
+ * but below the canvas, so the room and the shader fade without fading the
+ * device itself. No hard edge, no ring.
+ */
+.hero-rig::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 12%;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0%,
+    rgba(0, 0, 0, 0.28) 46%,
+    rgba(0, 0, 0, 0.78) 82%,
+    #000 100%
+  );
+}
+
+
+/*
+ * The opening ribbon.
  *
- * The whole layer is masked away before the story steps begin. That is what
- * keeps the animation a backdrop for the first screen instead of a tall,
- * cropped canvas following the visitor through three more sections, and it
- * leaves no hard edge where the artwork stops.
+ * Wayglim is a full-viewport shader behind the hero only. It is painted behind
+ * the hero section, faded out before the story steps begin, and screens over
+ * black so its light never lifts the page's blacks. The scrim is separate from
+ * the shader: it protects the copy without changing the ribbon itself.
  */
 .wayglim-hero-wrap {
   position: absolute;
   inset: 0 0 auto;
+  z-index: 0;
   height: 100svh;
   overflow: hidden;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 56%, transparent 100%);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 56%,
+    transparent 100%
+  );
   mask-image: linear-gradient(to bottom, #000 0%, #000 56%, transparent 100%);
 }
 
 .wayglim-hero-canvas {
   opacity: 0.58;
   mix-blend-mode: screen;
+  /*
+   * The ribbon's tail runs back along the left edge, where the phone's light
+   * does not reach it: on a phone that reads as a stray dark arc floating
+   * beside the device. Fade that edge out instead of drawing it.
+   */
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, transparent 8%, #000 18%);
+  mask-image: linear-gradient(to right, transparent 0%, transparent 8%, #000 18%);
 }
 
 .wayglim-hero-scrim {
@@ -1098,7 +1141,7 @@
       rgba(0, 0, 0, 0.42) 100%
     ),
     radial-gradient(
-      ellipse 120% 90% at 54% 42%,
+      120% 90% at 54% 42%,
       rgba(0, 0, 0, 0) 18%,
       rgba(0, 0, 0, 0.16) 58%,
       rgba(0, 0, 0, 0.66) 100%
@@ -1306,7 +1349,7 @@
 .marquee-track {
   display: flex;
   width: max-content;
-  animation: marquee 45s linear infinite;
+  animation: marquee 90s linear infinite;
   will-change: transform;
 }
 

@@ -141,7 +141,6 @@ export function CardStill({ device, label }: { device: Device; label: string }) 
         ) : capture && granted ? (
           <CardStage
             device={device}
-            hovered={false}
             reduced={false}
             capture={capture}
             className="canvas-frame canvas-frame-plain"

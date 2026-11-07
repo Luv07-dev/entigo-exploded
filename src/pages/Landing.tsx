@@ -88,11 +88,11 @@ const HERO_REEL = [
 ] as const;
 
 /**
- * How long the hero holds one phone before the other takes its place. Twenty
- * seconds leaves enough time to read the copy and watch a turn before the
- * switch, rather than swapping mid-look.
+ * How long the hero holds one phone before the other takes its place. Thirty
+ * seconds is one complete, unhurried revolution at the shared idle speed; the
+ * copy gets read and the phone gets all the way around before it changes.
  */
-const HERO_ROTATE_MS = 20_000;
+const HERO_ROTATE_MS = 30_000;
 
 interface HeroStory {
   /** The main button, named for the object on screen. */
@@ -281,6 +281,7 @@ function heroStory(device: Device): HeroStory {
     headset: "headset",
     smartwatch: "watch",
     phone: "phone",
+    laptop: "laptop",
   };
 
   return {
@@ -308,7 +309,7 @@ function heroStory(device: Device): HeroStory {
 }
 
 /**
- * The device on the hero, changed every twenty seconds while the page is at
+ * The device on the hero, changed every thirty seconds while the page is at
  * the top — but not once you have begun scrolling.
  *
  * The hero is a scroll-driven teardown with words beside it. Swapping the
@@ -377,6 +378,17 @@ function shapeExplode(progress: number): number {
   return 0.66 + smoothstep(0.74, 0.96, progress) * 0.34;
 }
 
+/**
+ * The set the hero model turns in.
+ *
+ * The Wayglim shader is the room now. Only the bottom fade sits behind the
+ * canvas, so there is no plate, shadow, reticle, label or other edge
+ * competing with the product.
+ */
+function HeroStageRig() {
+  return <div aria-hidden className="hero-rig" />;
+}
+
 function Hero({
   device,
   reduced,
@@ -428,7 +440,7 @@ function Hero({
   return (
     <section
       ref={storyRef}
-      className="relative z-10 mx-auto flex w-full max-w-[1680px] flex-col px-[clamp(24px,2.4vw,56px)] min-[900px]:grid min-[900px]:grid-cols-12 min-[900px]:gap-x-12"
+      className="relative mx-auto flex w-full max-w-[1680px] flex-col px-[clamp(24px,2.4vw,56px)] min-[900px]:grid min-[900px]:grid-cols-12 min-[900px]:gap-x-12"
     >
       {/*
        * The model column: 6 of 12, sticky on desktop for as long as the story
@@ -437,8 +449,9 @@ function Hero({
        * it stays in flow: a pinned black stage as tall as this one would sit on
        * top of the story and slice the headlines as they scrolled under it.
        */}
-      <div className="relative -mx-[clamp(24px,2.4vw,56px)] h-[clamp(200px,32svh,340px)] overflow-hidden bg-black min-[900px]:order-2 min-[900px]:col-span-6 min-[900px]:mx-0 min-[900px]:h-auto min-[900px]:overflow-visible min-[900px]:bg-transparent">
+      <div className="relative -mx-[clamp(24px,2.4vw,56px)] h-[clamp(200px,32svh,340px)] overflow-hidden min-[900px]:order-2 min-[900px]:col-span-6 min-[900px]:mx-0 min-[900px]:h-auto min-[900px]:overflow-visible">
         <div className="relative h-full min-[900px]:sticky min-[900px]:top-[var(--nav-height)] min-[900px]:h-[calc(100vh-64px)]">
+          <HeroStageRig />
           <StageSwitcher
             device={device}
             explode={explode}
@@ -525,13 +538,16 @@ function Hero({
 /**
  * The parts strip under the hero.
  *
- * Two identical copies of the list in one track, and one CSS transform: the
- * browser moves it on its own compositor, so it never waits for React, the
- * scroll position or the 3D scene. There is no JavaScript here beyond building
- * the list, and nothing moves it.
+ * A short slice of the teardown, not the whole inventory: the strip is a
+ * caption for the model, not a second parts list. Capping it at fourteen names
+ * keeps the type large enough to read at the speed it travels, and keeps the
+ * infinite loop from becoming a several-minute wait. Two identical copies share
+ * one compositor transform, so it never waits for React or the 3D scene.
  */
 function PartMarquee({ device }: { device: Device }) {
-  const names = getPartsInTeardownOrder(device).map((part) => part.name);
+  const names = getPartsInTeardownOrder(device)
+    .slice(0, 14)
+    .map((part) => part.name);
   return (
     <div className="marquee relative mt-10 overflow-hidden py-7 md:mt-14 md:py-8">
       <div aria-hidden className="rule-fade" />
@@ -1040,11 +1056,8 @@ export default function Landing() {
 
   return (
     <main>
-      {/*
-       * The opening ribbon. It is absolutely positioned behind the first
-       * viewport only, so the story steps below scroll onto plain black rather
-       * than dragging a cropped WebGL canvas through three more sections.
-       */}
+      {/* The ribbon lives behind the opening viewport only. The story steps
+          below scroll onto plain black rather than dragging a cropped canvas. */}
       <div className="relative isolate">
         <div aria-hidden className="wayglim-hero-wrap">
           <WayglimBackground className="wayglim-hero-canvas" />
