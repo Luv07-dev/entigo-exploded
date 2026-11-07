@@ -640,7 +640,7 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
     label: "Laptop",
     blurb:
       "A thin aluminium shell around a keyboard, a battery and one small board: a fanless chip, a hinge that carries the screen cable, and a display built as a stack of films.",
-    partCount: "210 parts",
+    partCount: "255 parts",
   },
 ];
 
