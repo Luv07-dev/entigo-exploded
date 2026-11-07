@@ -96,6 +96,15 @@ export function DeviceGlyph({ category, className }: GlyphProps) {
           <path d="M85 38v-4" {...detail} />
           <path d="M53 58h10" {...detail} />
         </g>
+      ) : category === "laptop" ? (
+        /* A laptop opened flat: the lid behind, the base in front with a keyboard and a trackpad. */
+        <g>
+          <path d="M30 14h60l5 36H25z" {...common} />
+          <rect x="34" y="18" width="52" height="28" rx="1.5" {...detail} />
+          <path d="M18 54h84l5 12a3 3 0 0 1-3 4H16a3 3 0 0 1-3-4z" {...common} />
+          <path d="M26 58h68M28 62h64" {...detail} />
+          <path d="M52 66h16" {...detail} />
+        </g>
       ) : category === "webcam" ? (
         <g>
           <rect x="16" y="26" width="88" height="30" rx="15" {...common} />
