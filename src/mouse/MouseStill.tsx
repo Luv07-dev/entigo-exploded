@@ -37,6 +37,7 @@ export function MouseStill({ device }: { device: Device }) {
             device={device}
             interactive={false}
             preserve
+            fitToCanvas={device.category === "laptop"}
             className="canvas-frame canvas-frame-plain"
             onReady={(canvas) => {
               try {

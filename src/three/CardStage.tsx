@@ -53,7 +53,6 @@ function CardRig({ distance, spin }: { distance: number; spin: boolean }) {
 
 export interface CardStageProps {
   device: Device;
-  hovered: boolean;
   reduced: boolean;
   /** Set to take a still image of this card instead of running it live. */
   capture?: CaptureRequest;
@@ -70,13 +69,13 @@ export interface CardStageProps {
 /**
  * A card on the library page. It is only ever mounted for the card the cursor
  * is over: the still image holds the shelf, and this is what appears on top of
- * it, spins, and takes the cap and shell off so the card previews what the
- * explorer does. Unmounting it takes the renderer, every geometry, every
- * material and the WebGL context with it — see `ViewerCanvas`.
+ * it and turns the device so the card previews the object in the round. The
+ * teardown belongs to the explorer, not to a hover. Unmounting it takes the
+ * renderer, every geometry, every material and the WebGL context with it —
+ * see `ViewerCanvas`.
  */
 export function CardStage({
   device,
-  hovered,
   reduced,
   capture,
   onReady,
@@ -86,10 +85,6 @@ export function CardStage({
   const distance = fitDistance(framing.assembled, CARD_FOV, 1.35, CARD_MARGIN);
   const explode = useRef(0);
   const start = HOME_DIRECTION.clone().multiplyScalar(distance);
-
-  useEffect(() => {
-    explode.current = hovered ? (reduced ? 0.22 : 0.42) : 0;
-  }, [hovered, reduced]);
 
   // 1.5, not 2: a card is a preview and fill rate is what an integrated GPU
   // runs out of first. No contact shadow either — it is a second pass over the

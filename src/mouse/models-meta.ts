@@ -1620,7 +1620,9 @@ export const MOUSE_MODEL_META: Record<MouseModelMeta["file"], MouseModelMeta> = 
   },  macbookair15: {
     file: "macbookair15",
     size: [341.74, 14.84, 239.97],
-    view: [0.5, -0.45],
+    /* The closed laptop reads best from above: the default low angle showed
+       the underside instead of the lid and its edges. */
+    view: [0.55, 0.55],
     openable: true,
     parts: [
       { name: "Bottom case (aluminium)", group: "frame", off: [0.00, -186.35, 0.00] },
