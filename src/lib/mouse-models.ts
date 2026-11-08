@@ -1301,6 +1301,10 @@ const WATCH_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
 ];
 
 const PHONE_COPY: Array<[RegExp, Copy]> = [
+  [/^Camera board-to-board connectors \(x5\)$/i, { material: "plasticBody", use: "Small black connectors.", summary: "The sockets for the camera cables.",
+    detail: "Each camera module plugs into a small socket on the main board through a thin flat cable. A tiny clip holds it so it does not shake loose.", connects: "Joins the camera flex strips to the main board." }],
+  [/^Camera flex strips \(x3\)$/i, { material: "polyimide", use: "Flexible cable.", summary: "The thin cables from the cameras.",
+    detail: "Copper tracks on thin orange film carry the picture signal and power between a camera module and the main board. They bend so the modules can sit slightly apart.", connects: "Run from each camera module to its socket on the main board." }],
   [/^S Pen digitizer controller IC$/i, { material: "epoxy", use: "Digitizer chip.", summary: "The chip that reads the S Pen.",
     detail: "It reads the signal from the thin sensing film under the screen and works out where the S Pen tip is and how hard it presses.", connects: "Connects the S Pen sensing film to the processor." }],
   [/^Optical image stabiliser driver IC$/i, { material: "epoxy", use: "Stabiliser chip.", summary: "The chip that steadies the main lens.",
@@ -2494,6 +2498,8 @@ const PHONE_COPY: Array<[RegExp, Copy]> = [
 ];
 
 const PHONE_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
+  [/^Camera board-to-board connectors \(x5\)$/i, { failure: "A loose camera cable gives a black preview or a camera that will not start.", check: "Open the camera app and switch between each lens to check they all work." }],
+  [/^Camera flex strips \(x3\)$/i, { failure: "A creased or loose strip causes a black preview or camera errors.", check: "Switch between each lens and check the picture appears." }],
   [/^S Pen digitizer controller IC$/i, { failure: "The S Pen is not found or jitters.", check: "Draw a long line with the S Pen and look for gaps or wobble." }],
   [/^Optical image stabiliser driver IC$/i, { failure: "Photos and video look shaky.", check: "Record video while walking and check it stays steady." }],
   [/^Autofocus driver IC$/i, { failure: "A camera hunts or cannot focus.", check: "Point at near and far objects and check it focuses on both." }],
