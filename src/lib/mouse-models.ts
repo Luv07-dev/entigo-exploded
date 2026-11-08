@@ -3843,7 +3843,7 @@ function buildParts(meta: MouseModelMeta, kind: DeviceKind = "mouse"): Part[] {
   const order = meta.parts
     .map((part, index) => ({
       index,
-      lift: meta.teardownBy === "distance" ? Math.hypot(part.off[0], part.off[1], part.off[2]) : part.off[1],
+      lift: part.lift ?? (meta.teardownBy === "distance" ? Math.hypot(part.off[0], part.off[1], part.off[2]) : part.off[1]),
     }))
     .sort((a, b) => b.lift - a.lift || a.index - b.index)
     .map((entry) => entry.index);
