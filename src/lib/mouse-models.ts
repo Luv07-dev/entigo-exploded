@@ -1301,6 +1301,14 @@ const WATCH_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
 ];
 
 const PHONE_COPY: Array<[RegExp, Copy]> = [
+  [/^Processor shield can lid$/i, { material: "steelBrushed", use: "Processor chip lid.", summary: "The metal lid over the processor and memory.",
+    detail: "A thin steel lid clips onto the fence round the processor and memory. It keeps radio noise out and spreads heat to the vapor chamber. It is lifted away here so you can see the chips under it.", connects: "Clips onto the processor shield can fence." }],
+  [/^RF shield can lid$/i, { material: "steelBrushed", use: "Radio chip lid.", summary: "The metal lid over the radio chips.",
+    detail: "A thin steel lid clips onto the fence round the radio chips so they do not pick up noise from the processor next door.", connects: "Clips onto the RF shield can fence." }],
+  [/^Storage shield can lid$/i, { material: "steelBrushed", use: "Storage chip lid.", summary: "The metal lid over the storage chip.",
+    detail: "A thin steel lid clips onto the fence round the storage chip. It protects the chip and carries its heat away.", connects: "Clips onto the storage shield can fence." }],
+  [/^Wi-Fi and Bluetooth shield can lid$/i, { material: "steelBrushed", use: "Wi-Fi chip lid.", summary: "The metal lid over the Wi-Fi chip.",
+    detail: "A thin steel lid clips onto the fence round the Wi-Fi and Bluetooth chip so it does not pick up noise.", connects: "Clips onto the Wi-Fi and Bluetooth shield can fence." }],
   [/^Camera board-to-board connectors \(x5\)$/i, { material: "plasticBody", use: "Small black connectors.", summary: "The sockets for the camera cables.",
     detail: "Each camera module plugs into a small socket on the main board through a thin flat cable. A tiny clip holds it so it does not shake loose.", connects: "Joins the camera flex strips to the main board." }],
   [/^Camera flex strips \(x3\)$/i, { material: "polyimide", use: "Flexible cable.", summary: "The thin cables from the cameras.",
@@ -2498,6 +2506,10 @@ const PHONE_COPY: Array<[RegExp, Copy]> = [
 ];
 
 const PHONE_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
+  [/^Processor shield can lid$/i, { failure: "A loose lid lets noise in and heat build up.", check: "Check the lid sits flat and the processor does not overheat under load." }],
+  [/^RF shield can lid$/i, { failure: "A loose lid gives weak signal or dropped calls.", check: "Check the signal bars and make a call." }],
+  [/^Storage shield can lid$/i, { failure: "A loose lid lets the storage chip get hot and slow.", check: "Copy a large file and check the phone does not get hot." }],
+  [/^Wi-Fi and Bluetooth shield can lid$/i, { failure: "A loose lid gives weak Wi-Fi or Bluetooth.", check: "Check Wi-Fi speed next to the router." }],
   [/^Camera board-to-board connectors \(x5\)$/i, { failure: "A loose camera cable gives a black preview or a camera that will not start.", check: "Open the camera app and switch between each lens to check they all work." }],
   [/^Camera flex strips \(x3\)$/i, { failure: "A creased or loose strip causes a black preview or camera errors.", check: "Switch between each lens and check the picture appears." }],
   [/^S Pen digitizer controller IC$/i, { failure: "The S Pen is not found or jitters.", check: "Draw a long line with the S Pen and look for gaps or wobble." }],
