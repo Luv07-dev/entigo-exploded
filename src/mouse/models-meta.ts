@@ -2130,6 +2130,7 @@ export const MOUSE_MODEL_META: Record<MouseModelMeta["file"], MouseModelMeta> = 
       { name: "Light guide plate (backlight)", group: "display", off: [0.00, 33.58, 0.00] },
       { name: "LED backlight strip", group: "display", off: [0.00, 33.58, 0.00] },
       { name: "Reflector sheet (backlight)", group: "display", off: [0.00, 38.93, 0.00] },
+      { name: "LCD cover tape (panel fixing strips)", group: "display", off: [0.00, 50.23, 0.00] },
       { name: "Panel back frame (steel)", group: "display", off: [0.00, 44.03, 0.00] },
       { name: "T-con board", group: "display", off: [0.00, 44.03, 0.00] },
       { name: "Panel flex cable", group: "display", off: [0.00, 44.03, 0.00] },
