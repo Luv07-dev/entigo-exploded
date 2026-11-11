@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
-import { Menu, X } from "lucide-react";
+import { Menu, X } from "@/lib/icons";
 import { prefetchPath } from "@/lib/prefetch";
 import { EntigoLogo } from "./EntigoLogo";
 
