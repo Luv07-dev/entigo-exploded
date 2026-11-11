@@ -2258,6 +2258,7 @@ export const MOUSE_MODEL_META: Record<MouseModelMeta["file"], MouseModelMeta> = 
       { name: "ASUS logo (bezel chin)", group: "badges", off: [0.00, 5.00, 0.00] },
       { name: "TUF logo (lid cover)", group: "badges", off: [0.00, 58.53, 0.00] },
       { name: "Top case (C-cover, aluminium)", group: "case", off: [0.00, -5.00, 0.00] },
+      { name: "Keyboard well frame (plastic)", group: "shell", off: [0.00, -5.00, 0.00] },
       { name: "Base case (bottom cover)", group: "case", off: [0.00, -127.38, 0.00] },
       { name: "Rubber feet (6)", group: "case", off: [0.00, -142.73, 0.00] },
       { name: "Bottom case screws (12)", group: "hardware", off: [0.00, -137.18, 0.00] },

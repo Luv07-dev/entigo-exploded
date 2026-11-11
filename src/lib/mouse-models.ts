@@ -3456,6 +3456,8 @@ const PHONE_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
 
 
 const LAPTOP_COPY: Array<[RegExp, Copy]> = [
+  [/^(Keyboard well frame \(plastic\))$/i, { material: "plasticBody", use: "Matte black plastic.", summary: "The black wall around the keyboard.",
+    detail: "A thin plastic wall runs around the keyboard opening. It hides the board underneath, keeps dust out from between the keys and gives the keys a clean black edge.", connects: "Part of the top cover, around the keyboard opening." }],
   [/^(Keycap legends: hotkey icons|Keycap legends: numeric keypad|Keycap legends: Esc and F1 to F12|Keycap legends: number row and Backspace|Keycap legends: letters and punctuation|Keycap legends: Tab, Caps Lock, Shift, Enter|Keycap legends: arrow symbols|Keycap legends: Ctrl, Fn, Win, Alt|Keycap legends: W, A, S, D)$/i, { material: "silkscreen", use: "Printed lettering.", summary: "The letters and symbols on the keys.",
     detail: "Each key carries its letter, number or symbol. The light under the keyboard shines through these shapes, so the characters glow in the dark. The four hotkeys show volume, microphone and Armoury Crate icons, and the arrow keys show small triangles.", connects: "Printed on the top of each keycap." }],
   [/^(SO-DIMM slots \(2, DDR5\))$/i, { material: "contactBlock", use: "Plastic with metal clips.", summary: "The two memory slots.",
@@ -4509,6 +4511,7 @@ const LAPTOP_COPY: Array<[RegExp, Copy]> = [
 ];
 
 const LAPTOP_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
+  [/^(Keyboard well frame \(plastic\))$/i, { failure: "Dust and crumbs fall into the keyboard or light leaks around the edge.", check: "Look around the keyboard edge for gaps and light leaks with the backlight on." }],
   [/^(Keycap legends: hotkey icons|Keycap legends: numeric keypad|Keycap legends: Esc and F1 to F12|Keycap legends: number row and Backspace|Keycap legends: letters and punctuation|Keycap legends: Tab, Caps Lock, Shift, Enter|Keycap legends: arrow symbols|Keycap legends: Ctrl, Fn, Win, Alt|Keycap legends: W, A, S, D)$/i, { failure: "Lettering wears off the most used keys after long use.", check: "Look at W, A, S, D and the Space area for worn or faded lettering." }],
   [/^(SO-DIMM slots \(2, DDR5\))$/i, { failure: "A loose stick or bent pin makes the laptop beep, restart or lose memory.", check: "Reseat each stick until the clips click and check both are seen in the system info." }],
   [/^(SSD: 512 GB NVMe M\.2 2280, PCIe 3\.0 x4 \(PCB\))$/i, { failure: "The drive disappears from the system or files fail to save.", check: "Check the drive shows in the system info and the screw is tight." }],
