@@ -1,6 +1,6 @@
-/* Generated from the model files in src/mouse/models. Part order matches the model data. */
+/* Generated from the model files in public/mouse-models. Part order matches the model data. */
 export interface MouseModelMeta {
-  /** Key of the model file in src/mouse/models. */
+  /** Key of the model file in public/mouse-models. */
   file: "g502" | "g203" | "magic" | "mxv" | "razer" | "g413" | "buds" | "airpods" | "jbl" | "bose" | "airpodspro3" | "airpodsmax" | "iphone17" | "applewatchultra2" | "applewatchseries9" | "zfold7" | "iphone18" | "iphone16" | "s26ultra" | "iphoneduofold" | "macbookair15" | "asustufdash" | "asusscar17" | "macbookpro16" | "asuszephyrusduo16" | "hpstream14";
   /** Physical size in mm: [width, height, length]. */
   size: [number, number, number];
