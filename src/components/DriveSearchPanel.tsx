@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useAction } from "convex/react";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp } from "@/lib/icons";
 
 import { AnimatePresence, motion } from "motion/react";
 import { api } from "@/convex/_generated/api";

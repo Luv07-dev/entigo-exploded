@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { MousePointer, ExternalLink, AlertTriangle } from "lucide-react";
+import { MousePointer, ExternalLink, AlertTriangle } from "@/lib/icons";
 
 import { snapdom } from "@zumer/snapdom";
 

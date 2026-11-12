@@ -999,29 +999,24 @@ export default function Explorer() {
    * by symptoms the flash drive's tree has no question for, and asking about a
    * cap that a headset does not have would be worse than not offering the panel.
    */
-  const diagnosisTree = useMemo(() => diagnosisTreeFor(device), [device]);
-  const [quizOpen, setQuizOpen] = useState(false);
+  const diagnosisTree = useMemo(() => diagnosisTreeFor(device), [device]);  const [quizOpen, setQuizOpen] = useState(false);
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizPick, setQuizPick] = useState<number | null>(null);
   const [quizScore, setQuizScore] = useState(0);
   /**
-   * Where the export menu opens: directly under its own button.
+   * Where the floating menus open: directly under their own toolbar button.
    *
-   * The menu has to live outside the toolbar (its `overflow-x: auto` would clip
-   * it), so it cannot simply be positioned relative to the button. It is placed
-   * from the button's own rectangle instead, which is why the button carries a
-   * ref and the menu a set of viewport coordinates.
+   * On desktop the popup is positioned relative to the button's viewport
+   * rectangle. On a narrow screen the toolbar is itself a horizontal scroll
+   * container, so we offset by the rail's current scroll so the menu tracks the
+   * button as the rail scrolls.
    */
   const [exportAnchor, setExportAnchor] = useState<{ left: number; top: number } | null>(null);
   const exportButtonRef = useRef<HTMLSpanElement | null>(null);
-  /*
-   * The quiz panel opens directly under its own button, measured at click time
-   * for the same reason the export menu is: the toolbar scrolls sideways on a
-   * narrow screen, so a fixed corner is the wrong corner.
-   */
   const [quizAnchor, setQuizAnchor] = useState<{ left: number; top: number } | null>(null);
   const quizButtonRef = useRef<HTMLSpanElement | null>(null);
   const stageHostRef = useRef<HTMLDivElement | null>(null);
+
   /**
    * The two tools that only mean anything for a drive with a plug and a body:
    * the 1:1 view is a top-down draught of a flash drive's footprint, so a
@@ -1092,9 +1087,15 @@ export default function Explorer() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      window.localStorage.setItem(REAL_SCALE_KEY, String(calibration));
+      try {
+        window.localStorage.setItem(REAL_SCALE_KEY, String(calibration));
+      } catch {
+        // Quota-limited or blocked storage is not a reason to break the page.
+      }
     }
   }, [calibration]);
+
+  const scrollableToolbar = typeof window !== "undefined" && window.innerWidth < 640;
 
   /**
    * Open the menu under the Export button, or close it. The anchor is measured
@@ -1112,7 +1113,9 @@ export default function Explorer() {
     setExportAnchor(
       rect
         ? {
-            left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+            left: scrollableToolbar
+              ? Math.max(8, Math.min(window.innerWidth - width - 8, rect.left))
+              : Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
             top: rect.bottom + 6,
           }
         : null,
@@ -1131,7 +1134,9 @@ export default function Explorer() {
     setQuizAnchor(
       rect
         ? {
-            left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+            left: scrollableToolbar
+              ? Math.max(8, Math.min(window.innerWidth - width - 8, rect.left))
+              : Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
             top: rect.bottom + 6,
           }
         : null,
@@ -1140,6 +1145,50 @@ export default function Explorer() {
     setExportOpen(false);
     setQuizOpen(true);
   };
+
+  useEffect(() => {
+    if (!scrollableToolbar) return;
+    const rail = stageHostRef.current?.parentElement;
+    if (!rail) return;
+    let frame: number;
+    const scheduleRefresh = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (exportOpen) {
+          const buttonRect = exportButtonRef.current?.getBoundingClientRect();
+          if (buttonRect) {
+            const width = 248;
+            setExportAnchor(
+              { left: Math.max(8, Math.min(window.innerWidth - width - 8, buttonRect.left)), top: buttonRect.bottom + 6 },
+            );
+          }
+        }
+        if (quizOpen) {
+          const buttonRect = quizButtonRef.current?.getBoundingClientRect();
+          if (buttonRect) {
+            const width = 330;
+            setQuizAnchor(
+              { left: Math.max(8, Math.min(window.innerWidth - width - 8, buttonRect.left)), top: buttonRect.bottom + 6 },
+            );
+          }
+        }
+      });
+    };
+    rail.addEventListener("scroll", scheduleRefresh, { passive: true });
+    return () => rail.removeEventListener("scroll", scheduleRefresh);
+  }, [scrollableToolbar, exportOpen, quizOpen]);
+
+  /**
+   * The two tools that only mean anything for a drive with a plug and a body:
+   * the 1:1 view is a top-down draught of a flash drive's footprint, so a
+   * headset has no version of it to show. We do still let tethered mice into the
+   * 1:1 view because that lets your thumb drive get measured.
+
+  /**
+   * The two tools that only mean anything for a drive with a plug and a body:
+   * the 1:1 view is a top-down draught of a flash drive's footprint, so a
+   * headset has no version of it to show. We do still let tethered mice into the
+   * 1:1 view because that lets your thumb drive get measured.
 
   // The confirmation under the toolbar is a glance, not a log entry.
   useEffect(() => {
@@ -1153,6 +1202,14 @@ export default function Explorer() {
     plugSlideRef.current = next;
     setPlugSlide(next);
   }, []);
+
+  /**
+   * On a narrow screen the main toolbar is a horizontal scroll container, so a
+   * popup anchored to the button's viewport rectangle can be left behind when the
+   * rail scrolls. Re-measure the anchor once the popup is opening and once the
+   * rail scrolls, so the menu follows the button.
+   */
+
 
   const mechanism = useMemo<MechanismState | undefined>(() => {
     if (!device || device.model) return undefined;

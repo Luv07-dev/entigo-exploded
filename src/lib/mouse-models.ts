@@ -6,7 +6,7 @@ import { MOUSE_FAULTS } from "./faults";
 /* -------------------------------------------------------------------------- */
 /*  The scanned mice and keyboards                                            */
 /*                                                                            */
-/*  Each of these is a real model file (src/mouse/models) drawn by the         */
+/*  Each of these is a real model file (public/mouse-models) drawn by the      */
 /*  standalone viewer in src/mouse, not by the procedural builders. This file  */
 /*  holds what the library and the explorer need around it: the card text,   */
 /*  and a plain-language write-up for every part.                             */
@@ -5247,84 +5247,18 @@ export function loadMouseModelData(file: MouseFile): Promise<void> {
   return loading;
 }
 
+/**
+ * Where the scans live. They are plain scripts that register themselves on
+ * `window.EntigoMice`, so they sit in `public/mouse-models` and are fetched
+ * as-is at runtime. Vite neither parses nor minifies them: the 27 MB of dense
+ * geometry used to be bundled, and that is what exhausted the deploy sandbox's
+ * memory.
+ */
+const MOUSE_MODEL_BASE = "/mouse-models";
+
 async function importMouseModelData(file: MouseFile): Promise<void> {
-  switch (file) {
-    case "g502":
-      await import("@/mouse/models/g502.js");
-      break;
-    case "g203":
-      await import("@/mouse/models/g203.js");
-      break;
-    case "magic":
-      await import("@/mouse/models/magic.js");
-      break;
-    case "mxv":
-      await import("@/mouse/models/mxv.js");
-      break;
-    case "razer":
-      await import("@/mouse/models/razer.js");
-      break;
-    case "g413":
-      await import("@/mouse/models/g413.js");
-      break;
-    case "buds":
-      await import("@/mouse/models/buds.js");
-      break;
-    case "jbl":
-      await import("@/mouse/models/jbl.js");
-      break;
-    case "bose":
-      await import("@/mouse/models/bose.js");
-      break;
-    case "airpodspro3":
-      await import("@/mouse/models/airpodspro3.js");
-      break;
-    case "airpodsmax":
-      await import("@/mouse/models/airpodsmax.js");
-      break;
-    case "iphone17":
-      await import("@/mouse/models/iphone17.js");
-      break;
-    case "applewatchultra2":
-      await import("@/mouse/models/applewatchultra2.js");
-      break;
-    case "applewatchseries9":
-      await import("@/mouse/models/applewatchseries9.js");
-      break;
-    case "zfold7":
-      await import("@/mouse/models/zfold7.js");
-      break;
-    case "macbookair15":
-      await import("@/mouse/models/macbookair15.js");
-      break;
-    case "asustufdash":
-      await import("@/mouse/models/asustufdash.js");
-      break;
-    case "asusscar17":
-      await import("@/mouse/models/asusscar17.js");
-      break;
-    case "macbookpro16":
-      await import("@/mouse/models/macbookpro16.js");
-      break;
-    case "asuszephyrusduo16":
-      await import("@/mouse/models/asuszephyrusduo16.js");
-      break;
-    case "hpstream14":
-      await import("@/mouse/models/hpstream14.js");
-      break;
-    case "iphone18":
-      await import("@/mouse/models/iphone18.js");
-      break;
-    case "iphone16":
-      await import("@/mouse/models/iphone16.js");
-      break;
-    case "s26ultra":
-      await import("@/mouse/models/s26ultra.js");
-      break;
-    case "iphoneduofold":
-      await import("@/mouse/models/iphoneduofold.js");
-      break;
-  }
+  // The URL is built at runtime, so the bundler leaves it alone.
+  await import(/* @vite-ignore */ `${MOUSE_MODEL_BASE}/${file}.js`);
 }
 
 let warmScheduled = false;
