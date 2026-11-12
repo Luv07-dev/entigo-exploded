@@ -21,6 +21,8 @@ export { default as ChevronUpIcon } from "lucide-react/dist/esm/icons/chevron-up
 export { default as CircleCheckIcon } from "lucide-react/dist/esm/icons/circle-check.js";
 export { default as CircleIcon } from "lucide-react/dist/esm/icons/circle.js";
 export { default as ExternalLink } from "lucide-react/dist/esm/icons/external-link.js";
+export { default as Eye } from "lucide-react/dist/esm/icons/eye.js";
+export { default as EyeOff } from "lucide-react/dist/esm/icons/eye-off.js";
 export { default as GripVerticalIcon } from "lucide-react/dist/esm/icons/grip-vertical.js";
 export { default as Home } from "lucide-react/dist/esm/icons/house.js";
 export { default as InfoIcon } from "lucide-react/dist/esm/icons/info.js";

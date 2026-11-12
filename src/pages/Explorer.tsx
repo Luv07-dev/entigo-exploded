@@ -27,6 +27,7 @@ import { gestureFor, type GestureSpec } from "@/lib/gestures";
 import { nearestParts } from "@/lib/connections";
 import { DriveSearchPanelSlot } from "@/components/DriveSearchPanel";
 import { GoogleMark } from "@/components/GoogleMark";
+import { Eye, EyeOff } from "@/lib/icons";
 
 /**
  * Pixels of pointer travel that run the push-slide from shut to open. The pad
@@ -272,13 +273,8 @@ function PartRow({
         >
           {String(index).padStart(2, "0")}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="truncate text-[13px] font-medium tracking-tight text-white">
-            {part.name}
-          </span>
-          <span className="mono truncate text-[10px]" style={{ color: "var(--text-tertiary)" }}>
-            {removed ? "removed" : part.spec}
-          </span>
+        <span className="min-w-0 flex-1 truncate text-[13px] font-medium tracking-tight text-white">
+          {part.name}
         </span>
         {selected && (
           <span className="mono shrink-0 text-[10px]" style={{ color: "var(--accent-live)" }}>
@@ -291,10 +287,11 @@ function PartRow({
         type="button"
         onClick={onToggleHide}
         title={hidden ? "Show this part" : "Hide this part"}
-        className="mono shrink-0 px-3 text-[10px] uppercase transition-colors"
+        aria-label={hidden ? `Show ${part.name}` : `Hide ${part.name}`}
+        className="flex w-10 shrink-0 items-center justify-center transition-colors"
         style={{ color: hidden ? "var(--accent-live)" : "var(--text-tertiary)" }}
       >
-        {hidden ? "show" : "hide"}
+        {hidden ? <Eye size={14} /> : <EyeOff size={14} />}
       </button>
     </div>
   );
@@ -400,9 +397,6 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
 
 function PartDetails({
   part,
-  device,
-  step,
-  total,
   links,
   onFocus,
   onClose,
@@ -410,9 +404,6 @@ function PartDetails({
   onNext,
 }: {
   part: Part;
-  device: Device;
-  step: number;
-  total: number;
   /** Parts whose surfaces sit closest to this one in the model. */
   links: Part[];
   onFocus: (id: string) => void;
@@ -515,13 +506,6 @@ function PartDetails({
           {part.check && <DetailRow label="Check it">{part.check}</DetailRow>}
           <DetailRow label="Material">{part.materialUse}</DetailRow>
           <DetailRow label="Connects to">{part.connectsTo}</DetailRow>
-          <DetailRow label="Teardown order">
-            <span className="mono text-xs">
-              step {part.teardownOrder} of {total} · removed{" "}
-              {ordinal(part.teardownOrder)}
-            </span>
-          </DetailRow>
-          <DetailRow label="Device">{device.name}</DetailRow>
         </dl>
 
         {/* Isolate lives in the top bar with Solid and X-ray, so the details
@@ -544,18 +528,6 @@ function PartDetails({
             Next ›
           </button>
         </div>
-
-        <p
-          className="mono mt-5 rounded-md px-3 py-2 text-[10px] leading-relaxed"
-          style={{ border: "1px solid var(--hairline)", color: "var(--text-tertiary)" }}
-        >
-          typical design — the parts and board layout {device.name} usually
-          ships with, rebuilt from its own dimensions. Not a scan of your unit.
-        </p>
-
-        <p className="mono mt-3 text-[10px] leading-relaxed" style={{ color: "var(--text-tertiary)" }}>
-          step {step} in the list · {total} parts in this model
-        </p>
       </div>
     </motion.div>
   );
@@ -707,21 +679,6 @@ function TeardownCard({
       </div>
     </motion.div>
   );
-}
-
-function ordinal(value: number): string {
-  const rest = value % 100;
-  if (rest >= 11 && rest <= 13) return `${value}th`;
-  switch (value % 10) {
-    case 1:
-      return `${value}st`;
-    case 2:
-      return `${value}nd`;
-    case 3:
-      return `${value}rd`;
-    default:
-      return `${value}th`;
-  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1403,9 +1360,6 @@ export default function Explorer() {
   const details = selectedPart ? (
     <PartDetails
       part={selectedPart}
-      device={device}
-      step={selectedIndex}
-      total={orderedParts.length}
       links={linkedParts}
       onFocus={focusPart}
       onClose={clearSelection}
@@ -2283,9 +2237,6 @@ export default function Explorer() {
         {selectedPart && sheetSnap > 0 ? (
           <PartDetails
             part={selectedPart}
-            device={device}
-            step={selectedIndex}
-            total={orderedParts.length}
             links={linkedParts}
             onFocus={focusPart}
             onClose={() => {

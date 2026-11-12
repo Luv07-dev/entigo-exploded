@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { animate, useInView } from "motion/react";
 import WayglimBackground from "@/components/WayglimBackground";
 import { Link, useNavigate } from "react-router";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -1060,14 +1061,39 @@ function FinalCTA() {
  * is a 2 × 2 block, which keeps the numbers large enough to read without a
  * horizontal scroll.
  */
+/**
+ * A number that counts to its value as the band arrives.
+ *
+ * Springy, quick, and once: it is a caption to the figure, not a slot machine.
+ * Under reduced motion the final value is simply there from the start.
+ */
+function Tally({ to }: { to: number }) {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  const inView = useInView(ref, { once: true, margin: "0px 0px -10% 0px" });
+  const reduced = useReducedMotion();
+  const [value, setValue] = useState(reduced ? to : 0);
+
+  useEffect(() => {
+    if (!inView || reduced) return;
+    const controls = animate(0, to, {
+      duration: 1.5,
+      ease: "easeOut",
+      onUpdate: (latest) => setValue(Math.round(latest)),
+    });
+    return () => controls.stop();
+  }, [inView, reduced, to]);
+
+  return <span ref={ref}>{value.toLocaleString("en-US")}</span>;
+}
+
 function ProofStrip() {
   const live = DEVICE_LIBRARY.devices.filter((device) => device.status === "live");
   const parts = live.reduce((sum, device) => sum + device.parts.length, 0);
   const stats = [
-    { value: String(live.length), label: "devices, fully modelled" },
-    { value: parts.toLocaleString("en-US"), label: "parts, named" },
-    { value: String(CATEGORIES.length), label: "categories" },
-    { value: "0", label: "files uploaded" },
+    { value: live.length, label: "devices, fully modelled" },
+    { value: parts, label: "parts, named" },
+    { value: CATEGORIES.length, label: "categories" },
+    { value: 0, label: "files uploaded" },
   ];
 
   return (
@@ -1083,7 +1109,9 @@ function ProofStrip() {
       >
         {stats.map((stat) => (
           <div key={stat.label} className="bg-black py-7 pr-4 md:py-9 md:pr-6">
-            <p className="display-3 tnum">{stat.value}</p>
+            <p className="display-3 tnum">
+              <Tally to={stat.value} />
+            </p>
             <p className="label-mono mt-2">{stat.label}</p>
           </div>
         ))}

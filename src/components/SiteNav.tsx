@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
+import { motion } from "motion/react";
 import { Menu, X } from "@/lib/icons";
+import { SPRING } from "@/lib/motion";
 import { prefetchPath } from "@/lib/prefetch";
 import { EntigoLogo } from "./EntigoLogo";
 
@@ -87,13 +89,22 @@ export function SiteNav() {
                 onPointerEnter={() => prefetchPath(link.to)}
                 onPointerDown={() => prefetchPath(link.to)}
                 onFocus={() => prefetchPath(link.to)}
-                className="rounded-md px-3 py-2 text-sm transition-colors hover:bg-white/5 hover:text-white"
-                style={{
-                  color: active ? "#fff" : "var(--text-secondary)",
-                  background: active ? "rgba(255,255,255,0.055)" : "transparent",
-                }}
+                className="relative rounded-md px-3 py-2 text-sm transition-colors hover:text-white"
+                style={{ color: active ? "#fff" : "var(--text-secondary)" }}
               >
-                {link.label}
+                {/* One pill, shared between the links: when the route changes
+                    it travels to the new item instead of blinking out and in.
+                    That single moving piece is most of what makes a static bar
+                    feel like an application rather than a set of links. */}
+                {active && (
+                  <motion.span
+                    layoutId="nav-active"
+                    className="absolute inset-0 rounded-md"
+                    style={{ background: "rgba(255,255,255,0.055)" }}
+                    transition={{ type: "spring", ...SPRING.ui }}
+                  />
+                )}
+                <span className="relative">{link.label}</span>
               </Link>
             );
           })}
