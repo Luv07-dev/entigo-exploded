@@ -1092,6 +1092,21 @@
 }
 
 /*
+ * On a phone the stage is a short, full-bleed band sitting inside the shader,
+ * not the foot of the viewport. The strip above ends in opaque black at the
+ * stage's exact bottom edge, and that edge cuts across the lit room: the last
+ * row of the gradient lands on the boundary at fractional device pixel ratios,
+ * which is the bright hairline that used to show between the device and the
+ * headline. There is nothing to fade into black here — the shader is the room
+ * — so the strip comes off and the light passes behind the model uninterrupted.
+ */
+@media (max-width: 899px) {
+  .hero-rig::after {
+    display: none;
+  }
+}
+
+/*
  * The opening ribbon.
  *
  * Wayglim is a full-viewport shader behind the hero only. It is painted behind

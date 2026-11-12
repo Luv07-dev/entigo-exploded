@@ -735,21 +735,20 @@ const SHEET_FULL = 600;
 /**
  * The sheet's three heights, measured against the live viewport.
  *
- * The old numbers were absolute pixels: a 600 px full sheet on a 568 px phone
- * put its own footer under the browser chrome, and the default 320 px left
- * only a sliver of model on a short screen. The full stop now subtracts the
- * toolbar, the slider and a working strip of stage, so opening the details
- * panel still leaves the model visible above it. The extra 160px is that
- * working strip: `viewport - 300` left about 130px of stage once the toolbar
- * and slider were counted, which is not enough to keep exploring.
+ * A part list of a few hundred rows needs the screen, not a 180 px slot.
+ * Reserving a fixed 460 px above the sheet left a 180 px sheet on a small
+ * phone, which is why the list felt impossible to read. The full stop now
+ * gives the sheet everything above the toolbar, the slider and a slim strip
+ * of stage, so opening a part reads like a page; the half stop keeps the
+ * model in view for the walk through the list.
  */
 function sheetLimits() {
   const viewport =
     typeof window === "undefined"
       ? 800
       : (window.visualViewport?.height ?? window.innerHeight);
-  const full = Math.min(SHEET_FULL, Math.max(180, viewport - 460));
-  const half = Math.min(SHEET_HALF, Math.max(150, full - 40));
+  const full = Math.min(SHEET_FULL, Math.max(200, viewport - 380));
+  const half = Math.min(SHEET_HALF, Math.max(220, Math.round(full * 0.6)));
   return { collapsed: SHEET_COLLAPSED, half, full };
 }
 
@@ -885,24 +884,32 @@ function BottomSheet({
             style={{ width: 40, height: 4, borderRadius: 999, background: "#3a3a3a" }}
           />
         </div>
-        <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-3">
-          <span className="label-mono truncate">{title}</span>
-          <div className="flex shrink-0 items-center gap-2">
-            <span className="mono text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+        <div className="flex items-center justify-between gap-2 px-4 pb-3 pt-3">
+          {/* The whole title row opens the sheet, not just the 28 px chevron:
+              under a thumb the label is the obvious thing to press. */}
+          <button
+            type="button"
+            onClick={toggleExpanded}
+            aria-expanded={expanded}
+            aria-controls="explorer-sheet-content"
+            className="flex min-h-8 min-w-0 flex-1 items-center justify-between gap-3 text-left"
+          >
+            <span className="label-mono truncate">{title}</span>
+            <span className="mono shrink-0 text-[10px]" style={{ color: "var(--text-tertiary)" }}>
               {meta}
             </span>
-            <button
-              type="button"
-              onClick={toggleExpanded}
-              aria-expanded={expanded}
-              aria-controls="explorer-sheet-content"
-              aria-label={expanded ? "Collapse the parts panel" : "Expand the parts panel"}
-              className="flex h-7 w-7 items-center justify-center rounded-md text-[12px] text-white/60 transition-colors hover:bg-white/5 hover:text-white"
-              style={{ border: "1px solid var(--hairline)" }}
-            >
-              <span aria-hidden>{expanded ? "⌄" : "⌃"}</span>
-            </button>
-          </div>
+          </button>
+          <button
+            type="button"
+            onClick={toggleExpanded}
+            aria-expanded={expanded}
+            aria-controls="explorer-sheet-content"
+            aria-label={expanded ? "Collapse the parts panel" : "Expand the parts panel"}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[12px] text-white/60 transition-colors hover:bg-white/5 hover:text-white"
+            style={{ border: "1px solid var(--hairline)" }}
+          >
+            <span aria-hidden>{expanded ? "⌄" : "⌃"}</span>
+          </button>
         </div>
       </div>
       <div
@@ -964,6 +971,8 @@ export default function Explorer() {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [focusNonce, setFocusNonce] = useState(0);
   const [sheetSnap, setSheetSnap] = useState(0);
+  /* The phone's part list is hundreds of rows; this narrows it as you type. */
+  const [partFilter, setPartFilter] = useState("");
   const [googleOpen, setGoogleOpen] = useState(false);
   /*
    * The two hand-worked parts. The model is authored with the plug out and the
@@ -1099,8 +1108,8 @@ export default function Explorer() {
 
   /**
    * Open the menu under the Export button, or close it. The anchor is measured
-   * at click time rather than on render, because the toolbar scrolls sideways
-   * on a narrow screen and the button's position moves with it.
+   * at click time rather than on render, because the button's position moves as
+   * the toolbar wraps and unwraps across widths.
    */
   const toggleExport = () => {
     if (exportOpen) {
@@ -1178,18 +1187,6 @@ export default function Explorer() {
     return () => rail.removeEventListener("scroll", scheduleRefresh);
   }, [scrollableToolbar, exportOpen, quizOpen]);
 
-  /**
-   * The two tools that only mean anything for a drive with a plug and a body:
-   * the 1:1 view is a top-down draught of a flash drive's footprint, so a
-   * headset has no version of it to show. We do still let tethered mice into the
-   * 1:1 view because that lets your thumb drive get measured.
-
-  /**
-   * The two tools that only mean anything for a drive with a plug and a body:
-   * the 1:1 view is a top-down draught of a flash drive's footprint, so a
-   * headset has no version of it to show. We do still let tethered mice into the
-   * 1:1 view because that lets your thumb drive get measured.
-
   // The confirmation under the toolbar is a glance, not a log entry.
   useEffect(() => {
     if (!exported) return;
@@ -1204,10 +1201,9 @@ export default function Explorer() {
   }, []);
 
   /**
-   * On a narrow screen the main toolbar is a horizontal scroll container, so a
-   * popup anchored to the button's viewport rectangle can be left behind when the
-   * rail scrolls. Re-measure the anchor once the popup is opening and once the
-   * rail scrolls, so the menu follows the button.
+   * A popup anchored to a button's viewport rectangle can be left behind when
+   * the list behind it scrolls. Re-measure the anchor once the popup is opening
+   * and once the list scrolls, so the menu follows the button.
    */
 
 
@@ -1360,13 +1356,24 @@ export default function Explorer() {
     ? diagnosisPartData?.name ?? diagnosisPart
     : null;
 
+  const shownParts = useMemo(() => {
+    const term = partFilter.trim().toLowerCase();
+    if (!term) return orderedParts;
+    return orderedParts.filter((part) =>
+      `${part.name} ${part.spec} ${part.id}`.toLowerCase().includes(term),
+    );
+  }, [orderedParts, partFilter]);
+
   const partList = (
     <div>
-      {orderedParts.map((part, index) => (
+      {shownParts.length === 0 && (
+        <p className="body-quiet px-4 py-6 text-xs">No part matches “{partFilter}”.</p>
+      )}
+      {shownParts.map((part) => (
         <PartRow
           key={part.id}
           part={part}
-          index={index + 1}
+          index={part.teardownOrder}
           selected={selectedId === part.id}
           hovered={hoveredId === part.id}
           hidden={hiddenIds.has(part.id)}
@@ -1424,7 +1431,7 @@ export default function Explorer() {
     <main className="explorer-shell relative flex flex-col overflow-hidden bg-black">
       {/* Toolbar */}
       <div
-        className="relative z-30 flex shrink-0 items-center gap-2 overflow-x-auto px-3 py-2.5 md:px-4"
+        className="relative z-30 flex shrink-0 flex-wrap items-center gap-1.5 px-3 py-2 md:flex-nowrap md:gap-2 md:px-4"
         style={{ borderBottom: "1px solid var(--hairline)" }}
       >
         <span className="mono hidden shrink-0 text-[11px] text-white sm:block">{device.name}</span>
@@ -1433,7 +1440,7 @@ export default function Explorer() {
         </span>
         <span className="hidden h-4 w-px shrink-0 sm:block" style={{ background: "var(--hairline)" }} />
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5 max-lg:contents">
           <ToolButton active={mode === "normal"} onClick={() => setMode("normal")}>
             Solid
           </ToolButton>
@@ -1512,7 +1519,7 @@ export default function Explorer() {
 
         <span className="hidden h-4 w-px shrink-0 md:block" style={{ background: "var(--hairline)" }} />
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5 max-lg:contents">
           {driveLike && (
             <ToolButton
               active={realSize}
@@ -1562,7 +1569,7 @@ export default function Explorer() {
 
         <span className="hidden h-4 w-px shrink-0 md:block" style={{ background: "var(--hairline)" }} />
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5 max-lg:contents">
           <ToolButton
             active={teardown}
             onClick={() => (teardown ? exitTeardown() : startTeardown())}
@@ -1572,7 +1579,7 @@ export default function Explorer() {
           </ToolButton>
         </div>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 max-lg:contents">
           <ToolButton
             onClick={() => {
               setExplodeValue(0);
@@ -1847,9 +1854,9 @@ export default function Explorer() {
               : "drag to orbit · scroll to zoom · right-drag to pan"}
           </div>
 
-          {!realSize && (
+          {!realSize && !teardown && (
             <div
-              className="mono pointer-events-none absolute left-4 top-4 z-10 text-[9px] uppercase tracking-widest lg:hidden"
+              className="mono pointer-events-none absolute inset-x-0 bottom-16 z-10 whitespace-nowrap text-center text-[9px] uppercase tracking-widest lg:hidden"
               style={{ color: "var(--text-tertiary)" }}
             >
               Pinch to zoom · drag to orbit
@@ -2295,7 +2302,23 @@ export default function Explorer() {
             }}
           />
         ) : (
-          partList
+          <>
+            <div
+              className="sticky top-0 z-10 px-3 py-2.5"
+              style={{ background: "#000", borderBottom: "1px solid var(--hairline)" }}
+            >
+              <input
+                value={partFilter}
+                onChange={(event) => setPartFilter(event.target.value)}
+                placeholder={`Filter ${orderedParts.length} parts`}
+                aria-label="Filter the parts list"
+                inputMode="search"
+                className="mono w-full rounded-md bg-black px-3 py-2 text-[12px] text-white placeholder:text-[#5a5a5a]"
+                style={{ border: "1px solid var(--hairline)", outline: "none" }}
+              />
+            </div>
+            {partList}
+          </>
         )}
       </BottomSheet>
 

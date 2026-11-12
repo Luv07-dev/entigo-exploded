@@ -141,6 +141,7 @@ function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
       initial={false}
       animate={{ y: hovered ? -4 : 0 }}
       transition={{ type: "spring", ...SPRING.ui }}
+      className="w-full min-w-0"
       onMouseEnter={() => {
         setHovered(true);
         setDrawn(false);
@@ -157,7 +158,7 @@ function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
         onPointerMove={spotlight.onPointerMove}
         onPointerDown={() => prefetchExplorer(device)}
         onFocus={() => prefetchExplorer(device)}
-        className="card spotlight-border group relative flex flex-col overflow-hidden"
+        className="card spotlight-border group relative flex w-full min-w-0 flex-col overflow-hidden"
         style={{
           borderColor: hovered ? "#3d3d3d" : "var(--hairline)",
           transition: "border-color 200ms linear",
@@ -221,8 +222,8 @@ function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
 
         <div className="flex flex-1 flex-col p-5 md:p-6" style={{ borderTop: "1px solid var(--hairline)" }}>
           <div className="flex items-start justify-between gap-6">
-            <div>
-              <h2 className="display-3">{device.name}</h2>
+            <div className="min-w-0">
+              <h2 className="display-3 break-words">{device.name}</h2>
               <p className="body-quiet mt-2 max-w-md">{device.tagline}</p>
             </div>
             <span
@@ -319,7 +320,7 @@ export default function Library() {
   const total = visibleLive.length + visiblePlanned.length;
 
   return (
-    <main className="relative">
+    <main className="relative overflow-x-clip">
       {/* Header */}
       <section className="relative">
         <div aria-hidden className="rule-fade" style={{ top: "auto", bottom: 0 }} />
@@ -391,9 +392,9 @@ export default function Library() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {visibleLive.map((device) => (
-              <div key={device.id} className="md:col-span-2 lg:col-span-3">
+              <div key={device.id} className="min-w-0 md:col-span-2 lg:col-span-3">
                 <LiveCard device={device} reduced={reduced} />
               </div>
             ))}
