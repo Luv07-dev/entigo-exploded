@@ -166,7 +166,7 @@ function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
       >
         <div
           ref={stage.hostRef}
-          className="relative h-[300px] w-full overflow-hidden sm:h-[380px]"
+          className="relative h-[260px] w-full overflow-hidden md:h-[300px] xl:h-[320px]"
         >
           <div
             className="absolute inset-0"
@@ -188,7 +188,7 @@ function LiveCard({ device, reduced }: { device: Device; reduced: boolean }) {
                 <MouseStage
                   device={device}
                   autoRotate={reduced ? 0 : 0.18}
-                  fitToCanvas={device.category === "laptop"}
+                  fitToCanvas
                   className="canvas-frame canvas-frame-plain"
                   onReady={() => setDrawn(true)}
                 />
@@ -319,6 +319,17 @@ export default function Library() {
 
   const total = visibleLive.length + visiblePlanned.length;
 
+  // The counters on the filters are of the whole shelf, not of the current
+  // search: they tell you where the devices are, which is what a filter is for.
+  const categoryCounts = useMemo(() => {
+    const counts = new Map<DeviceCategory, number>();
+    for (const device of DEVICE_LIBRARY.devices) {
+      counts.set(device.category, (counts.get(device.category) ?? 0) + 1);
+    }
+    return counts;
+  }, []);
+  const totalDevices = DEVICE_LIBRARY.devices.length;
+
   return (
     <main className="relative overflow-x-clip">
       {/* Header */}
@@ -347,10 +358,29 @@ export default function Library() {
             </div>
           </div>
 
-          {/* Controls */}
-          <div className="mt-10 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        </div>
+      </section>
+
+      {/* Grid */}
+      <section className="shell py-8 md:py-14">
+        {/*
+         * The controls ride with the shelf on a phone. The catalogue is long
+         * enough that a category change usually happens halfway down it, and
+         * scrolling back to the top to filter was the one thing this page made
+         * you do twice. On a desk there is room for them under the header, so
+         * they stay in flow where they belong to the introduction.
+         */}
+        <div
+          className="sticky top-[var(--nav-height)] z-30 -mx-5 mb-5 border-b px-5 py-3 md:static md:mx-0 md:mb-8 md:border-0 md:px-0 md:py-0"
+          style={{ background: "#000", borderColor: "var(--hairline)" }}
+        >
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="flex flex-wrap gap-1.5">
-              <FilterButton active={filter === "all"} onClick={() => setFilter("all")}>
+              <FilterButton
+                active={filter === "all"}
+                onClick={() => setFilter("all")}
+                count={totalDevices}
+              >
                 All
               </FilterButton>
               {CATEGORIES.map((category) => (
@@ -358,6 +388,7 @@ export default function Library() {
                   key={category.id}
                   active={filter === category.id}
                   onClick={() => setFilter(category.id)}
+                  count={categoryCounts.get(category.id) ?? 0}
                 >
                   {category.label}
                 </FilterButton>
@@ -376,10 +407,26 @@ export default function Library() {
             </div>
           </div>
         </div>
-      </section>
 
-      {/* Grid */}
-      <section className="shell py-12 md:py-16">
+        <div className="mb-4 flex items-baseline justify-between gap-4">
+          <span className="label-mono" style={{ color: "var(--text-tertiary)" }}>
+            {total === 1 ? "1 device" : `${total} devices`}
+          </span>
+          {(query || filter !== "all") && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("");
+                setFilter("all");
+              }}
+              className="mono text-[10px] uppercase tracking-widest transition-colors hover:text-white"
+              style={{ color: "var(--text-tertiary)" }}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
         {total === 0 ? (
           <div
             className="card flex flex-col items-center justify-center gap-3 py-24 text-center"
@@ -392,9 +439,9 @@ export default function Library() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
             {visibleLive.map((device) => (
-              <div key={device.id} className="min-w-0 md:col-span-2 lg:col-span-3">
+              <div key={device.id} className="min-w-0">
                 <LiveCard device={device} reduced={reduced} />
               </div>
             ))}
@@ -414,17 +461,20 @@ export default function Library() {
 function FilterButton({
   active,
   onClick,
+  count,
   children,
 }: {
   active: boolean;
   onClick: () => void;
+  count: number;
   children: React.ReactNode;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="min-h-9 rounded-lg px-3 py-2 text-xs transition-colors"
+      aria-pressed={active}
+      className="flex min-h-9 items-baseline gap-1.5 rounded-lg px-3 py-2 text-xs transition-colors"
       style={{
         border: `1px solid ${active ? "#4a4a4a" : "var(--hairline)"}`,
         background: active ? "#141414" : "transparent",
@@ -432,6 +482,12 @@ function FilterButton({
       }}
     >
       {children}
+      <span
+        className="mono tnum text-[10px]"
+        style={{ color: active ? "var(--accent-live)" : "var(--text-tertiary)" }}
+      >
+        {count}
+      </span>
     </button>
   );
 }

@@ -54,8 +54,14 @@ export function SiteNav() {
       ref={headerRef}
       className="sticky top-0 z-50 w-full"
       style={{
-        backgroundColor: "rgba(0,0,0,0.94)",
+        // Frosted, not opaque: the hero's shader and the page's light leaks
+        // keep moving under the bar as you scroll, which reads as depth rather
+        // than as a black strip pasted over the page. The tint stays dark
+        // enough that white type never loses contrast.
+        backgroundColor: "rgba(4,4,5,0.72)",
         borderBottom: "1px solid var(--hairline)",
+        backdropFilter: "blur(18px) saturate(140%)",
+        WebkitBackdropFilter: "blur(18px) saturate(140%)",
       }}
     >
       <div
@@ -81,8 +87,11 @@ export function SiteNav() {
                 onPointerEnter={() => prefetchPath(link.to)}
                 onPointerDown={() => prefetchPath(link.to)}
                 onFocus={() => prefetchPath(link.to)}
-                className="rounded-md px-3 py-2 text-sm transition-colors hover:text-white"
-                style={{ color: active ? "#fff" : "var(--text-secondary)" }}
+                className="rounded-md px-3 py-2 text-sm transition-colors hover:bg-white/5 hover:text-white"
+                style={{
+                  color: active ? "#fff" : "var(--text-secondary)",
+                  background: active ? "rgba(255,255,255,0.055)" : "transparent",
+                }}
               >
                 {link.label}
               </Link>

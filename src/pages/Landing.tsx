@@ -1047,6 +1047,52 @@ function FinalCTA() {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Proof                                                                     */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The opening proof, between the hero and the story.
+ *
+ * Four numbers, read from the library rather than typed here, so they cannot
+ * drift as devices are added. Drawn as one hairline-separated band instead of
+ * four cards: the hero above is a picture and the sections below are an
+ * argument, and this is the caption that hands one to the other. On a phone it
+ * is a 2 × 2 block, which keeps the numbers large enough to read without a
+ * horizontal scroll.
+ */
+function ProofStrip() {
+  const live = DEVICE_LIBRARY.devices.filter((device) => device.status === "live");
+  const parts = live.reduce((sum, device) => sum + device.parts.length, 0);
+  const stats = [
+    { value: String(live.length), label: "devices, fully modelled" },
+    { value: parts.toLocaleString("en-US"), label: "parts, named" },
+    { value: String(CATEGORIES.length), label: "categories" },
+    { value: "0", label: "files uploaded" },
+  ];
+
+  return (
+    <div
+      style={{
+        borderTop: "1px solid var(--hairline)",
+        borderBottom: "1px solid var(--hairline)",
+      }}
+    >
+      <div
+        className="shell grid grid-cols-2 gap-px md:grid-cols-4"
+        style={{ background: "var(--hairline)" }}
+      >
+        {stats.map((stat) => (
+          <div key={stat.label} className="bg-black py-7 pr-4 md:py-9 md:pr-6">
+            <p className="display-3 tnum">{stat.value}</p>
+            <p className="label-mono mt-2">{stat.label}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Page                                                                      */
 /* -------------------------------------------------------------------------- */
 
@@ -1065,6 +1111,7 @@ export default function Landing() {
         </div>
         <Hero device={device} reduced={reduced} />
       </div>
+      <ProofStrip />
       <PartMarquee device={device} />
       <InsideSection key={device.id} device={device} />
       <HowItWorks device={measuredDrive()} />

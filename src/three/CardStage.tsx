@@ -28,11 +28,24 @@ function placeCardCamera(camera: PerspectiveCamera, distance: number, angle: num
  * The card's camera. A spinning card is a live card — the cursor is over it —
  * and while it spins it keeps asking for frames; the moment it stops (a still,
  * or reduced motion) it places the camera once and asks for nothing.
+ *
+ * The distance is solved against the canvas the card actually got, the same way
+ * the measured panel does it. A fixed 1.35 aspect was tuned for the old
+ * full-width shelf row; once cards sit in a catalogue grid (and a phone card is
+ * close to square) that assumption is narrower than the canvas, and the model
+ * is cropped. Re-solving on resize also fixes a rotation, which is the other
+ * time a card changes shape.
  */
-function CardRig({ distance, spin }: { distance: number; spin: boolean }) {
+function CardRig({ radius, spin }: { radius: number; spin: boolean }) {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
+  const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
   const angle = useRef(CARD_ANGLE);
+  const aspect = Math.max(0.4, size.width / Math.max(1, size.height));
+  const distance = useMemo(
+    () => fitDistance(radius, CARD_FOV, aspect, CARD_MARGIN),
+    [radius, aspect],
+  );
 
   useEffect(() => {
     if (spin) return;
@@ -82,9 +95,12 @@ export function CardStage({
   className = "canvas-frame",
 }: CardStageProps) {
   const framing = useMemo(() => deviceFraming(device), [device]);
-  const distance = fitDistance(framing.assembled, CARD_FOV, 1.35, CARD_MARGIN);
+  // The initial pose only has to point the right way: `CardRig` re-solves the
+  // distance against the canvas it actually measured before the first frame.
+  const start = HOME_DIRECTION.clone().multiplyScalar(
+    fitDistance(framing.assembled, CARD_FOV, 1.35, CARD_MARGIN),
+  );
   const explode = useRef(0);
-  const start = HOME_DIRECTION.clone().multiplyScalar(distance);
 
   // 1.5, not 2: a card is a preview and fill rate is what an integrated GPU
   // runs out of first. No contact shadow either — it is a second pass over the
@@ -104,7 +120,7 @@ export function CardStage({
       capture={capture}
       onReady={onReady}
     >
-      <CardRig distance={distance} spin={capture === undefined && !reduced} />
+      <CardRig radius={framing.assembled} spin={capture === undefined && !reduced} />
       <DeviceModel
         device={device}
         target={explode}

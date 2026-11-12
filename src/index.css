@@ -590,8 +590,20 @@
     background-color: var(--surface);
   }
 
+  /*
+   * A card is a surface, not a hole. A lit 1px top edge and a wash that dies
+   * out a little over a hundred pixels down are enough to give a black panel
+   * an edge and a light source without putting a gradient behind the type.
+   * Everything is faint enough that a model inside the card still owns it.
+   */
   .card {
     background-color: #000;
+    background-image: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.03) 0%,
+      rgba(255, 255, 255, 0) 120px
+    );
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
     border: 1px solid var(--hairline);
     border-radius: 12px;
   }
