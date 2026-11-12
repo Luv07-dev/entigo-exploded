@@ -214,7 +214,7 @@ function LiveCard({
         </div>
 
         <div
-          className="flex min-w-0 flex-col justify-between gap-8 border-t p-6 md:border-l md:border-t-0 md:p-8"
+          className="flex min-w-0 flex-col justify-between gap-5 border-t p-6 md:border-l md:border-t-0 md:p-8"
           style={{ borderColor: "var(--hairline)" }}
         >
           <div className="min-w-0">
@@ -228,10 +228,10 @@ function LiveCard({
               <span className="h-3 w-px" style={{ background: "var(--hairline-strong)" }} />
               <span className="label-mono truncate">{category}</span>
             </div>
-            <h2 className="display-3 mt-4 break-words">{device.name}</h2>
+            <h2 className="display-3 mt-3 break-words">{device.name}</h2>
           </div>
 
-          <div>
+          <div className="flex flex-col gap-2.5">
             <p
               className="mono flex flex-wrap gap-x-2 gap-y-1 text-[11px] leading-relaxed"
               style={{ color: "var(--text-secondary)" }}
@@ -249,7 +249,7 @@ function LiveCard({
             </p>
 
             <div
-              className="mt-6 flex items-center justify-between border-t pt-4"
+              className="mt-auto flex items-center justify-between border-t pt-4"
               style={{ borderColor: "var(--hairline)" }}
             >
               <span className="label-mono">Open model</span>

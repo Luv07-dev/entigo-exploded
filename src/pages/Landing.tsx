@@ -488,6 +488,13 @@ function Hero({
               See every part.
             </h1>
 
+            <p className="mt-5 max-w-[42rem] leading-7 tracking-tight text-[0.95rem] text-white/80">
+              Every peripheral has a teardown inside it: the cover, the board, the
+              battery, the magnets. The library holds the teardown for the object in
+              front of you, in the order it comes apart.
+            </p>
+
+
             <p className="hero-lede mt-6">{story.lede}</p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -782,29 +789,21 @@ function HowItWorks({ device }: { device: Device }) {
 
   return (
     <Section id="how">
-      <div className="grid gap-10 md:grid-cols-12 md:gap-12">
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      <div className="grid gap-10 md:grid-cols-12 md:gap-12">
         <Reveal className="md:col-span-6">
-          <h2 className="display-2 headline-fade">Real dimensions.</h2>
+          <h2 className="display-2 headline-fade">A device is made of.</h2>
           <p className="lead mt-6 max-w-lg">
             A USB-A plug is 12.0 × 4.5 × 12.0 mm by specification; the one on this
             drive is drawn 11.2 mm wide so the connector reads narrower than the
-            casing it leaves. This drive's board is 43 × 0.8 mm.
-            Its flash package is 14 × 11 mm. Every part uses the size of the real
+            casing it leaves. This drive's board is 43 × 0.8 mm. Its flash package is
+            14 × 11 mm. Every part uses the size of the real
             component.
           </p>
           <p className="body-quiet mt-6 max-w-lg">
-            The flash drives have no model files: each part is generated at load
-            time from those measurements. The mice, earbuds and headphones are
-            detailed models with full interiors, loaded only when you open one.
+            The flash drives have no model files: each part is generated at load time
+            from those measurements. The mice, earbuds and headphones are detailed
+            models with full interiors, loaded only when you open one.
           </p>
-          <div
-            className="mono mt-10 flex flex-wrap gap-x-6 gap-y-2 text-[11px] uppercase tracking-widest"
-            style={{ color: "var(--text-tertiary)" }}
-          >
-            <span>plate 0.8 mm FR-4</span>
-            <span>TSOP-48 15 × 11 mm</span>
-            <span>tolerance ±0.2 mm</span>
-          </div>
         </Reveal>
 
         <Reveal className="md:col-span-6 md:col-start-7" delay={0.06}>
@@ -1032,9 +1031,9 @@ function FinalCTA() {
  */
 function Tally({ to }: { to: number }) {
   const ref = useRef<HTMLSpanElement | null>(null);
-  const inView = useInView(ref, { once: true, margin: "0px 0px -10% 0px" });
+  const inView = useInView(ref, { once: true, margin: "0px 0px -92% 0px" });
   const reduced = useReducedMotion();
-  const [value, setValue] = useState(reduced ? to : 0);
+      const [value, setValue] = useState(reduced ? to : 0);
 
   useEffect(() => {
     if (!inView || reduced) return;
@@ -1066,12 +1065,6 @@ function ProofStrip() {
         borderBottom: "1px solid var(--hairline)",
       }}
     >
-      {/*
-       * A row of figures, not a table: no column rules, no equal tracks, no
-       * boxes. Each number keeps its own label beside it and the group wraps
-       * only when it has to, so on a phone it reads as two short lines rather
-       * than a four-cell grid with visible seams.
-       */}
       <div className="shell flex flex-wrap items-baseline gap-x-10 gap-y-5 py-9 md:gap-x-14 md:py-11">
         {stats.map((stat) => (
           <div key={stat.label} className="flex items-baseline gap-2.5">
