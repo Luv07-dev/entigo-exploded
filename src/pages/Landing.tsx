@@ -536,43 +536,6 @@ function Hero({
 /*  Sections                                                                  */
 /* -------------------------------------------------------------------------- */
 
-/**
- * The parts strip under the hero.
- *
- * A short slice of the teardown, not the whole inventory: the strip is a
- * caption for the model, not a second parts list. Capping it at fourteen names
- * keeps the type large enough to read at the speed it travels, and keeps the
- * infinite loop from becoming a several-minute wait. Two identical copies share
- * one compositor transform, so it never waits for React or the 3D scene.
- */
-function PartMarquee({ device }: { device: Device }) {
-  const names = getPartsInTeardownOrder(device)
-    .slice(0, 14)
-    .map((part) => part.name);
-  return (
-    <div className="marquee relative mt-10 overflow-hidden py-7 md:mt-14 md:py-8">
-      <div aria-hidden className="rule-fade" />
-      <div aria-hidden className="rule-fade" style={{ top: "auto", bottom: 0 }} />
-      <div className="marquee-track">
-        {[0, 1].map((pass) => (
-          <div key={pass} className="marquee-copy" aria-hidden={pass === 1}>
-            {names.map((name, index) => (
-              <span
-                key={`${pass}-${name}`}
-                className="mono flex items-center gap-3 whitespace-nowrap text-xs"
-                style={{ color: "var(--text-tertiary)" }}
-              >
-                <span className="tnum">{String(index + 1).padStart(2, "0")}</span>
-                <span>{name}</span>
-              </span>
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 const PREVIEW_PARTS = 6;
 
 function InsideSection({ device }: { device: Device }) {
@@ -1090,10 +1053,10 @@ function ProofStrip() {
   const live = DEVICE_LIBRARY.devices.filter((device) => device.status === "live");
   const parts = live.reduce((sum, device) => sum + device.parts.length, 0);
   const stats = [
-    { value: live.length, label: "devices, fully modelled" },
-    { value: parts, label: "parts, named" },
+    { value: live.length, label: "devices" },
+    { value: parts, label: "parts" },
     { value: CATEGORIES.length, label: "categories" },
-    { value: 0, label: "files uploaded" },
+    { value: 0, label: "uploads" },
   ];
 
   return (
@@ -1103,16 +1066,19 @@ function ProofStrip() {
         borderBottom: "1px solid var(--hairline)",
       }}
     >
-      <div
-        className="shell grid grid-cols-2 gap-px md:grid-cols-4"
-        style={{ background: "var(--hairline)" }}
-      >
+      {/*
+       * A row of figures, not a table: no column rules, no equal tracks, no
+       * boxes. Each number keeps its own label beside it and the group wraps
+       * only when it has to, so on a phone it reads as two short lines rather
+       * than a four-cell grid with visible seams.
+       */}
+      <div className="shell flex flex-wrap items-baseline gap-x-10 gap-y-5 py-9 md:gap-x-14 md:py-11">
         {stats.map((stat) => (
-          <div key={stat.label} className="bg-black py-7 pr-4 md:py-9 md:pr-6">
-            <p className="display-3 tnum">
+          <div key={stat.label} className="flex items-baseline gap-2.5">
+            <span className="display-3 tnum">
               <Tally to={stat.value} />
-            </p>
-            <p className="label-mono mt-2">{stat.label}</p>
+            </span>
+            <span className="label-mono">{stat.label}</span>
           </div>
         ))}
       </div>
@@ -1140,7 +1106,6 @@ export default function Landing() {
         <Hero device={device} reduced={reduced} />
       </div>
       <ProofStrip />
-      <PartMarquee device={device} />
       <InsideSection key={device.id} device={device} />
       <HowItWorks device={measuredDrive()} />
       <CategoriesSection />

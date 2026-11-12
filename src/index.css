@@ -220,17 +220,6 @@
     }
 
     /*
-     * The parts strip is not a transition and has no start or end, so killing
-     * it would leave the row of part names looking broken rather than calm.
-     * It keeps moving, at 150s for a full loop instead of 90s. Declared here
-     * (same layer, later in source) so it wins over the blanket rule above.
-     */
-    .marquee-track {
-      animation-duration: 150s !important;
-      animation-iteration-count: infinite !important;
-    }
-
-    /*
      * The loading mark has its own reduced-motion treatment: the halves hold
      * still and the whole logo fades. Declared here, in the same layer and with
      * a class selector, so it beats the blanket 0.01ms rule above and still
@@ -1390,69 +1379,4 @@
   }
 }
 
-/*
- * The parts strip.
- *
- * Two identical copies of the list sit side by side, so translating the track
- * by exactly -50% lands on the first item of the second copy and the loop has
- * no seam. The 40px spacing lives inside each copy (a 40px gap plus a 40px
- * trailing spacer) rather than as a gap on the track: a track-level gap would
- * be counted once between the copies and not after the last item, which makes
- * the track's half-width half a gap shorter than the second copy's start.
- *
- * Only transform is animated and nothing here reads the scroll position or the
- * 3D viewer, so the strip keeps moving whether or not the scene is loading.
- */
-.marquee {
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 8%,
-    #000 92%,
-    transparent
-  );
-  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
-}
 
-.marquee-track {
-  display: flex;
-  width: max-content;
-  animation: marquee 90s linear infinite;
-  will-change: transform;
-}
-
-.marquee-copy {
-  display: flex;
-  flex: none;
-  gap: 40px;
-  padding-right: 40px;
-}
-
-.marquee:hover .marquee-track {
-  animation-play-state: paused;
-}
-
-/*
- * The strip's own hairlines. `rule-fade` is tuned for section dividers, where a
- * 42-grey line is right; across the moving band it disappeared, and the names
- * looked like they were floating in a cut in the page. Same fade, lit a little
- * further so both edges read.
- */
-.marquee > .rule-fade {
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.13) 22%,
-    rgba(255, 255, 255, 0.13) 78%,
-    rgba(255, 255, 255, 0) 100%
-  );
-}
-
-@keyframes marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
