@@ -2251,6 +2251,7 @@ export const MOUSE_MODEL_META: Record<MouseModelMeta["file"], MouseModelMeta> = 
       { name: "TUF logo (palm rest)", group: "badges", off: [0.00, -5.00, 0.00] },
       { name: "Power button (ring)", group: "buttons", off: [0.00, -20.80, 0.00] },
       { name: "Power button", group: "buttons", off: [0.00, -20.80, 0.00] },
+      { name: "Power button symbol", group: "badges", off: [0.00, -20.80, 0.00] },
       { name: "Notification LED (rear edge)", group: "buttons", off: [0.00, -20.80, 0.00] },
       { name: "Keyboard backlight light-guide film", group: "keyboard", off: [0.00, -46.20, 0.00] },
       { name: "Hotkey keycaps (volume, microphone, Armoury Crate)", group: "keyboard", off: [0.00, -20.80, 0.00] },
