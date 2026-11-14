@@ -622,20 +622,6 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
     partCount: "16 parts",
   },
   {
-    id: "webcam",
-    label: "Webcam",
-    blurb:
-      "A lens stack, an image sensor and a USB video bridge that packages frames.",
-    partCount: "14 parts",
-  },
-  {
-    id: "controller",
-    label: "Controller",
-    blurb:
-      "Two analog sticks built from potentiometers, plus rumble motors and a radio.",
-    partCount: "21 parts",
-  },
-  {
     id: "laptop",
     label: "Laptop",
     blurb:
