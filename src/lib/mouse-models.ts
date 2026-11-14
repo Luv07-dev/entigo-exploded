@@ -3456,6 +3456,14 @@ const PHONE_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
 
 
 const LAPTOP_COPY: Array<[RegExp, Copy]> = [
+  [/^(Port contact tongues)$/i, { material: "contactBlock", use: "Black plastic tongue.", summary: "The strips that hold the port pins.",
+    detail: "Thin plastic tongues sit inside the network, HDMI and USB-C sockets and carry the gold contacts a plug presses on.", connects: "Sit inside the metal port shells." }],
+  [/^(USB-A contact tongues \(blue\))$/i, { material: "contactBlock", use: "Blue plastic tongue.", summary: "The blue strips inside the USB sockets.",
+    detail: "A blue tongue holds the contacts of a fast USB 3 socket. Blue marks the faster USB 3 type.", connects: "Sit inside the two USB-A port shells." }],
+  [/^(Battery pack label \(76 Wh\))$/i, { material: "mylar", use: "Printed sticker.", summary: "The sticker on the battery.",
+    detail: "A silver sticker on the cells shows the capacity and safety marks.", connects: "Stuck to the top of the battery cells." }],
+  [/^(Speaker drivers \(left and right\))$/i, { material: "plasticBody", use: "Cone and magnet.", summary: "The round parts that make the sound.",
+    detail: "Each speaker has two round drivers. A light cone moves back and forth on a magnet to push air and make sound.", connects: "Fit inside the speaker boxes at the front corners." }],
   [/^(Lid assembly \(A-cover and display bezel\))$/i, { material: "metalShell", use: "Dark aluminium and plastic.", summary: "The lid that holds the screen.",
     detail: "The back of the lid is a dark metal-look panel with the TUF badge. The front is a thin black frame around the screen. Together they make the stiff shell that protects the panel and carries the webcam.", connects: "Hinged to the base at the rear and holds the screen, webcam and microphones." }],
   [/^(Lid hinge cover strip)$/i, { material: "plasticShell", use: "Black plastic strip.", summary: "The strip that hides the hinge gap.",
@@ -4539,6 +4547,10 @@ const LAPTOP_COPY: Array<[RegExp, Copy]> = [
 ];
 
 const LAPTOP_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
+  [/^(Port contact tongues)$/i, { failure: "A cracked tongue loses the connection.", check: "Plug a cable in and check it holds and works." }],
+  [/^(USB-A contact tongues \(blue\))$/i, { failure: "A cracked tongue makes drives drop out or run slow.", check: "Plug in a drive and copy a big file." }],
+  [/^(Battery pack label \(76 Wh\))$/i, { failure: "A peeled sticker is only cosmetic, but a swollen pack under it is not.", check: "Check the pack lies flat." }],
+  [/^(Speaker drivers \(left and right\))$/i, { failure: "Crackling or a dull sound on one side.", check: "Play a test tone and listen to each side." }],
   [/^(Lid assembly \(A-cover and display bezel\))$/i, { failure: "The lid flexes, the frame cracks or the screen edge shows light leaks.", check: "Open and close the lid slowly and look for gaps or a creak." }],
   [/^(Lid hinge cover strip)$/i, { failure: "The strip lifts or rattles.", check: "Press along the strip and listen for rattles." }],
   [/^(Webcam module \(720p HD\))$/i, { failure: "The picture is dark, blurred or missing.", check: "Open a camera app and check the picture and the cover." }],
