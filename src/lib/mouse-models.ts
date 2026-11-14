@@ -3456,6 +3456,8 @@ const PHONE_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
 
 
 const LAPTOP_COPY: Array<[RegExp, Copy]> = [
+  [/^Power button symbol$/i, { material: "silkscreen", use: "Printed power icon.", summary: "The power symbol on the button cap.",
+    detail: "A circle with a bar, printed on the cap so you can find the power button in the dark.", connects: "Printed on the power button cap." }],
   [/^(Port contact tongues)$/i, { material: "contactBlock", use: "Black plastic tongue.", summary: "The strips that hold the port pins.",
     detail: "Thin plastic tongues sit inside the network, HDMI and USB-C sockets and carry the gold contacts a plug presses on.", connects: "Sit inside the metal port shells." }],
   [/^(USB-A contact tongues \(blue\))$/i, { material: "contactBlock", use: "Blue plastic tongue.", summary: "The blue strips inside the USB sockets.",
@@ -4547,6 +4549,7 @@ const LAPTOP_COPY: Array<[RegExp, Copy]> = [
 ];
 
 const LAPTOP_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
+  [/^Power button symbol$/i, { failure: "The print wears off after years of use.", check: "Look at the icon under a bright light." }],
   [/^(Port contact tongues)$/i, { failure: "A cracked tongue loses the connection.", check: "Plug a cable in and check it holds and works." }],
   [/^(USB-A contact tongues \(blue\))$/i, { failure: "A cracked tongue makes drives drop out or run slow.", check: "Plug in a drive and copy a big file." }],
   [/^(Battery pack label \(76 Wh\))$/i, { failure: "A peeled sticker is only cosmetic, but a swollen pack under it is not.", check: "Check the pack lies flat." }],
