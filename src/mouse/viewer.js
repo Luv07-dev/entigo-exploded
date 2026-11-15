@@ -222,6 +222,8 @@ class EntigoMouseViewer{
     }
     // A lid that swings open: the model names the parts that ride the lid and the hinge axis they turn on.
     this.openCfg=model.open||null;for(const q of this.parts)q.opens=!!(this.openCfg&&this.openCfg.parts.includes(q.name));
+    // A second group that rides the same open/close but on its own pivot, slide and delay (the ROG Duo's ScreenPad).
+    this.open2=(this.openCfg&&this.openCfg.secondary)||null;for(const q of this.parts)q.opens2=!!(this.open2&&this.open2.parts.includes(q.name));
     // A printed marking is not a part of its own. The Buds scan ships the
     // SAMSUNG wordmark as a teardown part — listed, pickable, with an explode
     // vector five millimetres longer than the lid's, so it drifted off the
@@ -240,7 +242,7 @@ class EntigoMouseViewer{
         g=Math.sqrt(g);if(g<best){best=g;host=other}
       }
       if(!host)continue;
-      p.detail=true;p.follows=host.name;p.off=host.off;p.delay=host.delay;p.opens=host.opens;
+      p.detail=true;p.follows=host.name;p.off=host.off;p.delay=host.delay;p.opens=host.opens;p.opens2=host.opens2;
     }
     // A scanned button can be split into its body and a separate face plate.
     // The face is not a second control; attach it to the button it caps so it
@@ -251,7 +253,7 @@ class EntigoMouseViewer{
       if(!m)continue;
       const host=this.parts.find(q=>q.name.toLowerCase()===`${m[1]} button`.toLowerCase());
       if(!host)continue;
-      p.detail=true;p.follows=host.name;p.off=host.off;p.delay=host.delay;p.opens=host.opens;
+      p.detail=true;p.follows=host.name;p.off=host.off;p.delay=host.delay;p.opens=host.opens;p.opens2=host.opens2;
     }
     // A pressed button or an unplugged cable belongs to the model, so a new
     // model starts with no gesture attached — the host configures its own.
@@ -498,6 +500,7 @@ class EntigoMouseViewer{
   projectPart(i){const p=this.parts[i];if(!this.model||!p)return null;const o=this._offsets(p);const po=this._pressOffset(p);o[0]+=po[0];o[1]+=po[1];o[2]+=po[2];let cx0=p.center[0],cy0=p.center[1],cz0=p.center[2];
     const rot=(centre,pivot,m)=>{const dx=centre[0]-pivot[0],dy=centre[1]-pivot[1],dz=centre[2]-pivot[2];return [pivot[0]+m[0]*dx+m[3]*dy+m[6]*dz,pivot[1]+m[1]*dx+m[4]*dy+m[7]*dz,pivot[2]+m[2]*dx+m[5]*dy+m[8]*dz]};
     const rk=this._rot(p,this._openK());if(rk)[cx0,cy0,cz0]=rot([cx0,cy0,cz0],this.openCfg.pivot,rk);
+    const rk2=this._rot2(p,this._openK());if(rk2)[cx0,cy0,cz0]=rot([cx0,cy0,cz0],this.open2.pivot,rk2);const sl2=this._slide2(p,this._openK());if(sl2){o[0]+=sl2[0];o[1]+=sl2[1];o[2]+=sl2[2]}
     const pr=this._pressRot(p);if(pr)[cx0,cy0,cz0]=rot([cx0,cy0,cz0],p.pressHinge,pr);
     const x=cx0+o[0],y=cy0+o[1],z=cz0+o[2];const {vp}=this._vp();
     const cw=vp[3]*x+vp[7]*y+vp[11]*z+vp[15];if(cw<=0.001)return null;
@@ -657,6 +660,10 @@ class EntigoMouseViewer{
     return [co+x*x*v,y*x*v+z*si,z*x*v-y*si, x*y*v-z*si,co+y*y*v,z*y*v+x*si, x*z*v+y*si,y*z*v-x*si,co+z*z*v]}
   /** Rotation that swings a lid part about the hinge axis, or null when the part stays put. */
   _rot(p,k){if(!p.opens||k<=0.0001)return null;const c=this.openCfg;return this._axisRot(c.axis,c.angle*Math.PI/180*k)}
+  /** How far the second group is open: it waits while the lid starts to close, then tilts and slides home. */
+  _k2(k){const c=this.open2;if(!c)return 0;const t0=c.t0||0,x=Math.max(0,Math.min(1,((1-k)-t0)/(1-t0)));return 1-x*x*(3-2*x)}
+  _rot2(p,k){if(!p.opens2)return null;const s=this._k2(k);if(s<=0.0001)return null;const c=this.open2;return this._axisRot(c.axis,c.angle*Math.PI/180*s)}
+  _slide2(p,k){if(!p.opens2)return null;const s=this._k2(k),v=this.open2.slide||[0,0,0];return [v[0]*s,v[1]*s,v[2]*s]}
   /**
    * Rotation that presses the front of a click plate down while its rear edge
    * stays on the hinge. The pivot and angle are taken from the part's own box
@@ -746,12 +753,12 @@ class EntigoMouseViewer{
       // A printed detail is not a teardown part, but it lives on one; hiding or
       // isolating that part has to take the badge, the lamps or the boot with it.
       if(p.follows){const host=this.parts.find(q=>q.name===p.follows);if(host&&host.hidden)continue}
-      const o=this._offsets(p);const po=this._pressOffset(p);o[0]+=po[0];o[1]+=po[1];o[2]+=po[2];
+      const o=this._offsets(p);const po=this._pressOffset(p);o[0]+=po[0];o[1]+=po[1];o[2]+=po[2];const sl=this._slide2(p,openK);if(sl){o[0]+=sl[0];o[1]+=sl[1];o[2]+=sl[2]}
       // Baked parts live in the model's box; a rebuilt part carries its own (the
       // plug uses millimetres directly, so its small features survive).
       const mn=p.mn||this.model.mn,sz=p.sz||this.model.sz;gl.uniform3f(prog.u.uMin,mn[0],mn[1],mn[2]);gl.uniform3f(prog.u.uSize,sz[0],sz[1],sz[2]);
       gl.uniform3f(prog.u.uOff,o[0],o[1],o[2]);
-      const pr=this._pressRot(p);const rk=pr||this._rot(p,openK);gl.uniformMatrix3fv(prog.u.uRot,false,rk||IDENT3);const pv=pr?p.pressHinge:(this.openCfg?this.openCfg.pivot:ZERO3);gl.uniform3f(prog.u.uPiv,pv[0],pv[1],pv[2]);
+      const pr=this._pressRot(p);const rk=pr||this._rot(p,openK)||this._rot2(p,openK);gl.uniformMatrix3fv(prog.u.uRot,false,rk||IDENT3);const pv=pr?p.pressHinge:(p.opens2?this.open2.pivot:(this.openCfg?this.openCfg.pivot:ZERO3));gl.uniform3f(prog.u.uPiv,pv[0],pv[1],pv[2]);
       if(id){const k=p.id+1;gl.uniform3f(prog.u.uId,(k&255)/255,((k>>8)&255)/255,((k>>16)&255)/255)}
       else{const m=p.mat;gl.uniform3f(prog.u.uCol,m.c[0],m.c[1],m.c[2]);gl.uniform1f(prog.u.uMetal,m.m);gl.uniform1f(prog.u.uRough,m.r);gl.uniform1f(prog.u.uCC,m.cc);gl.uniform3f(prog.u.uEm,m.e[0],m.e[1],m.e[2]);gl.uniform1f(prog.u.uEmS,m.es);gl.uniform1f(prog.u.uAlpha,m.a==null?1:m.a);gl.uniform1f(prog.u.uHi,(p.id===this.hover||p.id===this.selected)?0.35:0);const tt=p.tex&&this._tex&&this._tex[p.tex.k];if(tt){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tt);gl.uniform1i(prog.u.uTex,0);gl.uniform1f(prog.u.uTexOn,1);gl.uniform4fv(prog.u.uTexA,p.tex.a)}else gl.uniform1f(prog.u.uTexOn,0)}
       gl.bindVertexArray(p.vao);gl.drawElements(gl.TRIANGLES,p.count,p.type,0)}}
