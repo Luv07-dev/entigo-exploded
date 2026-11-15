@@ -397,7 +397,7 @@ const MOUSE_INFO: MouseInfo[] = [
     category: "laptop",
     file: "asuszephyrusduo16",
     name: "ASUS ROG Zephyrus Duo 16 (GX650)",
-    tagline: "A dual-screen gaming laptop with a second 14-inch screen above the keyboard, opened up.",
+    tagline: "A dual-screen gaming laptop with a second 14-inch screen above the keyboard. Open the lid and the ScreenPad tilts up.",
     description:
       "ASUS's 16-inch dual-screen gaming laptop: a Mini-LED main display and a 14-inch ScreenPad Plus that tilts up above the keyboard. Pull it apart: the lid and its display stack, the ScreenPad and its lift arms, the per-key RGB keyboard and NumberPad touchpad, six speakers, the 90 Wh battery, the board with its liquid-metal processor and graphics chip, heat pipes, two fans, and the memory and SSD slots. The interior follows teardown research and is approximate.",
     specs: [
@@ -3456,6 +3456,14 @@ const PHONE_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
 
 
 const LAPTOP_COPY: Array<[RegExp, Copy]> = [
+  [/^RGB camera lens ring$/i, { material: "metalShell", use: "Metal lens ring.", summary: "The bright ring round the main camera lens.",
+    detail: "A thin metal ring holds the lens glass in place and keeps stray light from the sides out of the image.", connects: "Seated in the webcam module housing." }],
+  [/^RGB camera lens glass$/i, { material: "sapphireGlass", use: "Camera lens glass.", summary: "The small lens that sees in colour.",
+    detail: "A coated glass lens focuses the picture onto the camera sensor behind it.", connects: "Sits in the ring above the sensor." }],
+  [/^IR camera lens glass$/i, { material: "plasticClear", use: "Infrared lens.", summary: "The dark red lens used for face sign-in.",
+    detail: "A lens that only passes infrared light, so face sign-in works in the dark.", connects: "Sits above the infrared sensor." }],
+  [/^Camera-active LED$/i, { material: "ledLens", use: "Status light.", summary: "The small green light that shows the camera is on.",
+    detail: "A tiny green light switches on whenever the camera is recording, so nobody can be filmed without you knowing.", connects: "Driven by the camera board." }],
   [/^Power button symbol$/i, { material: "silkscreen", use: "Printed power icon.", summary: "The power symbol on the button cap.",
     detail: "A circle with a bar, printed on the cap so you can find the power button in the dark.", connects: "Printed on the power button cap." }],
   [/^(Port contact tongues)$/i, { material: "contactBlock", use: "Black plastic tongue.", summary: "The strips that hold the port pins.",
@@ -4549,6 +4557,10 @@ const LAPTOP_COPY: Array<[RegExp, Copy]> = [
 ];
 
 const LAPTOP_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
+  [/^RGB camera lens ring$/i, { failure: "Fuzzy or ghosted video.", check: "Wipe the lens clean and check for smudges." }],
+  [/^RGB camera lens glass$/i, { failure: "Soft or smeared picture.", check: "Clean the lens with a dry microfibre cloth." }],
+  [/^IR camera lens glass$/i, { failure: "Face sign-in stops working.", check: "Clean the lens and try face sign-in again in good light." }],
+  [/^Camera-active LED$/i, { failure: "The light never comes on, or stays on.", check: "Open a camera app and watch the light." }],
   [/^Power button symbol$/i, { failure: "The print wears off after years of use.", check: "Look at the icon under a bright light." }],
   [/^(Port contact tongues)$/i, { failure: "A cracked tongue loses the connection.", check: "Plug a cable in and check it holds and works." }],
   [/^(USB-A contact tongues \(blue\))$/i, { failure: "A cracked tongue makes drives drop out or run slow.", check: "Plug in a drive and copy a big file." }],
