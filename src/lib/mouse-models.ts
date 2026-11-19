@@ -1406,6 +1406,12 @@ const WATCH_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
 ];
 
 const PHONE_COPY: Array<[RegExp, Copy]> = [
+  [/^Battery pouch outer film \(aluminium laminate\)$/i, { material: "metalShell", use: "Cell wrapper.", summary: "The foil bag round the battery.",
+    detail: "The battery cell is sealed in a thin bag of aluminium laminate. It holds the liquid inside and keeps air and water out.", connects: "Wraps the cell and is sealed along its edges." }],
+  [/^Battery bay retaining rails \(left, top, bottom\)$/i, { material: "anodizedAluminium", use: "Battery rails.", summary: "The metal rails round the battery.",
+    detail: "Three thin metal rails hold the battery in its bay and stiffen the middle of the phone so it does not bend. The fourth side is open for the S Pen slot.", connects: "Fixed to the mid-frame along three sides of the battery." }],
+  [/^Wireless charging coil board \(flex substrate\)$/i, { material: "polyimide", use: "Coil board.", summary: "The thin board the charging coil is printed on.",
+    detail: "A flexible board carries the copper coil and the NFC loop, and its tail plugs into the main board.", connects: "Sits under the back glass and plugs into the main board." }],
   [/^Frame front inner lip$/i, { material: "anodizedAluminium", use: "Inner lip.", summary: "The step the glass rests on.",
     detail: "A thin metal lip runs round the inside of the front opening. The cover glass sits on it, and it keeps the screen edge from pressing on the frame.", connects: "Part of the frame, under the cover glass." }],
   [/^Rear camera island inner bezel$/i, { material: "glossyShell", use: "Island bezel.", summary: "The dark trim inside the island.",
@@ -2987,6 +2993,9 @@ const PHONE_COPY: Array<[RegExp, Copy]> = [
 ];
 
 const PHONE_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
+  [/^Battery pouch outer film \(aluminium laminate\)$/i, { failure: "A swollen or punctured bag leaks and the cell can heat up.", check: "Look for a bulge under the back glass and stop using the phone if you see one." }],
+  [/^Battery bay retaining rails \(left, top, bottom\)$/i, { failure: "A bent rail lets the battery shift and press on the screen.", check: "Press gently on the middle of the back and check the screen does not show marks." }],
+  [/^Wireless charging coil board \(flex substrate\)$/i, { failure: "Wireless charging stops or only works in one spot.", check: "Place the phone on a charger and move it slightly to find where it connects." }],
   [/^Frame front inner lip$/i, { failure: "The screen edge shows pressure marks.", check: "Look at the screen edge with a black picture on." }],
   [/^Rear camera island inner bezel$/i, { failure: "A loose trim leaves a gap by the glass.", check: "Look at the island edge for gaps." }],
   [/^Rear camera lens seat \((left|right)\)$/i, { failure: "The lens sits crooked and photos look soft.", check: "Take a test photo of a flat page." }],
