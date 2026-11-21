@@ -42,7 +42,13 @@ type PortListener<T> = (event: PortEvent<T>) => void;
 
 interface UsbPorts {
   requestDevice(options?: {
-    filters?: Array<{ vendorId?: number; productId?: number }>;
+    filters?: Array<{ vendorId?: number; productId?: number; classCode?: number }>;
+    /**
+     * WebUSB rejects an empty `filters` array, so the chooser is opened for
+     * every device and the match is made after the pick. This is what makes
+     * "Scan my device" work for hardware that is not already in the library.
+     */
+    acceptAllDevices?: boolean;
   }): Promise<UsbDeviceLike>;
   getDevices(): Promise<UsbDeviceLike[]>;
   addEventListener(type: "connect" | "disconnect", listener: PortListener<UsbDeviceLike>): void;
@@ -51,7 +57,12 @@ interface UsbPorts {
 
 interface HidPorts {
   requestDevice(options?: {
-    filters?: Array<{ vendorId?: number; productId?: number }>;
+    filters?: Array<{
+      vendorId?: number;
+      productId?: number;
+      usagePage?: number;
+      usage?: number;
+    }>;
   }): Promise<HidDeviceLike[]>;
   getDevices(): Promise<HidDeviceLike[]>;
   addEventListener(type: "connect" | "disconnect", listener: PortListener<HidDeviceLike>): void;

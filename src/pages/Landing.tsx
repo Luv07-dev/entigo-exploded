@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { animate, useInView } from "motion/react";
 import WayglimBackground from "@/components/WayglimBackground";
 import { Link, useNavigate } from "react-router";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -18,7 +17,7 @@ import {
   type Device,
   type DeviceCategoryInfo,
 } from "@/lib/devices";
-import { smoothstep, useReducedMotion } from "@/lib/motion";
+import { smoothstep, useMediaQuery, useReducedMotion } from "@/lib/motion";
 import { loadMouseModelData } from "@/lib/mouse-models";
 import { prefetchExplorer, prefetchPage, prefetchPrimaryRoutes } from "@/lib/prefetch";
 import { HERO_ID } from "@/lib/router";
@@ -60,18 +59,17 @@ function heroDevice(): Device {
 }
 
 /**
- * The "Real dimensions" section is a worked example on a flash drive, and its
- * dimension lines are placed by hand over that model's own framing. It keeps
- * that device instead of following the hero, so changing the hero can never
- * leave the lines floating over the wrong object.
+ * The "Real dimensions" section is a worked example on the iPhone. It is fixed
+ * to that device instead of following the hero, so the copy and the model can
+ * never describe different objects.
  */
-function measuredDrive(): Device {
-  const named = getDevice("ultrafit-128");
+function measuredPhone(): Device {
+  const named = getDevice("phone-iphone-17-pro-max");
   if (named) return named;
   const fallback = DEVICE_LIBRARY.devices.find(
-    (d) => d.category === "pendrive" && d.status === "live",
+    (d) => d.category === "phone" && d.status === "live",
   );
-  if (!fallback) throw new Error("The device library has no live flash drive to measure.");
+  if (!fallback) throw new Error("The device library has no live phone to measure.");
   return fallback;
 }
 
@@ -401,6 +399,9 @@ function Hero({
   const navigate = useNavigate();
   const storyRef = useRef<HTMLDivElement | null>(null);
   const explode = useRef(0);
+  // On a phone the model is pinned and the story scrolls beneath it, so it has
+  // to be drawn larger than the column would give it on its own.
+  const compact = useMediaQuery("(max-width: 899px)");
 
   const apply = (progress: number) => {
     explode.current = shapeExplode(progress);
@@ -451,7 +452,7 @@ function Hero({
        * it stays in flow: a pinned black stage as tall as this one would sit on
        * top of the story and slice the headlines as they scrolled under it.
        */}
-      <div className="relative -mx-[clamp(24px,2.4vw,56px)] h-[clamp(200px,32svh,340px)] overflow-hidden min-[900px]:order-2 min-[900px]:col-span-6 min-[900px]:mx-0 min-[900px]:h-auto min-[900px]:overflow-visible">
+      <div className="sticky top-[var(--nav-height)] z-20 -mx-[clamp(24px,2.4vw,56px)] h-[46svh] overflow-hidden bg-black min-[900px]:static min-[900px]:z-auto min-[900px]:order-2 min-[900px]:col-span-6 min-[900px]:mx-0 min-[900px]:h-auto min-[900px]:overflow-visible min-[900px]:bg-transparent">
         <div className="relative h-full min-[900px]:sticky min-[900px]:top-[var(--nav-height)] min-[900px]:h-[calc(100vh-64px)]">
           <HeroStageRig />
           <StageSwitcher
@@ -462,7 +463,9 @@ function Hero({
             // leaves it small with a lot of unused glass on either side. Draw
             // it closer, and let the fit measure the opened stack so the
             // display and back glass do not leave the canvas corners.
-            zoom={device.category === "phone" ? 1.45 : 1}
+            zoom={
+              device.category === "phone" ? (compact ? 1.7 : 1.45) : compact ? 1.25 : 1
+            }
             fitExplosion={device.category === "phone"}
             // Nudged a little off the column's centre so the drive sits to the
             // right of the story text rather than directly above the gutter.
@@ -480,7 +483,7 @@ function Hero({
        * Everything is in flow and measured by its own container, so a step is
        * 720px wide at the most and never one word per line.
        */}
-      <div className="relative z-20 min-[900px]:order-1 min-[900px]:col-span-6">
+      <div className="relative z-10 min-[900px]:order-1 min-[900px]:z-20 min-[900px]:col-span-6">
         <div className="flex items-center py-8 min-[900px]:min-h-[calc(100vh-64px)] min-[900px]:py-16">
           <div className="story-column">
             <h1 className="hero-headline">
@@ -488,13 +491,6 @@ function Hero({
               <br />
               See every part.
             </h1>
-
-            <p className="mt-5 max-w-[42rem] leading-7 tracking-tight text-[0.95rem] text-white/80">
-              Every peripheral has a teardown inside it: the cover, the board, the
-              battery, the magnets. The library holds the teardown for the object in
-              front of you, in the order it comes apart.
-            </p>
-
 
             <p className="hero-lede mt-6">{story.lede}</p>
 
@@ -654,93 +650,6 @@ function InsideSection({ device }: { device: Device }) {
 }
 
 /**
- * Dimension lines over the photographed exploded view.
- *
- * The plate is the model's own proportions: at the diagram's framing the drive
- * spans roughly 16–88% of the width and 33–74% of the height, so the three
- * groups sit over the plug, the flash package and the board they describe —
- * the three dimensions of the drive the hero opens.
- * The viewBox matches the panel's 560 × 520 proportions; `meet` keeps the
- * labels from being stretched when the column is narrower than that.
- */
-function DimensionOverlay() {
-  const rule = "rgba(255,255,255,0.4)";
-  const tick = 7;
-  const dimensions = [
-    {
-      from: 140,
-      to: 242,
-      y: 168,
-      labelY: 150,
-      label: "USB-A plug 11.2 × 4.5 mm",
-    },
-    {
-      from: 258,
-      to: 370,
-      y: 300,
-      labelY: 322,
-      label: "flash package 14 × 11 mm",
-    },
-    {
-      from: 180,
-      to: 396,
-      y: 372,
-      labelY: 394,
-      label: "board 43 × 0.8 mm",
-    },
-  ];
-
-  return (
-    <svg
-      aria-hidden
-      focusable="false"
-      viewBox="0 0 560 520"
-      preserveAspectRatio="xMidYMid meet"
-      className="pointer-events-none absolute inset-0 h-full w-full"
-    >
-      {dimensions.map((dimension) => (
-        <g key={dimension.label}>
-          <line
-            x1={dimension.from}
-            y1={dimension.y}
-            x2={dimension.to}
-            y2={dimension.y}
-            stroke={rule}
-            strokeWidth={1}
-          />
-          {[dimension.from, dimension.to].map((x) => (
-            <line
-              key={x}
-              x1={x}
-              y1={dimension.y - tick}
-              x2={x}
-              y2={dimension.y + tick}
-              stroke={rule}
-              strokeWidth={1}
-            />
-          ))}
-          <text
-            x={(dimension.from + dimension.to) / 2}
-            y={dimension.labelY}
-            className="mono"
-            fontSize={12}
-            letterSpacing="0.02em"
-            textAnchor="middle"
-            fill="var(--text-secondary)"
-            stroke="#000"
-            strokeWidth={3}
-            strokeLinejoin="round"
-            paintOrder="stroke"
-          >
-            {dimension.label}
-          </text>
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-/**
  * The measured panel is far below the fold. Mounting its lazy module during the
  * initial render would start the three.js scene download at the same time as
  * the opening scan — exactly the competition this split is meant to avoid. The
@@ -790,36 +699,25 @@ function HowItWorks({ device }: { device: Device }) {
 
   return (
     <Section id="how">
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      <div className="grid gap-10 md:grid-cols-12 md:gap-12">
+      <div className="grid gap-10 md:grid-cols-12 md:gap-12">
         <Reveal className="md:col-span-6">
-          <h2 className="display-2 headline-fade">A device is made of.</h2>
+          <h2 className="display-2 headline-fade">Real dimensions.</h2>
           <p className="lead mt-6 max-w-lg">
-            A USB-A plug is 12.0 × 4.5 × 12.0 mm by specification; the one on this
-            drive is drawn 11.2 mm wide so the connector reads narrower than the
-            casing it leaves. This drive's board is 43 × 0.8 mm. Its flash package is
-            14 × 11 mm. Every part uses the size of the real
-            component.
+            163.4 × 77.6 × 8.75 mm, with a 6.9-inch display folded over a 4,823 mAh
+            cell. Every part in the model carries the size of the real component.
           </p>
           <p className="body-quiet mt-6 max-w-lg">
-            The flash drives have no model files: each part is generated at load time
-            from those measurements. The mice, earbuds and headphones are detailed
-            models with full interiors, loaded only when you open one.
+            Nothing here is a stand-in shape: the board, the cameras and the coil sit
+            where they sit in the phone, at the thickness they actually are.
           </p>
         </Reveal>
 
         <Reveal className="md:col-span-6 md:col-start-7" delay={0.06}>
           <figure className="md:sticky md:top-[calc(var(--nav-height)+40px)]">
-            {/* One live scene on the whole page, at the top of it. This panel
-                is the same model in the same studio, photographed once — it
-                used to be a second canvas that ran from the moment the section
-                came near the viewport. The diagram variant is framed tighter,
-                so the drive fills about 70% of the plate instead of sitting
-                in it as a thumbnail. */}
             <div className="relative h-[520px] w-full">
               <div className="absolute inset-0 overflow-hidden">
                 <MeasuredPanel device={device} />
               </div>
-              <DimensionOverlay />
             </div>
             <figcaption className="label-mono mt-4 text-center">Exploded</figcaption>
           </figure>
@@ -956,7 +854,7 @@ function DeviceSection() {
             {[
               {
                 title: "WebUSB and WebHID",
-                body: "Chrome and Edge only. Reads the vendor ID, product ID and product name. Works for keyboards, mice and many webcams.",
+                body: "Chrome and Edge only. Reads the vendor ID, product ID and product name, and matches them against the library.",
               },
               {
                 title: "Pendrives are blocked",
@@ -1011,68 +909,37 @@ function FinalCTA() {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Proof                                                                     */
+/*  Parts strip                                                               */
 /* -------------------------------------------------------------------------- */
 
 /**
- * The opening proof, between the hero and the story.
+ * The parts strip under the hero.
  *
- * Four numbers, read from the library rather than typed here, so they cannot
- * drift as devices are added. Drawn as one hairline-separated band instead of
- * four cards: the hero above is a picture and the sections below are an
- * argument, and this is the caption that hands one to the other. On a phone it
- * is a 2 × 2 block, which keeps the numbers large enough to read without a
- * horizontal scroll.
+ * A slow sideways drift of the parts in teardown order, framed top and bottom
+ * by hairlines. It is a caption for the model above it, not a second parts
+ * list, so it holds fourteen names rather than the whole inventory.
  */
-/**
- * A number that counts to its value as the band arrives.
- *
- * Springy, quick, and once: it is a caption to the figure, not a slot machine.
- * Under reduced motion the final value is simply there from the start.
- */
-function Tally({ to }: { to: number }) {
-  const ref = useRef<HTMLSpanElement | null>(null);
-  const inView = useInView(ref, { once: true, margin: "0px 0px -92% 0px" });
-  const reduced = useReducedMotion();
-      const [value, setValue] = useState(reduced ? to : 0);
-
-  useEffect(() => {
-    if (!inView || reduced) return;
-    const controls = animate(0, to, {
-      duration: 1.5,
-      ease: "easeOut",
-      onUpdate: (latest) => setValue(Math.round(latest)),
-    });
-    return () => controls.stop();
-  }, [inView, reduced, to]);
-
-  return <span ref={ref}>{value.toLocaleString("en-US")}</span>;
-}
-
-function ProofStrip() {
-  const live = DEVICE_LIBRARY.devices.filter((device) => device.status === "live");
-  const parts = live.reduce((sum, device) => sum + device.parts.length, 0);
-  const stats = [
-    { value: live.length, label: "devices" },
-    { value: parts, label: "parts" },
-    { value: CATEGORIES.length, label: "categories" },
-    { value: 0, label: "uploads" },
-  ];
-
+function PartMarquee({ device }: { device: Device }) {
+  const names = getPartsInTeardownOrder(device)
+    .slice(0, 14)
+    .map((part) => part.name);
   return (
-    <div
-      style={{
-        borderTop: "1px solid var(--hairline)",
-        borderBottom: "1px solid var(--hairline)",
-      }}
-    >
-      <div className="shell flex flex-wrap items-baseline gap-x-10 gap-y-5 py-9 md:gap-x-14 md:py-11">
-        {stats.map((stat) => (
-          <div key={stat.label} className="flex items-baseline gap-2.5">
-            <span className="display-3 tnum">
-              <Tally to={stat.value} />
-            </span>
-            <span className="label-mono">{stat.label}</span>
+    <div className="marquee relative overflow-hidden border-y py-6 md:py-7" style={{ borderColor: "var(--hairline)" }}>
+      <div className="marquee-track">
+        {[0, 1].map((pass) => (
+          <div key={pass} className="marquee-copy" aria-hidden={pass === 1}>
+            {names.map((name, index) => (
+              <span
+                key={`${pass}-${name}`}
+                className="flex items-baseline gap-3 whitespace-nowrap text-[13px] tracking-tight md:text-sm"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                <span className="mono tnum text-[10px]" style={{ color: "var(--accent-live)" }}>
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span>{name}</span>
+              </span>
+            ))}
           </div>
         ))}
       </div>
@@ -1099,9 +966,9 @@ export default function Landing() {
         </div>
         <Hero device={device} reduced={reduced} />
       </div>
-      <ProofStrip />
+      <PartMarquee device={device} />
       <InsideSection key={device.id} device={device} />
-      <HowItWorks device={measuredDrive()} />
+      <HowItWorks device={measuredPhone()} />
       <CategoriesSection />
       <DeviceSection />
       <FinalCTA />

@@ -116,28 +116,6 @@ export function DeviceGlyph({ category, className }: GlyphProps) {
           <path d="M100 26h6v48h-6z" {...common} />
           <path d="M26 70v6h30v-6" {...detail} />
         </g>
-      ) : category === "webcam" ? (
-        <g>
-          <rect x="16" y="26" width="88" height="30" rx="15" {...common} />
-          <circle cx="60" cy="41" r="11" {...common} />
-          <circle cx="60" cy="41" r="5" {...detail} />
-          <circle cx="88" cy="34" r="2.5" {...detail} />
-          <path d="M40 26v-4h40v4" {...detail} />
-        </g>
-      ) : category === "controller" ? (
-        <g>
-          <path
-            d="M36 32h48c12 0 18 9 18 20s-5 16-13 16-12-6-15-11H46c-3 5-7 11-15 11s-13-5-13-16 6-20 18-20z"
-            {...common}
-          />
-          <circle cx="40" cy="48" r="7" {...detail} />
-          <circle cx="80" cy="48" r="7" {...detail} />
-          <path d="M22 46h12M28 40v12" {...detail} />
-          <circle cx="92" cy="42" r="2.5" {...detail} />
-          <circle cx="98" cy="48" r="2.5" {...detail} />
-          <circle cx="92" cy="54" r="2.5" {...detail} />
-          <circle cx="86" cy="48" r="2.5" {...detail} />
-        </g>
       ) : (
         /*
          * A flash drive lying on its side: moulded body, the seam between its
