@@ -116,27 +116,14 @@ function unavailableReason(api: DeviceApi): string {
   );
 }
 
-function filtersForUsb() {
-  return DEVICE_LIBRARY.devices
-    .filter((device) => device.usbIds.length > 0)
-    .flatMap((device) =>
-      device.usbIds.map((id) => ({
-        vendorId: parseInt(id.vendorId, 16),
-        productId: parseInt(id.productId, 16),
-      })),
-    );
-}
-
 function filtersForHid() {
-  const seen = new Set<number>();
-  return DEVICE_LIBRARY.devices
-    .flatMap((device) => device.usbIds.map((id) => parseInt(id.vendorId, 16)))
-    .filter((vendorId) => {
-      if (seen.has(vendorId)) return false;
-      seen.add(vendorId);
-      return true;
-    })
-    .map((vendorId) => ({ vendorId }));
+  /*
+   * WebHID will not open the chooser with an empty filter list either, and a
+   * vendor-only filter would hide every device whose maker is not already in
+   * the library. The generic-desktop usage page is what a mouse and a keyboard
+   * declare, so that pair covers exactly the hardware this page can match.
+   */
+  return [{ usagePage: 0x01 }];
 }
 
 /* -------------------------------------------------------------------------- */
@@ -433,7 +420,13 @@ export default function MyDevices() {
     }
     setState({ kind: "scanning", api: "usb" });
     try {
-      const device = await nav.usb.requestDevice({ filters: filtersForUsb() });
+      /*
+       * Accept everything rather than filtering to the library's own ids: the
+       * chooser is how the user proves which device to inspect, and a filter
+       * built from ids the library happens to know would hide their actual
+       * hardware. The match is made from what comes back.
+       */
+      const device = await nav.usb.requestDevice({ acceptAllDevices: true });
       const readout: DeviceReadout = {
         vendorId: USB_NORMALISE(device.vendorId),
         productId: USB_NORMALISE(device.productId),
@@ -543,7 +536,7 @@ export default function MyDevices() {
             <ConnectCard
               index="01"
               title="Ask for a USB device"
-              body="Works for keyboards, mice, some webcams and controllers. Not for flash drives — the browser hides them from this dialog because they use a protected class."
+              body="Works for keyboards, mice and most USB peripherals. Not for flash drives — the browser hides them from this dialog because they use a protected class."
               action="Open the USB chooser"
               busy={busy && state.kind === "scanning" && state.api === "usb"}
               note="Chrome and Edge only."

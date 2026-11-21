@@ -231,6 +231,29 @@ function LiveCard({
             <h2 className="display-3 mt-3 break-words">{device.name}</h2>
           </div>
 
+          {/* A few of the parts, in the order they come off. The right column
+              is as tall as the plate beside it, so it carries real content
+              instead of leaving the middle of the card empty. */}
+          <ul className="flex flex-col gap-1.5">
+            {parts.slice(0, 4).map((part) => (
+              <li
+                key={part.id}
+                className="flex items-baseline gap-2.5 text-[12.5px] tracking-tight"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                <span className="mono tnum text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+                  {String(part.teardownOrder).padStart(2, "0")}
+                </span>
+                <span className="min-w-0 truncate">{part.name}</span>
+              </li>
+            ))}
+            {parts.length > 4 && (
+              <li className="mono pl-6 text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+                +{parts.length - 4} more
+              </li>
+            )}
+          </ul>
+
           <div className="flex flex-col gap-2.5">
             <p
               className="mono flex flex-wrap gap-x-2 gap-y-1 text-[11px] leading-relaxed"

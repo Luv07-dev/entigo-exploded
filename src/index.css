@@ -1381,3 +1381,47 @@
 }
 
 
+/*
+ * The parts strip under the hero.
+ *
+ * Two identical copies of the list sit side by side, so translating the track
+ * by exactly -50% lands on the first item of the second copy and the loop has
+ * no seam. The gap lives inside each copy so the halves stay the same width.
+ */
+.marquee {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 6%,
+    #000 94%,
+    transparent
+  );
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 120s linear infinite;
+  will-change: transform;
+}
+
+.marquee-copy {
+  display: flex;
+  flex: none;
+  gap: 56px;
+  padding-right: 56px;
+}
+
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}

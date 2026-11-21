@@ -60,11 +60,6 @@ const ROADMAP = [
   },
   {
     status: "later" as const,
-    title: "Webcam, controller",
-    body: "A lens stack and an image sensor; two analog sticks and rumble motors.",
-  },
-  {
-    status: "later" as const,
     title: "Real part numbers",
     body: "Let a model carry the actual markings on a chip, so you can search for the part you are holding.",
   },

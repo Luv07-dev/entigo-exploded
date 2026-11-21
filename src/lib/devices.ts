@@ -17,8 +17,6 @@ export type DeviceCategory =
   | "headset"
   | "phone"
   | "smartwatch"
-  | "webcam"
-  | "controller"
   | "laptop";
 
 /**
@@ -1030,29 +1028,6 @@ function comingSoon(
   };
 }
 
-const COMING_SOON: Device[] = [
-  comingSoon(
-    "webcam",
-    "Webcam",
-    "webcam",
-    "A lens stack and an image sensor.",
-    [
-      { label: "parts", value: "14 planned" },
-      { label: "focus", value: "lens + sensor" },
-    ],
-  ),
-  comingSoon(
-    "controller",
-    "Controller",
-    "controller",
-    "Two analog sticks and two rumble motors.",
-    [
-      { label: "parts", value: "21 planned" },
-      { label: "focus", value: "sticks + rumble" },
-    ],
-  ),
-];
-
 export const DEVICE_LIBRARY: DeviceLibrary = {
   version: 2,
   updated: "2026-10-31",
@@ -1068,7 +1043,6 @@ export const DEVICE_LIBRARY: DeviceLibrary = {
     ...PENDRIVE_DEVICES,
     ...MOUSE_MODEL_DEVICES,
     GALAXY_WATCH_8,
-    ...COMING_SOON,
   ],
 };
 
