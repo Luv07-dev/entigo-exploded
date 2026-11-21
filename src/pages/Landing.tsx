@@ -28,8 +28,8 @@ import { HERO_ID } from "@/lib/router";
  * has drawn, and the diagram's own dimensions are already on screen while it
  * arrives.
  */
-const PanelStill = lazy(() =>
-  import("@/three/StillStage").then((module) => ({ default: module.PanelStill })),
+const PanelStage = lazy(() =>
+  import("@/three/StillStage").then((module) => ({ default: module.PanelStage })),
 );
 
 /* -------------------------------------------------------------------------- */
@@ -688,7 +688,7 @@ function MeasuredPanel({ device }: { device: Device }) {
             </div>
           }
         >
-          <PanelStill device={device} label="Exploded view" variant="diagram" />
+          <PanelStage device={device} />
         </Suspense>
       )}
     </div>

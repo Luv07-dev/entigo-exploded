@@ -188,7 +188,7 @@ function StatePanel({ state }: { state: ScanState }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: "spring", ...SPRING.ui }}
       className="card flex h-full flex-col p-6"
-      style={accent ? { borderColor: "rgba(91,157,255,0.42)" } : undefined}
+      style={accent ? { borderColor: "rgba(247,201,217,0.45)" } : undefined}
     >
       {children}
     </motion.div>

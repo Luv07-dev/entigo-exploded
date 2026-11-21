@@ -101,8 +101,8 @@
   /* ---------- Entigo product tokens ---------- */
 
   /* The single accent, used only for the selected part and live status. */
-  --accent-live: oklch(0.68 0.15 250);
-  --accent-live-soft: oklch(0.68 0.15 250 / 0.14);
+  --accent-live: #f7c9d9;
+  --accent-live-soft: rgba(247, 201, 217, 0.16);
 
   --text-secondary: #a1a1a1;
   --text-tertiary: #666666;
@@ -206,7 +206,7 @@
   }
 
   ::selection {
-    background: #fff;
+    background: var(--accent-live);
     color: #000;
   }
 
@@ -794,7 +794,8 @@
     width: 5px;
     height: 5px;
     border-radius: 999px;
-    background: #ffffff;
+    background: var(--accent-live);
+    box-shadow: 0 0 0 3px var(--accent-live-soft);
   }
 
   .code-chip {
@@ -1402,7 +1403,7 @@
 .marquee-track {
   display: flex;
   width: max-content;
-  animation: marquee 120s linear infinite;
+  animation: marquee 45s linear infinite;
   will-change: transform;
 }
 

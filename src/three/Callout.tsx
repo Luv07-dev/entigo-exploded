@@ -60,7 +60,7 @@ export function CalloutDot() {
         height: 6,
         borderRadius: 999,
         background: "var(--accent-live)",
-        boxShadow: "0 0 0 3px rgba(91,157,255,0.16)",
+        boxShadow: "0 0 0 3px rgba(247,201,217,0.2)",
       }}
     />
   );

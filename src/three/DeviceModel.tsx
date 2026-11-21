@@ -15,7 +15,7 @@ import {
 export type ViewMode = "normal" | "xray";
 
 /** One accent, used only for the selected part. */
-const ACCENT = new Color("#5b9dff");
+const ACCENT = new Color("#f7c9d9");
 const NO_RAYCAST = () => undefined;
 const EMPTY_LINKS: readonly string[] = [];
 
@@ -623,7 +623,7 @@ function PartLinks({
           <bufferAttribute attach="attributes-position" args={[segmentPositions, 3]} />
         </bufferGeometry>
         <lineBasicMaterial
-          color="#5b9dff"
+          color="#f7c9d9"
           transparent
           opacity={0.58}
           depthTest
@@ -635,7 +635,7 @@ function PartLinks({
           <bufferAttribute attach="attributes-position" args={[dotPositions, 3]} />
         </bufferGeometry>
         <pointsMaterial
-          color="#5b9dff"
+          color="#f7c9d9"
           size={3}
           sizeAttenuation={false}
           transparent

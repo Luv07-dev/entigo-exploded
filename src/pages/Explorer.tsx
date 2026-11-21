@@ -216,7 +216,7 @@ function ToolButton({
       className="mono min-h-9 rounded-md px-3 py-2 text-[10px] uppercase tracking-wider transition-colors disabled:opacity-40 md:min-h-8 md:px-2.5 md:py-1.5"
       style={{
         border: `1px solid ${active ? "var(--accent-live)" : "var(--hairline)"}`,
-        background: active ? "rgba(91,157,255,0.1)" : "transparent",
+        background: active ? "rgba(247,201,217,0.12)" : "transparent",
         color: active ? "var(--accent-live)" : "var(--text-secondary)",
       }}
     >
@@ -259,7 +259,7 @@ function PartRow({
         className="flex flex-1 items-baseline gap-3 px-4 py-3 text-left transition-colors"
         style={{
           background: selected
-            ? "rgba(91,157,255,0.08)"
+            ? "rgba(247,201,217,0.09)"
             : hovered
               ? "rgba(255,255,255,0.028)"
               : "transparent",
@@ -484,7 +484,7 @@ function PartDetails({
                   type="button"
                   onClick={() => onFocus(link.id)}
                   className="mono rounded-full px-2.5 py-1 text-[10px] transition-colors hover:bg-white/5"
-                  style={{ border: "1px solid rgba(91,157,255,0.4)", color: "#9cc2ff" }}
+                  style={{ border: "1px solid rgba(247,201,217,0.45)", color: "#f9dbe6" }}
                 >
                   {link.name}
                 </button>
@@ -2088,7 +2088,7 @@ export default function Explorer() {
                               border: `1px solid ${border}`,
                               background:
                                 revealed && correct
-                                  ? "rgba(91,157,255,0.1)"
+                                  ? "rgba(247,201,217,0.12)"
                                   : revealed && chosen
                                     ? "rgba(255,122,107,0.1)"
                                     : "transparent",

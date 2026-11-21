@@ -231,28 +231,30 @@ function LiveCard({
             <h2 className="display-3 mt-3 break-words">{device.name}</h2>
           </div>
 
-          {/* A few of the parts, in the order they come off. The right column
-              is as tall as the plate beside it, so it carries real content
-              instead of leaving the middle of the card empty. */}
-          <ul className="flex flex-col gap-1.5">
-            {parts.slice(0, 4).map((part) => (
-              <li
-                key={part.id}
-                className="flex items-baseline gap-2.5 text-[12.5px] tracking-tight"
-                style={{ color: "var(--text-secondary)" }}
-              >
-                <span className="mono tnum text-[10px]" style={{ color: "var(--text-tertiary)" }}>
-                  {String(part.teardownOrder).padStart(2, "0")}
+          {/* A few of the parts, in two even columns. The right column is as
+              tall as the plate beside it, so it carries real content instead
+              of leaving the middle of the card empty. */}
+          <div className="min-w-0">
+            <span className="label-mono" style={{ color: "var(--text-tertiary)" }}>
+              Inside
+            </span>
+            <div className="mt-2.5 grid grid-cols-2 gap-x-5 gap-y-1.5">
+              {parts.slice(0, 6).map((part) => (
+                <span
+                  key={part.id}
+                  className="min-w-0 truncate text-[11.5px] leading-snug"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  {part.name}
                 </span>
-                <span className="min-w-0 truncate">{part.name}</span>
-              </li>
-            ))}
-            {parts.length > 4 && (
-              <li className="mono pl-6 text-[10px]" style={{ color: "var(--text-tertiary)" }}>
-                +{parts.length - 4} more
-              </li>
+              ))}
+            </div>
+            {parts.length > 6 && (
+              <span className="mono mt-2 block text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+                +{parts.length - 6} more parts
+              </span>
             )}
-          </ul>
+          </div>
 
           <div className="flex flex-col gap-2.5">
             <p

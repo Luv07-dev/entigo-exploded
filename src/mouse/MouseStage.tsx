@@ -1090,7 +1090,7 @@ export function MouseStage({
              * details panel; the dot is only a marker on the part itself.
              */
             <g key={index} data-link={index} opacity="0">
-              <circle r={2.4} fill="#5b9dff" opacity={0.95} />
+              <circle r={2.4} fill="#f7c9d9" opacity={0.95} />
             </g>
           ))}
         </svg>

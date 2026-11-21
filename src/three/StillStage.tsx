@@ -179,6 +179,8 @@ interface PanelFrame {
   explode: number;
   azimuth: number;
   polar: number;
+  /** Which bounds the camera fits: the spread parts, or the assembled body. */
+  fit: "exploded" | "assembled";
 }
 
 const PANEL: PanelFrame = {
@@ -188,14 +190,32 @@ const PANEL: PanelFrame = {
   explode: 0.34,
   azimuth: 0.72,
   polar: 1.17,
+  fit: "exploded",
 };
 
 // A 1.12 fit margin puts the exploded drive at about 70% of the 560 × 520
 // plate: tight enough to read, with the cap clear of the edge.
-const DIAGRAM: PanelFrame = { ...PANEL, margin: 1.12, aspect: 560 / 520 };
+const DIAGRAM: PanelFrame = {
+  ...PANEL,
+  explode: 0.16,
+  margin: 1.02,
+  aspect: 560 / 520,
+  fit: "assembled",
+};
 
+/**
+ * How big the object is in the panel.
+ *
+ * Fitting the exploded bounds is right for the decoration panel, where the
+ * parts are meant to read as spread. In the measured diagram it made a phone
+ * a speck: a hundred and thirty parts thrown a few centimetres apart describe
+ * a sphere several times the phone's own size, and fitting that sphere leaves
+ * the phone tiny in the middle of a large black plate. The diagram frames the
+ * assembled body instead, with a little room added for the explode.
+ */
 function panelRadius(device: Device, frame: PanelFrame): number {
   const framing = deviceFraming(device);
+  if (frame.fit === "assembled") return framing.assembled * (1 + 0.45 * frame.explode);
   return lerp(framing.assembled, framing.exploded, frame.explode);
 }
 
@@ -273,6 +293,47 @@ function PanelCapture({
 }
 
 /**
+ * A live, non-interactive panel for the measured view.
+ *
+ * The photographed still is right for a shelf of cards, but this panel is one
+ * device below the fold with nothing competing for the screen, and a capture
+ * that never returned left the whole right column black. Drawing it directly
+ * removes that failure mode: if the model loads, the panel shows it.
+ */
+export function PanelStage({ device }: { device: Device }) {
+  const frame = DIAGRAM;
+  const explode = useRef(frame.explode);
+  const distance = useMemo(() => panelDistance(device, frame), [device, frame]);
+  const sinPolar = Math.sin(frame.polar);
+  const start = useMemo(
+    () =>
+      [
+        distance * sinPolar * Math.sin(frame.azimuth),
+        distance * Math.cos(frame.polar),
+        distance * sinPolar * Math.cos(frame.azimuth),
+      ] as [number, number, number],
+    [distance, sinPolar, frame],
+  );
+
+  return (
+    <ViewerCanvas
+      className="canvas-frame canvas-frame-plain"
+      loadingLabel="Loading the teardown"
+      ground={false}
+      cameraPosition={start}
+      fov={frame.fov}
+      maxDpr={1.5}
+      envResolution={128}
+      shadowResolution={128}
+      shadows={false}
+    >
+      <PanelRig device={device} frame={frame} />
+      <DeviceModel device={device} target={explode} interactive={false} snap />
+    </ViewerCanvas>
+  );
+}
+
+/**
  * A photographed panel. `variant="diagram"` is the measured view on the home
  * page: the same model and studio, framed tightly enough to carry dimension
  * lines, cached separately from the loose decorative panel.
@@ -287,7 +348,9 @@ export function PanelStill({
   variant?: "panel" | "diagram";
 }) {
   const frame = variant === "diagram" ? DIAGRAM : PANEL;
-  const { url, capture, hostRef, granted } = useStill(`panel:${variant}:${device.id}`);
+  // v2: the diagram's framing changed, so a still captured under the old one
+  // would keep the old (too small) picture forever.
+  const { url, capture, hostRef, granted } = useStill(`panel:v2:${variant}:${device.id}`);
 
   return (
     <div ref={hostRef} className="relative h-full w-full">
