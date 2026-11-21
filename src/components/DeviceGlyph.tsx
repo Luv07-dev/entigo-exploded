@@ -105,6 +105,17 @@ export function DeviceGlyph({ category, className }: GlyphProps) {
           <path d="M26 58h68M28 62h64" {...detail} />
           <path d="M52 66h16" {...detail} />
         </g>
+      ) : category === "gpu" ? (
+        /* A graphics card seen from the front: a long body, two round fans, a bracket at the end. */
+        <g>
+          <rect x="14" y="30" width="86" height="40" rx="4" {...common} />
+          <circle cx="40" cy="50" r="14" {...detail} />
+          <circle cx="40" cy="50" r="4" {...detail} />
+          <circle cx="76" cy="50" r="14" {...detail} />
+          <circle cx="76" cy="50" r="4" {...detail} />
+          <path d="M100 26h6v48h-6z" {...common} />
+          <path d="M26 70v6h30v-6" {...detail} />
+        </g>
       ) : (
         /*
          * A flash drive lying on its side: moulded body, the seam between its
