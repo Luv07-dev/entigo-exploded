@@ -19,7 +19,8 @@ export type DeviceCategory =
   | "smartwatch"
   | "webcam"
   | "controller"
-  | "laptop";
+  | "laptop"
+  | "gpu";
 
 /**
  * A generic fallback shape. Any device can be described with nothing but these,
@@ -556,7 +557,7 @@ export interface Device {
    * Set for devices drawn from a real model file by the standalone viewer in
    * src/mouse, rather than from the procedural part builders.
    */
-  model?: { file: "g502" | "g203" | "magic" | "mxv" | "razer" | "g413" | "buds" | "airpods" | "jbl" | "bose" | "airpodspro3" | "airpodsmax" | "iphone17" | "applewatchultra2" | "applewatchseries9" | "zfold7" | "iphone18" | "iphone16" | "s26ultra" | "iphoneduofold" | "macbookair15" | "asustufdash" | "asusscar17" | "macbookpro16" | "asuszephyrusduo16" | "hpstream14" | "tabs8ultra" | "oneplus12" };
+  model?: { file: "g502" | "g203" | "magic" | "mxv" | "razer" | "g413" | "buds" | "airpods" | "jbl" | "bose" | "airpodspro3" | "airpodsmax" | "iphone17" | "applewatchultra2" | "applewatchseries9" | "zfold7" | "iphone18" | "iphone16" | "s26ultra" | "iphoneduofold" | "macbookair15" | "asustufdash" | "asusscar17" | "macbookpro16" | "asuszephyrusduo16" | "hpstream14" | "tabs8ultra" | "oneplus12" | "rtx3080" };
 }
 
 export interface DeviceCategoryInfo {
@@ -627,6 +628,13 @@ export const CATEGORIES: DeviceCategoryInfo[] = [
     blurb:
       "A thin aluminium shell around a keyboard, a battery and one small board: a fanless chip, a hinge that carries the screen cable, and a display built as a stack of films.",
     partCount: "149–268 parts",
+  },
+  {
+    id: "gpu",
+    label: "Graphics card",
+    blurb:
+      "A processor the size of a postage stamp, ten memory chips and fifteen power stages on one board, with two fans pushing air straight through a stack of fins.",
+    partCount: "100+ parts",
   },
 ];
 

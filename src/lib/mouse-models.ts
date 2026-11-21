@@ -16,7 +16,7 @@ export type MouseFile = MouseModelMeta["file"];
 
 interface MouseInfo {
   id: string;
-  category?: "mouse" | "keyboard" | "headset" | "earbuds" | "phone" | "smartwatch" | "laptop";
+  category?: "mouse" | "keyboard" | "headset" | "earbuds" | "phone" | "smartwatch" | "laptop" | "gpu";
   file: MouseFile;
   name: string;
   tagline: string;
@@ -425,6 +425,23 @@ const MOUSE_INFO: MouseInfo[] = [
       { label: "battery", value: "5,400 mAh, 100 W wired, 50 W wireless" },
       { label: "cooling", value: "9,140 mm\u00b2 vapor chamber" },
       { label: "size", value: "164.3 x 75.8 x 9.15 mm" },
+    ],
+  },
+  {
+    id: "gpu-nvidia-rtx-3080",
+    category: "gpu",
+    file: "rtx3080",
+    name: "NVIDIA GeForce RTX 3080",
+    tagline: "A flow-through cooler with two fans, four heat pipes and a board shaped like an arrow.",
+    description:
+      "NVIDIA's Founders Edition graphics card. Lift away the dark cover plates and see the arrow-shaped board with its GA102 chip, the ten GDDR6X memory chips, fifteen power stages and the lit cross in the middle. Underneath sit the copper base, the four heat pipes, the fin stacks and the two fans that push air straight through the card. The outside is drawn from a 3D scan; the inside is a representative layout built from public teardown information, so the exact position of small parts can differ from a real card.",
+    specs: [
+      { label: "chip", value: "GA102, 8,704 cores, 8 nm" },
+      { label: "memory", value: "10 GB GDDR6X, 320-bit, 19 Gbps" },
+      { label: "power", value: "320 W, one 12-pin plug" },
+      { label: "outputs", value: "3 x DisplayPort 1.4a, 1 x HDMI 2.1" },
+      { label: "cooling", value: "Two fans, four heat pipes, vapor chamber" },
+      { label: "size", value: "285 mm long, 2 slots" },
     ],
   },
   {
@@ -1197,7 +1214,7 @@ const AUDIO_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
   [/main pcb|chips/i, { failure: "Moisture or a drop breaks a joint, so a side goes silent or drops the link.", check: "Re-pair it: a side that still will not connect points to the board." }],
 ];
 
-type DeviceKind = "mouse" | "keyboard" | "headset" | "earbuds" | "phone" | "smartwatch" | "laptop";
+type DeviceKind = "mouse" | "keyboard" | "headset" | "earbuds" | "phone" | "smartwatch" | "laptop" | "gpu";
 
 const WATCH_COPY: Array<[RegExp, Copy]> = [
   [/^Side button switch$/i, { material: "steelBrushed", use: "Tactile switch.", summary: "The switch behind the side button.",
@@ -5798,7 +5815,169 @@ const FALLBACK: Copy = {
   connects: "Fits against the parts around it.",
 };
 
+const GPU_COPY: Array<[RegExp, Copy]> = [
+  [/^Die-cast shroud frame \(polished aluminium\)$/i, { material: "anodizedAluminium", use: "Outer frame.", summary: "The shiny metal frame that holds the whole card together.",
+    detail: "The frame is cast and then polished. It has two fan openings and a cut-out in the middle, and it holds the fans, the fin stacks and the cover plates. It is also the part that carries the weight of the card when it hangs in the case.", connects: "Holds the fins, fans, cover plates and the bracket." }],
+  [/^Front cover plate \(GeForce RTX\)$/i, { material: "anodizedAluminium", use: "Cover over the board.", summary: "The dark metal plate on the front, with the GeForce RTX name.",
+    detail: "This plate closes the front of the card. Behind it, thermal pads press the power parts against the metal so the plate also helps to carry heat away.", connects: "Screwed to the frame over the front of the board." }],
+  [/^Centre cross cover \((upper|lower)\)$/i, { material: "anodizedAluminium", use: "Cover in the middle.", summary: "One of two dark covers that make the X shape in the middle.",
+    detail: "Together the two covers form the X on the front. The gap between them is lit by a white strip, and the covers hide the board and its parts behind them.", connects: "Fit into the frame next to the cover plate." }],
+  [/^X-cross light diffuser strip$/i, { material: "plasticFrost", use: "Light strip.", summary: "A white strip that glows along the middle of the card.",
+    detail: "A frosted plastic strip spreads the light of the LEDs under it into one even line. It bends around the centre of the card to make the V that points to the middle.", connects: "Sits above the LED board between the cross covers." }],
+  [/^Cross-light LED flex board$/i, { material: "polyimide", use: "Flex board for the lights.", summary: "The thin flexible board that feeds the lights in the middle.",
+    detail: "A flexible circuit follows the V of the light strip. It carries power to the LEDs and bends to follow the shape.", connects: "Plugs into the main board and carries the LEDs." }],
+  [/^Cross-light LEDs \(20 x white\)$/i, { material: "ledLens", use: "White LEDs.", summary: "Twenty tiny white lights for the strip.",
+    detail: "These small LEDs shine up into the frosted strip. A controller on the board can dim or switch them off.", connects: "Soldered to the flex board under the strip." }],
+  [/^Graphics board PCB \(14-layer\)$/i, { material: "solderMask", use: "Main circuit board.", summary: "The board that carries the chip, the memory and the power parts.",
+    detail: "About fourteen thin layers of copper and glass fibre are pressed into one board. The board is shaped like an arrow so air can flow through the middle of the card. Its gold fingers at the bottom plug into the computer.", connects: "Plugs into the PCIe slot and carries every chip on the card." }],
+  [/^PCIe x16 gold fingers \((front|back) face\)$/i, { material: "gold", use: "Slot contacts.", summary: "The gold strips that plug into the motherboard.",
+    detail: "There are 82 contacts on each side. They carry power from the slot and the data lanes that talk to the processor. Gold is used because it does not rust.", connects: "Press into the PCIe slot on the motherboard." }],
+  [/^Front fan frame ring$/i, { material: "plasticBody", use: "Fan ring.", summary: "The ring that surrounds the front fan.",
+    detail: "The ring guides the air through the fins and keeps the fan blades from touching the frame.", connects: "Sits in the frame around the front fan." }],
+  [/^Rear fan frame ring$/i, { material: "plasticBody", use: "Fan ring.", summary: "The ring that surrounds the rear fan.",
+    detail: "The ring keeps a tight gap round the blades, so the fan pushes air through the fins instead of round them.", connects: "Sits in the frame around the rear fan." }],
+  [/^(Front|Rear) axial fan rotor \(9 blades\)$/i, { material: "plasticBody", use: "Fan rotor.", summary: "The fan with nine curved blades.",
+    detail: "Each fan has nine blades with a curved shape. One fan pushes air through the fins from the front, the other pulls air through from the back, so the air passes straight through the card and out of the top.", connects: "Spins on a shaft in the motor at the centre." }],
+  [/^(Front|Rear) fan hub badge$/i, { material: "anodizedAluminium", use: "Hub cap.", summary: "The round cap at the middle of the fan.",
+    detail: "This round plate covers the middle of the fan and hides the motor. It spins with the blades.", connects: "Fixed to the middle of the rotor." }],
+  [/^(Front|Rear) fan motor stator \(laminations and windings\)$/i, { material: "steelBrushed", use: "Motor coil.", summary: "The coil that turns the fan.",
+    detail: "Thin steel plates are wrapped with copper wire. The card switches the current in the coils on and off in turn, which pulls the ring of magnets around and turns the fan.", connects: "Sits inside the hub. Powered by the fan connector." }],
+  [/^(Front|Rear) fan rotor magnet ring$/i, { material: "ceramic", use: "Magnet ring.", summary: "The ring of magnets that makes the fan spin.",
+    detail: "A ring of magnets sits inside the hub. The coils push and pull on them, which turns the whole fan without any brushes to wear out.", connects: "Fixed inside the rotor hub round the coil." }],
+  [/^Fin stack \((fan end|bracket end)\)$/i, { material: "anodizedAluminium", use: "Cooling fins.", summary: "Rows of thin black metal fins that cool the card.",
+    detail: "Dozens of thin aluminium fins give the air a huge surface to take heat from. The heat pipes carry the heat into them. A black coating helps them lose heat and keeps them clean.", connects: "Heat pipes pass through the fins and the fans push air between them." }],
+  [/^Centre fin stack \((upper|lower)\)$/i, { material: "anodizedAluminium", use: "Cooling fins.", summary: "Two small fin blocks in the middle of the card.",
+    detail: "These fins sit between the two big stacks. The air from the front fan flows through them and out of the top of the card.", connects: "Sits in the gap in the middle of the frame." }],
+  [/^Heat pipe \d \(nickel-plated copper\)$/i, { material: "copper", use: "Heat pipe.", summary: "A sealed tube that moves heat from the chip to the fins.",
+    detail: "Each pipe holds a little water and a fine copper wick. At the chip the water boils into steam, the steam rushes to the cool end, turns back into water and flows back along the wick. This moves heat much faster than solid copper can.", connects: "Soldered to the base plate and passes through the fin stacks." }],
+  [/^Vapor chamber base plate \(copper\)$/i, { material: "copper", use: "Cooler base.", summary: "The copper plate that takes the heat from the chip.",
+    detail: "The base plate spreads the heat of the chip over a wider area and passes it to the four heat pipes. A vapor chamber works like a flat heat pipe.", connects: "Sits on the chip block. The heat pipes are fixed to it." }],
+  [/^Vapor chamber die contact block \(copper\)$/i, { material: "copper", use: "Chip contact.", summary: "A copper block that touches the chip.",
+    detail: "The block fills the space between the base plate and the chip. It is machined very flat so the heat flows straight out of the chip, through a thin layer of thermal paste.", connects: "Presses on the chip through a thin layer of paste." }],
+  [/^PCI slot bracket$/i, { material: "steelBrushed", use: "Slot bracket.", summary: "The metal plate at the end that holds the card in the case.",
+    detail: "The bracket screws to the case and holds the card upright. It has openings for the four video connectors and slots for hot air to leave.", connects: "Screwed to the case and to the board near the connectors." }],
+  [/^Bracket screw \d$/i, { material: "steelBrushed", use: "Screw.", summary: "A small screw that holds the bracket.",
+    detail: "These screws fix the bracket to the frame and the connectors, so the plugs do not push the board out of the slot.", connects: "Hold the bracket to the card." }],
+  [/^Shroud end screw \((upper|lower)\)$/i, { material: "steelBrushed", use: "Screw.", summary: "A screw at the end of the frame.",
+    detail: "This screw holds the end of the frame to the fin stack, so the frame cannot twist.", connects: "Holds the frame to the fin stack at the fan end." }],
+  [/^12-pin Micro-Fit 3\.0 power connector$/i, { material: "contactBlock", use: "Power plug.", summary: "The small plug where the card gets its extra power.",
+    detail: "A compact plug with twelve pins brings in the extra power the card needs from the power supply. A small adapter in the box joins it to two ordinary 8-pin cables.", connects: "Soldered to the board at the edge of the card." }],
+  [/^DisplayPort 1\.4a port \d \(outer shell\)$/i, { material: "steelBrushed", use: "Port shell.", summary: "The metal shell of a DisplayPort socket.",
+    detail: "This steel shell gives the plug its shape and shields the signals from noise. The card has three DisplayPort sockets for monitors.", connects: "Soldered to the board and held by the bracket." }],
+  [/^HDMI 2\.1 port \(outer shell\)$/i, { material: "steelBrushed", use: "Port shell.", summary: "The metal shell of the HDMI socket.",
+    detail: "This steel shell gives the plug its shape and shields the signals from noise. HDMI 2.1 carries a 4K picture at 120 frames a second.", connects: "Soldered to the board and held by the bracket." }],
+  [/^(DisplayPort 1\.4a port \d|HDMI 2\.1 port) \(rear housing\)$/i, { material: "steelBrushed", use: "Port housing.", summary: "The back part of a video socket.",
+    detail: "The housing sits behind the shell and carries the pins down to the board. It gives the solder legs a firm hold.", connects: "Soldered into the board behind the shell." }],
+  [/^(DisplayPort 1\.4a port \d|HDMI 2\.1 port) \(contact insulator\)$/i, { material: "contactBlock", use: "Contact block.", summary: "The black block that holds the pins of a video socket.",
+    detail: "The block keeps each pin in its place and apart from the others, so the fast signals do not mix.", connects: "Sits inside the socket shell." }],
+  [/^GA102 BGA solder ball layer$/i, { material: "steelBrushed", use: "Solder balls.", summary: "The balls of solder under the chip.",
+    detail: "Instead of legs, the chip has thousands of tiny solder balls under it. When the board is heated in an oven they melt and join the chip to the board.", connects: "Joins the chip package to the board." }],
+  [/^GA102 package substrate$/i, { material: "solderMask", use: "Chip package.", summary: "The small circuit board the chip sits on.",
+    detail: "A small board with many layers links the tiny contacts of the chip to the bigger ball spacing on the board. It also feeds power in.", connects: "Under the chip and over the solder balls." }],
+  [/^GA102-200 graphics die \(8 nm, 628 mm2\)$/i, { material: "ceramic", use: "The GPU chip.", summary: "The processor that does all the graphics work.",
+    detail: "This is the GA102 chip, made with an 8 nanometre process. It holds 28 billion transistors on 628 square millimetres and 8,704 small cores that work in parallel.", connects: "Sits on its package and is cooled by the copper block." }],
+  [/^GA102 stiffener ring$/i, { material: "steelBrushed", use: "Stiffener.", summary: "A steel ring round the chip.",
+    detail: "The ring keeps the package flat when the board is heated and when the cooler is pressed down, and keeps the chip from being chipped at the edges.", connects: "Fixed to the package round the chip." }],
+  [/^GA102 package decoupling capacitors$/i, { material: "ceramic", use: "Small capacitors.", summary: "Tiny capacitors at the edge of the chip.",
+    detail: "These capacitors store a tiny amount of charge right next to the chip and smooth out sudden changes in power demand.", connects: "Soldered on the package beside the chip." }],
+  [/^Thermal paste \(liquid metal-class, die\)$/i, { material: "silicone", use: "Thermal paste.", summary: "A thin layer of paste on the chip.",
+    detail: "The paste fills the tiny gaps between the chip and the copper so heat flows across. It dries out over years and the chip then runs hotter.", connects: "Between the chip and the copper block." }],
+  [/^Micron GDDR6X memory chip \d+ \(1 GB, 19 Gbps\)$/i, { material: "epoxy", use: "Memory chip.", summary: "One of ten memory chips around the GPU.",
+    detail: "Each chip holds 1 GB of fast video memory, so the card has 10 GB in all. The memory sends data very quickly, 19 gigabits per second on each pin, and gets hot.", connects: "Soldered to the board around the GPU." }],
+  [/^Memory solder ball layers$/i, { material: "steelBrushed", use: "Solder balls.", summary: "The solder balls under the memory chips.",
+    detail: "Each memory chip is joined to the board by a grid of small solder balls under its body.", connects: "Join the memory chips to the board." }],
+  [/^Memory thermal pads$/i, { material: "silicone", use: "Thermal pads.", summary: "Soft pads that cool the memory.",
+    detail: "Soft pads fill the gap between the memory chips and the metal that takes their heat away. They squash a little to touch everything.", connects: "Between the memory chips and the cooler." }],
+  [/^GPU core decoupling capacitors \(back, around package\)$/i, { material: "ceramic", use: "Small capacitors.", summary: "Hundreds of tiny capacitors round the chip.",
+    detail: "These small capacitors sit close to the chip and give it short bursts of power when it suddenly needs it.", connects: "Soldered to the back of the board round the chip." }],
+  [/^GPU core capacitor field \(front, behind die\)$/i, { material: "ceramic", use: "Small capacitors.", summary: "A block of capacitors on the front, right behind the chip.",
+    detail: "These capacitors sit exactly behind the chip. This is the shortest path for the power, which keeps the voltage steady at high speed.", connects: "Soldered to the front of the board behind the chip." }],
+  [/^Memory decoupling capacitors$/i, { material: "ceramic", use: "Small capacitors.", summary: "Small capacitors next to the memory.",
+    detail: "The fast memory needs clean power. These capacitors sit next to the chips and smooth it.", connects: "Soldered to the back of the board next to the memory." }],
+  [/^GPU phase \d+ power stage \(DrMOS MP86957\)$/i, { material: "epoxy", use: "Power stage.", summary: "One of fifteen small chips that feed the GPU.",
+    detail: "Each power stage is a chip with two switches and a driver in one. It switches the current on and off hundreds of thousands of times a second to bring the 12 volts down to about 1 volt for the GPU.", connects: "Next to its inductor, under the cover plate." }],
+  [/^GPU phase inductors \(column \d\)$/i, { material: "ceramic", use: "Coils.", summary: "Five coils that smooth the power for the GPU.",
+    detail: "Each coil stores energy while the switch is on and releases it when it is off. This turns the quick pulses into a steady power for the chip.", connects: "Soldered next to the power stages." }],
+  [/^Memory phase \d power stage \(DrMOS\)$/i, { material: "epoxy", use: "Power stage.", summary: "A small chip that feeds the memory.",
+    detail: "Three power stages bring the voltage down for the memory chips in the same way as the ones for the GPU.", connects: "Next to the memory inductors, under the cover plate." }],
+  [/^Memory phase inductors$/i, { material: "ceramic", use: "Coils.", summary: "Three coils that smooth the power for the memory.",
+    detail: "Each coil smooths the pulses from a power stage into steady power for the memory chips.", connects: "Soldered next to the memory power stages." }],
+  [/^VRM output capacitor array$/i, { material: "ceramic", use: "Capacitors.", summary: "Rows of capacitors after the power stages.",
+    detail: "These capacitors hold the smooth power that the coils make and answer sudden changes in the demand of the chip.", connects: "Soldered along the power stages." }],
+  [/^VRM thermal pads$/i, { material: "silicone", use: "Thermal pads.", summary: "Pads that cool the power stages.",
+    detail: "Soft pads fill the small gap between the hot power stages and the cover plate, so the plate takes their heat.", connects: "Between the power stages and the cover plate." }],
+  [/^MPS VRM controller \d \((MP2884B|MP2886B|MP2888B)\)$/i, { material: "epoxy", use: "Power controller.", summary: "A chip that controls the power stages.",
+    detail: "This controller tells the power stages when to switch, and watches the voltage and current, so the chip always gets the power it needs.", connects: "Next to the power stages." }],
+  [/^Memory VRM controller \(uS5650Q\)$/i, { material: "epoxy", use: "Memory power controller.", summary: "A chip that controls the memory power.",
+    detail: "This small chip controls the three power stages for the memory.", connects: "Beside the memory power stages." }],
+  [/^Graphics BIOS flash \(SOIC-8\)$/i, { material: "epoxy", use: "BIOS chip.", summary: "A small chip that stores the start-up code.",
+    detail: "The BIOS holds the card settings, such as clock speeds, fan curve and power limit, and the code the card runs when it starts.", connects: "Soldered to the front of the board." }],
+  [/^Input current shunt resistors$/i, { material: "epoxy", use: "Current sensors.", summary: "Three tiny resistors that measure power.",
+    detail: "The power flows through each resistor and a tiny voltage appears across it. The card reads that voltage to measure how much power it is using and to keep it below its limit.", connects: "Soldered in the path of the power plug." }],
+  [/^(Front|Rear) fan connector \(4-pin\)$/i, { material: "plasticBody", use: "Fan plug.", summary: "The small plug for a fan.",
+    detail: "Four pins carry the power, the ground, the speed signal and the control signal for the fan.", connects: "Plugs into the board." }],
+];
+
+const GPU_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
+  [/^Die-cast shroud frame \(polished aluminium\)$/i, { failure: "A bent or cracked frame makes the card sag or rub on the fan.", check: "Rest the card on a flat surface and check it does not rock or twist." }],
+  [/^Front cover plate \(GeForce RTX\)$/i, { failure: "A loose plate rattles or lets the power parts run hot.", check: "Shake the card gently and listen for a rattle." }],
+  [/^Centre cross cover \((upper|lower)\)$/i, { failure: "A loose cover rattles or shows a gap at the edge.", check: "Press on the cover and look for a gap or a rattle." }],
+  [/^X-cross light diffuser strip$/i, { failure: "The glow looks patchy or is dark in one place.", check: "Switch on the system and look along the strip for dark patches." }],
+  [/^Cross-light LED flex board$/i, { failure: "The light strip is dark even when the card works.", check: "Check the light strip when the card is powered." }],
+  [/^Cross-light LEDs \(20 x white\)$/i, { failure: "Some of the LEDs are dark, so the strip glows unevenly.", check: "Look along the strip for any dark spots." }],
+  [/^Graphics board PCB \(14-layer\)$/i, { failure: "A cracked board or a lifted pad gives random crashes or no picture.", check: "Look for cracks, burn marks or bent corners, especially near the slot." }],
+  [/^PCIe x16 gold fingers \((front|back) face\)$/i, { failure: "Dirty or worn contacts give black screens or a card that is not found.", check: "Look at the gold for dirt or scratches and wipe it with a dry cloth." }],
+  [/^Front fan frame ring$/i, { failure: "A bent ring lets the blades scrape.", check: "Spin the fan by hand and listen for a scraping sound." }],
+  [/^Rear fan frame ring$/i, { failure: "A bent ring lets the blades scrape.", check: "Spin the fan by hand and listen for a scraping sound." }],
+  [/^(Front|Rear) axial fan rotor \(9 blades\)$/i, { failure: "A fan that wobbles, scrapes or stops lets the card overheat.", check: "Spin the fan gently by hand and watch it run when the card is under load." }],
+  [/^(Front|Rear) fan hub badge$/i, { failure: "A loose badge wobbles and makes noise.", check: "Look at the badge while the fan spins and check it stays level." }],
+  [/^(Front|Rear) fan motor stator \(laminations and windings\)$/i, { failure: "The fan does not spin, or spins in jerks.", check: "Check the fan starts when the card gets warm." }],
+  [/^(Front|Rear) fan rotor magnet ring$/i, { failure: "A cracked magnet makes the fan stick or rattle.", check: "Spin the fan by hand and feel for a sticking spot." }],
+  [/^Fin stack \((fan end|bracket end)\)$/i, { failure: "Dust between the fins makes the card hot and loud.", check: "Shine a torch through the fins and look for dust." }],
+  [/^Centre fin stack \((upper|lower)\)$/i, { failure: "Dust blocks the fins and the card runs hot.", check: "Shine a torch through the fins and look for dust." }],
+  [/^Heat pipe \d \(nickel-plated copper\)$/i, { failure: "A damaged pipe stops moving heat and the chip gets very hot.", check: "Run a game and check the card does not climb in temperature faster than normal." }],
+  [/^Vapor chamber base plate \(copper\)$/i, { failure: "If the plate is not pressed evenly on the chip, the chip gets very hot.", check: "Check the chip temperature at idle and under load." }],
+  [/^Vapor chamber die contact block \(copper\)$/i, { failure: "A tilted or dry block lets the chip overheat within seconds.", check: "Watch the chip temperature when you start a game." }],
+  [/^PCI slot bracket$/i, { failure: "A bent bracket makes the card sit crooked in the slot.", check: "Look at the bracket from the side and check it is straight." }],
+  [/^Bracket screw \d$/i, { failure: "A loose screw lets the bracket rattle or the connector wobble.", check: "Gently wiggle the bracket and check it does not move." }],
+  [/^Shroud end screw \((upper|lower)\)$/i, { failure: "A loose screw rattles.", check: "Shake the card gently and listen for a rattle." }],
+  [/^12-pin Micro-Fit 3\.0 power connector$/i, { failure: "A loose or half-pushed plug can melt the pins or cut the power.", check: "Push the plug in until it clicks, with no gap, and check it is not bent hard." }],
+  [/^DisplayPort 1\.4a port \d \(outer shell\)$/i, { failure: "A bent shell stops the plug from seating.", check: "Look into the port with a torch and check the shell is straight." }],
+  [/^HDMI 2\.1 port \(outer shell\)$/i, { failure: "A bent shell stops the plug from seating.", check: "Look into the port with a torch and check the shell is straight." }],
+  [/^(DisplayPort 1\.4a port \d|HDMI 2\.1 port) \(rear housing\)$/i, { failure: "A cracked leg gives a flickering or missing picture.", check: "Wiggle the cable and watch the picture for flicker." }],
+  [/^(DisplayPort 1\.4a port \d|HDMI 2\.1 port) \(contact insulator\)$/i, { failure: "A damaged block gives flickers or missing colours.", check: "Try another cable and port and check the picture is steady." }],
+  [/^GA102 BGA solder ball layer$/i, { failure: "A cracked ball causes crashes when the card gets hot or is moved.", check: "Look for artefacts or crashes when the card warms up." }],
+  [/^GA102 package substrate$/i, { failure: "Cracks from heat and cold cycles can stop the card from starting.", check: "Check the card starts reliably when it is cold." }],
+  [/^GA102-200 graphics die \(8 nm, 628 mm2\)$/i, { failure: "An overheated or cracked chip gives artefacts or no picture.", check: "Check the temperature under load and watch for odd colours or lines." }],
+  [/^GA102 stiffener ring$/i, { failure: "A bent ring can tilt the cooler and cause hot spots.", check: "Check the temperatures stay steady under load." }],
+  [/^GA102 package decoupling capacitors$/i, { failure: "A failed capacitor gives crashes under load.", check: "Check for crashes when a game starts." }],
+  [/^Thermal paste \(liquid metal-class, die\)$/i, { failure: "Dry paste makes the chip hot and the fans loud.", check: "Compare the temperatures with when the card was new." }],
+  [/^Micron GDDR6X memory chip \d+ \(1 GB, 19 Gbps\)$/i, { failure: "Failing memory shows speckles, stripes or crashes in games.", check: "Run a memory test and look for stripes or crashes." }],
+  [/^Memory solder ball layers$/i, { failure: "A cracked ball gives speckles or crashes when the card heats up.", check: "Look for speckles on the screen when the card is warm." }],
+  [/^Memory thermal pads$/i, { failure: "A missing or hard pad makes the memory overheat.", check: "Check memory temperature in a long game." }],
+  [/^GPU core decoupling capacitors \(back, around package\)$/i, { failure: "A failed capacitor gives crashes under load.", check: "Check for crashes when a game starts." }],
+  [/^GPU core capacitor field \(front, behind die\)$/i, { failure: "A failed capacitor gives crashes under load.", check: "Check for crashes when a game starts." }],
+  [/^Memory decoupling capacitors$/i, { failure: "A failed capacitor gives speckles or crashes.", check: "Run a memory test." }],
+  [/^GPU phase \d+ power stage \(DrMOS MP86957\)$/i, { failure: "A failed stage makes the card shut down or restart under load.", check: "Watch for shutdowns when a game starts." }],
+  [/^GPU phase inductors \(column \d\)$/i, { failure: "A damaged coil makes whining noise or a drop in power.", check: "Listen for coil whine during a game." }],
+  [/^Memory phase \d power stage \(DrMOS\)$/i, { failure: "A failed stage gives speckles or no picture.", check: "Run a memory test." }],
+  [/^Memory phase inductors$/i, { failure: "A damaged coil gives noise or a drop in power.", check: "Listen for coil whine during a game." }],
+  [/^VRM output capacitor array$/i, { failure: "A failed capacitor gives crashes under load.", check: "Check for crashes when a game starts." }],
+  [/^VRM thermal pads$/i, { failure: "A missing pad makes the power stages hot.", check: "Check the card does not shut down in a long game." }],
+  [/^MPS VRM controller \d \((MP2884B|MP2886B|MP2888B)\)$/i, { failure: "A failed controller gives no power or crashes.", check: "Check the card starts and runs a game without restarting." }],
+  [/^Memory VRM controller \(uS5650Q\)$/i, { failure: "A failed controller gives no picture or speckles.", check: "Run a memory test." }],
+  [/^Graphics BIOS flash \(SOIC-8\)$/i, { failure: "A bad update gives a card that does not start.", check: "Check the card is found when the computer starts." }],
+  [/^Input current shunt resistors$/i, { failure: "A failed shunt gives wrong power readings or limits.", check: "Compare the power reading with the power the card should use." }],
+  [/^(Front|Rear) fan connector \(4-pin\)$/i, { failure: "A loose plug stops the fan.", check: "Check the fan starts when the card gets warm." }],
+];
+
 function copyFor(name: string, kind: DeviceKind = "mouse"): Copy {
+  if (kind === "gpu") {
+    for (const [pattern, copy] of GPU_COPY) {
+      if (pattern.test(name)) return copy;
+    }
+    return FALLBACK;
+  }
   if (kind === "smartwatch") {
     for (const [pattern, copy] of WATCH_COPY) {
       if (pattern.test(name)) return copy;
@@ -5869,6 +6048,12 @@ function faultForPart(
   name: string,
   kind: DeviceKind = "mouse",
 ): { failure: string; check: string } | undefined {
+  if (kind === "gpu") {
+    for (const [pattern, fault] of GPU_FAULTS) {
+      if (pattern.test(name)) return fault;
+    }
+    return undefined;
+  }
   if (kind === "smartwatch") {
     for (const [pattern, fault] of WATCH_FAULTS) {
       if (pattern.test(name)) return fault;

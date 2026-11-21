@@ -283,6 +283,7 @@ function heroStory(device: Device): HeroStory {
     smartwatch: "watch",
     phone: "phone",
     laptop: "laptop",
+    gpu: "graphics card",
   };
 
   return {
