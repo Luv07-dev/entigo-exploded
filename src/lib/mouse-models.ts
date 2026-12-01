@@ -1456,6 +1456,10 @@ const WATCH_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
 ];
 
 const PHONE_COPY: Array<[RegExp, Copy]> = [
+  [/^(Rear\ camera\ lens\ collar\ \(left\)|Rear\ camera\ lens\ collar\ \(right\))$/i, { material: "metalShell", use: "Lens edge rings.", summary: "The bright polished rings that outline each lens group.",
+    detail: "Thin polished-metal rings sit at the edge of each lens group inside the camera barrel. They hold the glass groups in place and catch the light, which is the sparkle you see looking into a real lens.", connects: "Sit round each lens group inside the barrel." }],
+  [/^(Rear\ camera\ lens\ coating\ \(left\)|Rear\ camera\ lens\ coating\ \(right\))$/i, { material: "sensorGlass", use: "Lens coating.", summary: "The dark blue-violet coating on a rear lens.",
+    detail: "A multi-layer anti-reflective coating on the front glass cuts glare and gives each rear lens its deep navy-blue sheen when you tilt the phone.", connects: "Coats the lens glass above the lens stack." }],
   [/^Top\-half\ frame\ \(Armor\ Aluminum\)$/i, { material: "anodizedAluminium", use: "Top frame.", summary: "The metal rim round the top half.",
     detail: "The top half has its own aluminium rim with a black finish. It holds the cover screen, the back glass, the cameras and the main board, and it forms one side of the hinge.", connects: "Joins the hinge at the middle and holds the cover display and the main board." }],
   [/^Bottom\-half\ frame\ \(Armor\ Aluminum\)$/i, { material: "anodizedAluminium", use: "Bottom frame.", summary: "The metal rim round the bottom half.",
@@ -3323,6 +3327,8 @@ const PHONE_COPY: Array<[RegExp, Copy]> = [
 ];
 
 const PHONE_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
+  [/^(Rear\ camera\ lens\ collar\ \(left\)|Rear\ camera\ lens\ collar\ \(right\))$/i, { failure: "A loose or damaged ring lets a lens group tilt, which blurs one side of the photo.", check: "Take a photo of a flat, detailed surface and check that both sides are equally sharp." }],
+  [/^(Rear\ camera\ lens\ coating\ \(left\)|Rear\ camera\ lens\ coating\ \(right\))$/i, { failure: "A worn or smeared coating adds flare and ghost spots to night photos.", check: "Tilt the phone in light and check the sheen is even, then take a night shot and look for flare." }],
   [/^Top\-half\ frame\ \(Armor\ Aluminum\)$/i, { failure: "Dents or bends spoil the fit of the glass and can stop the hinge closing flat.", check: "Close the phone and check the two halves meet evenly." }],
   [/^Bottom\-half\ frame\ \(Armor\ Aluminum\)$/i, { failure: "Dents near the port or hinge can stop the phone closing flat.", check: "Close the phone and check the halves meet evenly." }],
   [/^Frame\ antenna\ line\ inserts$/i, { failure: "A cracked or loose strip weakens the signal.", check: "Look along the rim for gaps and check signal bars indoors." }],
