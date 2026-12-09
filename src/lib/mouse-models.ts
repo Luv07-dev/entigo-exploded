@@ -1456,6 +1456,26 @@ const WATCH_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
 ];
 
 const PHONE_COPY: Array<[RegExp, Copy]> = [
+  [/^(Fusion|Ultra Wide) camera lens snap ring/i, { material: "metalShell", use: "Locks the lens stack.", summary: "The thin ring that locks the lens glass in.",
+    detail: "A thin snap ring presses the stack of lens glass and spacers together at the top of the barrel so nothing shifts or rattles.", connects: "Clips into the top of the lens barrel." }],
+  [/^(Fusion|Ultra Wide) camera lens spacer \d/i, { material: "plasticBody", use: "Sets the gap.", summary: "A tiny black ring between two lens pieces.",
+    detail: "Thin black spacers keep a precise gap between neighbouring lens elements and stop stray light bouncing inside the barrel.", connects: "Sit between the lens elements inside the barrel." }],
+  [/^(Fusion|Ultra Wide) camera aperture diaphragm/i, { material: "plasticBody", use: "Sets the opening.", summary: "The round black stop that sets how much light gets in.",
+    detail: "A very thin black disc with a round hole sets the lens opening. It blocks the edge light so the picture stays sharp.", connects: "Sits between two lens elements inside the barrel." }],
+  [/^(Fusion camera \(48 MP\)|Ultra Wide camera \(12 MP\)) module housing \(side walls\)/i, { material: "metalShell", use: "Frames the module.", summary: "The sides of the camera module.",
+    detail: "The side walls form the frame of the camera module and hold the focus coil, magnets and springs in line with the sensor.", connects: "Surround the sensor and focus parts and sit on the camera board." }],
+  [/^(Fusion camera \(48 MP\)|Ultra Wide camera \(12 MP\)) module top cover plate \(steel\)/i, { material: "steelBrushed", use: "Covers the module.", summary: "The thin steel lid of the camera module.",
+    detail: "A thin steel plate with a round opening closes the top of the module, shields it and keeps the focus magnets in place.", connects: "Sits on top of the module housing under the lens barrel." }],
+  [/^(Fusion camera \(48 MP\)|Ultra Wide camera \(12 MP\)) autofocus (top|bottom) spring/i, { material: "steelBrushed", use: "Holds the lens.", summary: "A tiny spring that lets the lens move.",
+    detail: "Two thin metal springs hang the lens carrier so it can slide forward and back to focus and then return to its rest position.", connects: "Connect the lens carrier to the module housing." }],
+  [/^(Fusion camera \(48 MP\)|Ultra Wide camera \(12 MP\)) autofocus coil \(copper\)/i, { material: "copper", use: "Moves the lens.", summary: "The copper coil that pulls the lens to focus.",
+    detail: "When current flows through the coil it pushes against the magnets and moves the lens carrier a fraction of a millimetre to set focus.", connects: "Wraps the lens carrier next to the magnets." }],
+  [/^(Fusion camera \(48 MP\)|Ultra Wide camera \(12 MP\)) autofocus magnets \(4\)/i, { material: "neodymium", use: "Focus magnets.", summary: "Four small magnets that work with the focus coil.",
+    detail: "Four small magnets around the carrier give the coil something to push against, which is how the lens moves to focus.", connects: "Sit in the module housing round the focus coil." }],
+  [/^(Fusion camera \(48 MP\)|Ultra Wide camera \(12 MP\)) IR cut filter holder/i, { material: "plasticBody", use: "Holds the filter.", summary: "The frame that holds the infrared filter.",
+    detail: "A small black frame holds the infrared filter flat above the sensor and keeps dust off it.", connects: "Sits between the lens carrier and the sensor." }],
+  [/^(Fusion camera \(48 MP\)|Ultra Wide camera \(12 MP\)) IR cut filter \(glass\)/i, { material: "sensorGlass", use: "Filters the light.", summary: "A glass filter that blocks infrared light.",
+    detail: "A thin coated glass blocks infrared so the sensor sees colours the way your eye does, instead of an odd purple tint.", connects: "Sits just above the sensor." }],
   [/^(Rear\ camera\ lens\ collar\ \(left\)|Rear\ camera\ lens\ collar\ \(right\))$/i, { material: "metalShell", use: "Lens edge rings.", summary: "The bright polished rings that outline each lens group.",
     detail: "Thin polished-metal rings sit at the edge of each lens group inside the camera barrel. They hold the glass groups in place and catch the light, which is the sparkle you see looking into a real lens.", connects: "Sit round each lens group inside the barrel." }],
   [/^(Rear\ camera\ lens\ coating\ \(left\)|Rear\ camera\ lens\ coating\ \(right\))$/i, { material: "sensorGlass", use: "Lens coating.", summary: "The dark blue-violet coating on a rear lens.",
@@ -3327,6 +3347,16 @@ const PHONE_COPY: Array<[RegExp, Copy]> = [
 ];
 
 const PHONE_FAULTS: Array<[RegExp, { failure: string; check: string }]> = [
+  [/^(Fusion|Ultra Wide) camera lens snap ring/i, { failure: "A loose ring lets the lenses shift and the photo go soft.", check: "Take a test photo of a sharp object and look for blur at the edges." }],
+  [/^(Fusion|Ultra Wide) camera lens spacer \d/i, { failure: "A shifted spacer changes the focus and the photo goes soft.", check: "Take a test photo of a sharp object and check it is sharp." }],
+  [/^(Fusion|Ultra Wide) camera aperture diaphragm/i, { failure: "A bent stop dims the picture or causes dark corners.", check: "Take a photo of a bright, even surface and check the corners are not dark." }],
+  [/^(Fusion camera \(48 MP\)|Ultra Wide camera \(12 MP\)) module housing \(side walls\)/i, { failure: "A dented housing makes the lens tilt, which blurs one side of the photo.", check: "Take a test photo of a flat, detailed surface and check both sides are equally sharp." }],
+  [/^(Fusion camera \(48 MP\)|Ultra Wide camera \(12 MP\)) module top cover plate \(steel\)/i, { failure: "A bent plate can rub the lens and make the focus stick.", check: "Open the camera and check it focuses smoothly on near and far objects." }],
+  [/^(Fusion camera \(48 MP\)|Ultra Wide camera \(12 MP\)) autofocus (top|bottom) spring/i, { failure: "A weak or broken spring leaves the focus stuck or hunting.", check: "Point the camera at near and far objects and check it focuses on both." }],
+  [/^(Fusion camera \(48 MP\)|Ultra Wide camera \(12 MP\)) autofocus coil \(copper\)/i, { failure: "A broken coil leaves the camera blurry and unable to focus.", check: "Open the camera and check it focuses on a close object." }],
+  [/^(Fusion camera \(48 MP\)|Ultra Wide camera \(12 MP\)) autofocus magnets \(4\)/i, { failure: "Knocked or loose magnets make the focus drift or buzz.", check: "Open the camera and listen for buzzing or hunting while it focuses." }],
+  [/^(Fusion camera \(48 MP\)|Ultra Wide camera \(12 MP\)) IR cut filter holder/i, { failure: "A cracked holder lets dust or light leak onto the sensor.", check: "Take a photo of a plain surface and look for spots or odd colour casts." }],
+  [/^(Fusion camera \(48 MP\)|Ultra Wide camera \(12 MP\)) IR cut filter \(glass\)/i, { failure: "A cracked filter shows spots or odd colours in photos.", check: "Take a photo of a plain white surface and check the colour looks even." }],
   [/^(Rear\ camera\ lens\ collar\ \(left\)|Rear\ camera\ lens\ collar\ \(right\))$/i, { failure: "A loose or damaged ring lets a lens group tilt, which blurs one side of the photo.", check: "Take a photo of a flat, detailed surface and check that both sides are equally sharp." }],
   [/^(Rear\ camera\ lens\ coating\ \(left\)|Rear\ camera\ lens\ coating\ \(right\))$/i, { failure: "A worn or smeared coating adds flare and ghost spots to night photos.", check: "Tilt the phone in light and check the sheen is even, then take a night shot and look for flare." }],
   [/^Top\-half\ frame\ \(Armor\ Aluminum\)$/i, { failure: "Dents or bends spoil the fit of the glass and can stop the hinge closing flat.", check: "Close the phone and check the two halves meet evenly." }],
